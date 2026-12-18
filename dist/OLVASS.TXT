@@ -16,5 +16,5 @@ Ha gond van / Troubleshooting:
    SET THEDEEP_NOSOUND=1  (hang nelkul / no sound)
    SET THEDEEP_NOJOY=1    (joystick nelkul / no joystick)
 
-Kezikonyv / Manual: THEDEEP_PC_kezikonyv.pdf, THEDEEP_PC_manual.pdf
+Kezikonyv / Manual: a PDF-ek a ZIP mellett / the PDFs beside the ZIP
 HDPMI32: HX DOS Extender (c) japheth, freeware.
