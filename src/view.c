@@ -7,7 +7,6 @@
 #include "gen/tod.h"
 #include "gen/sprites.h"
 
-enum { VS_PERI, VS_RECT, VS_BINO };
 static short peri_m[VIEW_H];      /* periscope ellipse: left margin per row */
 static short bino_m[VIEW_H];      /* binocular: half width of each eyepiece per row */
 static u16 cld_drift;
@@ -15,7 +14,7 @@ static u16 cld_drift;
 u8 hp_rows;                        /* unused (the EP needed band palettes for the red crosses) */
 
 #define VX(x) (x)
-#define VYR(y) (VIEW_Y + (y))
+
 
 /* ---------------------------------------------------------------- palette */
 static double dmin(double a, double b) { return a < b ? a : b; }
@@ -1065,7 +1064,6 @@ void render_view(void)
     gfx_clip(0, VIEW_Y, 640, VIEW_Y + VIEW_H);
     if (ext_view & 1 && !(ext_view & 2)) render_ext();
     else if (ext_view & 2) render_radar();
-    else if (gs_on) render_sight();
     else if (view_mode == 0) {
         draw_periscope();
         view_overlay();

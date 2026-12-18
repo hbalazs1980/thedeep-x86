@@ -284,6 +284,7 @@ static void scene_test(const char *arg)
     clock_tod();
     sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
     sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
+    gun_ammo = 120; mg_rnd = MG_RNDS;
     memset(ships, 0, sizeof ships);
     for (i = 0; i < ns; i++) {
         u8 *ix = ships[i];

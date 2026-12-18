@@ -6,19 +6,13 @@ void allies_init(void) {}
 void ally_tick(u8 *ix, int slot) { (void)ix; (void)slot; }
 void esub_tick(u8 *ix, int slot) { (void)ix; (void)slot; }
 void etorp_one(u8 *ix) { (void)ix; }
-void fire_gun(void) {}
-void fire_mg(void) {}
-void gs_keys(void) {}
 void nf_keys(void) {}
 void nf_tick(void) {}
 void radio_key(int k) { (void)k; }
 void radio_tick(void) {}
 void render_ext(void) {}
 void render_radar(void) {}
-void render_sight(void) {}
-void sh_tick(void) {}
 void sv_fire(void) {}
-void view_overlay(void) {}
 int train_menu(void) { return -1; }
 int career_new(void) { return 0; }
 int career_load(void) { return 0; }
@@ -31,3 +25,4 @@ void echo_show(void) {}
 void help_tut(void) {}
 void map_close(void) { map_on = 0; }
 void dmg_show(void);
+void air_mg_burst(void) {}

@@ -246,7 +246,6 @@ void echo_show(void);
 
 /* text helpers (EP-coded strings) */
 #define CH_DEG ((char)EQ_CH_DEG)
-#endif
 
 /* profiling (THEDEEP_BENCH) */
 extern u32 prof_acc[12], prof_last; extern int prof_on;
@@ -254,3 +253,9 @@ u32 plat_us(void);
 static inline void PM(int i) { if (prof_on) { u32 t = plat_us(); prof_acc[i] += t - prof_last; prof_last = t; } }
 extern int panel_inval;
 extern s16 rud_ang;
+/* view shapes, view rows */
+enum { VS_PERI, VS_RECT, VS_BINO };
+#ifndef VYR
+#define VYR(y) (VIEW_Y + (y))
+#endif
+#endif
