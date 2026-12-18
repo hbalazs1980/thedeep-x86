@@ -231,7 +231,7 @@ def hospital():
     L = 135
     W = '#f4f4f0'
     s = Ship(L, 7.0, 6.5).hull(bow_rake=6, stern_over=4, sheer_bow=2.5, sheer_stern=1.0, cruiser_stern=True, col=W)
-    s.items.append(('poly', [(-3.2, 1.4), (L + 3.0, 1.8), (L + 3.4, 3.8), (-3.6, 3.4)], '#2e8b3a'))   # green band (2 m: visible from afar)
+    s.items.append(('poly', [(-3.6, 2.8), (L + 3.6, 2.8), (L + 3.6, 4.4), (-3.6, 4.4)], '#2e8b3a'))   # green band mid-hull (Hague X art. 5: ~1.5 m)
     s.box(14, 112, 2.8, col=W); s.box(24, 100, 2.6, base=9.8, col=W); s.box(40, 86, 2.4, base=12.4, col=W)
     s.box(84, 92, 2.2, base=14.8, col=W)                      # bridge
     for x in range(28, 98, 6):                                # boats
@@ -239,7 +239,7 @@ def hospital():
     s.funnel(64, 8, 8, base=14.8, rake=1.5, col=W)
     cross(s, 63.3, 19.2, 4.2)
     for x in (30, 102):
-        cross(s, x, 5.2, 4.4)                                 # hull crosses
+        cross(s, x, 3.6, 4.6)                                 # hull crosses, centred on the band
     s.mast(20, 22, rake=0.4); s.mast(110, 24, base=s.deck(110), rake=0.4)
     s.svg('hospital', 200)
 
