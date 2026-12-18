@@ -20,3 +20,9 @@ void render_sight(void) {}
 void sh_tick(void) {}
 void sv_fire(void) {}
 void view_overlay(void) {}
+int train_menu(void) { return -1; }
+int career_new(void) { return 0; }
+int career_load(void) { return 0; }
+int slot_pick(int load) { (void)load; return 0; }
+void log_view(void) {}
+void keys_menu(void) {}

@@ -1,6 +1,7 @@
 /* THE DEEP x86 - upper view: periscope / bridge / binoculars, hydrophone
  * (port of view.asm, the shape/hydrophone parts of view2.asm and the sky of land.asm,
  *  redrawn for 640x224 with 256-colour gradients) */
+#include <string.h>
 #include <math.h>
 #include "game.h"
 #include "gen/tod.h"
@@ -60,10 +61,18 @@ static void set_tod_palette(int idx)
         double t = i / 7.0;
         u8 far[3], near[3];
         far[0] = (k[1][0] * 2 + k[5][0]) / 3; far[1] = (k[1][1] * 2 + k[5][1]) / 3; far[2] = (k[1][2] * 2 + k[5][2]) / 3;
-        near[0] = k[5][0] * 0.55 + 18 * (k[5][0] > 40); near[1] = k[5][1] * 0.6 + 14 * (k[5][1] > 40); near[2] = k[5][2] * 0.45;
-        lerp3(c, far, near, t);
+        {   /* sunlit Mediterranean hills (limestone, scrub), dimmed with the daylight */
+            double lt = (k[5][0] + k[5][1] + k[5][2]) / 420.0;
+            if (lt > 1.2) lt = 1.2;
+            if (lt < 0.08) lt = 0.08;
+            near[0] = (u8)dmin(255, 150 * lt); near[1] = (u8)dmin(255, 132 * lt); near[2] = (u8)dmin(255, 82 * lt);
+        }
+        lerp3(c, far, near, pow(t, 0.8));
         pal_set(C_LAND + i, c[0], c[1], c[2]);
-        pal_set(C_LAND + 8 + i, c[0] * 0.8, c[1] * 0.85, c[2] * 0.7);   /* shadow side */
+        {   /* shadow side: darker and bluer by the sky light */
+            double f = 0.62 + 0.3 * (1 - t);
+            pal_set(C_LAND + 8 + i, c[0] * f, c[1] * f, dmin(255, c[2] * f + 10 * t));
+        }
     }
     /* clouds: white body, grey underside; golden at dawn/dusk, dark in a gale */
     {
@@ -188,22 +197,64 @@ static int cld_count(void)
     return L_cld_cnt[sea_state * 4 + ((mis_rec[9] + mis_rec[10] + mis_no) & 3)];
 }
 
+/* soft cloud: the EP outline (rows of x0..x1) filled with overlapping puffs, lit from above */
+#define CB_W 1024
+#define CB_H 200
+static u8 cbuf[CB_W * CB_H];
 static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int zm)
 {
-    int hw = shp[0], rows = 0, i, yy;
+    int rows = 0, i, x, y, sx = 2 * zm, rh = 2 * zm, xmin = 999, xmax = -999, h, ox, oy;
     const u8 *p = shp + 1;
-    (void)hw;
-    for (i = 0; p[i * 2] != 0x80; i++) rows++;
-    for (i = 0; i < rows; i++) {
-        int x0 = (s8)p[i * 2], x1 = (s8)p[i * 2 + 1];
-        int col = i == 0 ? under : body;
-        int k;
-        if (i < 2) col = under;
-        else if (i < 4) col = body + 4;
-        for (k = 0; k < 2 * zm; k++) {
-            yy = ybase - i * 2 * zm - k;
-            if (yy < 8) return;
-            hline(xc + x0 * 2 * zm, xc + x1 * 2 * zm, VYR(yy), col + (i < 2 ? (k & 1) : 0));
+    u32 seed = shp[0] * 77 + xc;
+    (void)under;
+    for (i = 0; p[i * 2] != 0x80; i++) {
+        rows++;
+        if ((s8)p[i * 2] < xmin) xmin = (s8)p[i * 2];
+        if ((s8)p[i * 2 + 1] > xmax) xmax = (s8)p[i * 2 + 1];
+    }
+    if (!rows) return;
+    {
+        int R0 = rh * 2 + zm;
+        int w = (xmax - xmin) * sx + 4 * R0 + 2;
+        h = rows * rh + 3 * R0;
+        if (w > CB_W) w = CB_W;
+        if (h > CB_H) h = CB_H;
+        ox = xc + xmin * sx - 2 * R0;   /* buffer origin on screen */
+        oy = ybase - h + 1;
+        memset(cbuf, 0, CB_W * h);
+        for (i = 0; i < rows; i++) {
+            int x0 = (s8)p[i * 2] * sx, x1 = (s8)p[i * 2 + 1] * sx, cy = h - 1 - i * rh - rh / 2;
+            int step = R0 + zm, px;
+            for (px = x0; px <= x1; px += step) {
+                int R, cx, yy, xx;
+                seed = seed * 1103515245u + 12345;
+                R = R0 + (int)((seed >> 16) % (unsigned)(R0 / 2 + 1));
+                if (i == 0) R = R0 / 2 + 1;
+                cx = px - xmin * sx + 2 * R0 + (int)((seed >> 24) % 3) - 1;
+                for (yy = -R; yy <= R; yy++) {
+                    int yb = cy + yy, hw;
+                    if (yb < 0 || yb >= h) continue;
+                    hw = (int)sqrt((double)(R * R - yy * yy));
+                    for (xx = cx - hw; xx <= cx + hw; xx++)
+                        if (xx >= 0 && xx < w) cbuf[yb * CB_W + xx] = 1;
+                }
+            }
+        }
+        /* shade: distance below the top of each column; flat darker base */
+        for (x = 0; x < w; x++) {
+            int sxp = ox + x, t0 = -1;
+            if (sxp < clip_x0 || sxp >= clip_x1) continue;
+            for (y = 0; y < h; y++) {
+                int c, d, yy = oy + y;
+                if (!cbuf[y * CB_W + x]) { t0 = -1; continue; }
+                if (t0 < 0) t0 = y;
+                if (yy < 8 || VYR(yy) < clip_y0 || VYR(yy) >= clip_y1) continue;
+                d = (y - t0) * 10 / (rh * 3 + 1) + (h - 1 - y < rh ? 2 : 0);
+                if (x + 1 < w && !cbuf[y * CB_W + x + 1]) d += 1;   /* shadow side */
+                c = body + (d > 7 ? 7 : d);
+                fb[VYR(yy) * SCR_W + sxp] = c;
+                dirty[VYR(yy)] = 1;
+            }
         }
     }
 }
@@ -234,6 +285,7 @@ static void draw_clouds(void)
 
 static int sky_min(void) { return clk_hour * 60 + clk_min; }
 
+static int sun_x = -999, sun_glit;
 static void draw_body(int f, int az0, int span, int col, int r, int phase)
 {
     u16 az = (u16)((az0 << 8) + f * span);
@@ -241,6 +293,7 @@ static void draw_body(int f, int az0, int span, int col, int r, int phase)
     int y = HORIZON - 4 - h - r, zm = zoom ? 4 : 1;
     if (zm > 1) { y = HORIZON - (HORIZON - y) * 4; r *= 2; }
     if (y < 10 || x < -40 || x > 680) return;
+    if (col == C_SUN) { sun_x = x; sun_glit = y > HORIZON - 70; }
     disc(x, VYR(y), r, col);
     if (phase) {   /* moon phase: sky coloured disc shifted left */
         int sh = phase * r / 4;
@@ -255,6 +308,7 @@ static void draw_body(int f, int az0, int span, int col, int r, int phase)
 
 static void draw_sky_objs(void)
 {
+    sun_glit = 0;
     if (title_mode == 1 || !sky_on || fog == 1) return;
     if (is_night()) {
         int n = cld_count(), t;
@@ -298,8 +352,8 @@ static void draw_land(void)
         s16 dx = dsub(fx, sub_x), dy = dsub(fy, sub_y);
         u32 dist = approx_dist(dx, dy), vis = (u32)cur_vis * 4;
         u16 brg = atan2_16(dx, dy);
-        int w, h, xc, y, zm = zoom ? 4 : 1, c;
-        double hw, step;
+        int w, h, xc, zm = zoom ? 4 : 1, c;
+        double hw;
         if (dist > vis) continue;
         dist >>= 6;
         if (dist < 4) dist = 4;
@@ -310,17 +364,44 @@ static void draw_land(void)
         xc = brg_x(brg);
         if (abs(xc - 320) > (w * zm * 2) + 340) continue;
         hw = w * 2.0 * zm;
-        step = hw * shape / 256.0 / h;
-        c = C_LAND + (dist < 40 ? 7 : dist < 80 ? 5 : dist < 160 ? 3 : 1);
-        if (is_night()) c = C_LAND + 7;
-        for (y = 0; y < h; y++) {
-            int yy = HORIZON - 1 - y;
-            int a = (int)hw;
-            if (a < 0) break;
-            hline(xc - a, xc, VYR(yy), c);
-            hline(xc + 1, xc + a + 1, VYR(yy), c + 8);
-            hw -= step;
-            if (hw < 0) hw = 0;
+        c = dist < 40 ? 7 : dist < 80 ? 5 : dist < 160 ? 3 : 1;
+        if (is_night()) c = 7;
+        {   /* ridge line: the EP outline (flat top fraction 1 - shape/256) with a rugged
+               profile in feature coordinates, lit from the left */
+            int x0 = (int)(xc - hw * 1.08) , x1 = (int)(xc + hw * 1.08), xx;
+            double top = 1.0 - shape / 256.0;
+            if (x0 < clip_x0) x0 = clip_x0;
+            if (x1 > clip_x1 - 1) x1 = clip_x1 - 1;
+            for (xx = x0; xx <= x1; xx++) {
+                double u = (xx - xc) / hw, e, n, au = fabs(u);
+                int ht, yy, col;
+                if (au >= 1.08) continue;
+                e = au <= top ? 1.0 : 1.0 - (au - top) / (1.0 - top + 1e-6);
+                if (e < 0) e = 0;
+                e = e * e * (3 - 2 * e);                       /* rounded shoulders */
+                n = 0.10 * sin(u * 7.1 + i * 1.7) + 0.06 * sin(u * 17.3 + i * 4.1) + 0.035 * sin(u * 41.0 + i)
+                  + 0.02 * sin(u * 97.0 + i * 2.3);
+                ht = (int)(h * (e * (0.86 + n) + (au < 1.0 ? 0.04 * (1 - au) : 0)));
+                if (ht < 1) continue;
+                if (ht > HORIZON - 4) ht = HORIZON - 4;
+                {
+                    /* slope of the smooth profile: faces lit from the left (west-ish light) */
+                    double u2 = u + 0.02, au2 = fabs(u2), e2 = au2 <= top ? 1.0 : 1.0 - (au2 - top) / (1.0 - top + 1e-6), sl;
+                    if (e2 < 0) e2 = 0;
+                    e2 = e2 * e2 * (3 - 2 * e2);
+                    sl = (e2 * (0.86 + 0.10 * sin(u2 * 7.1 + i * 1.7) + 0.06 * sin(u2 * 17.3 + i * 4.1))
+                        - e * (0.86 + 0.10 * sin(u * 7.1 + i * 1.7) + 0.06 * sin(u * 17.3 + i * 4.1)));
+                    for (yy = 0; yy < ht; yy++) {
+                        int lit = sl >= -0.004;
+                        double sc = sin(u * 23.0 + yy * 0.21 + i) + sin(u * 9.0 - yy * 0.13 + i * 2);
+                        col = C_LAND + c + (lit ? 0 : 8);
+                        if (sc > 1.3 && c > 1) col -= 1;                         /* scrub / terraces */
+                        if (yy >= ht - 1 && lit && c < 7) col = C_LAND + c + 1;  /* sunlit crest */
+                        if (yy < 1 + zm / 2) col = C_LAND + 8 + (c > 1 ? c - 1 : 0);  /* shore shadow */
+                        pset(xx, VYR(HORIZON - 1 - yy), col);
+                    }
+                }
+            }
         }
     }
 }
@@ -342,29 +423,32 @@ static void render_ship(u8 *ix)
     mir = asp > 0;
     lf = asp < 0 ? -asp : asp;
     if (lf < 36) lf = 36;
-    L = h * lf * 2 >> 5;
-    if (L < 4) L = 4;
-    left = xc - L / 2;
-    wl = HORIZON + 2 + h / 8;
-    if (wl > VIEW_H) wl = VIEW_H;
-    off = ix[SH_SINK] * h >> 8;
-    if (h < 6) { hline(left, left + L, VYR(wl - 1), C_HULL + 1); return; }
     spr = ix[SH_TYPE] - 1;
     if (ix[SH_TYPE] == T_CRUISER && mis_no >= 24) spr = 9;
     if (spr < 0 || spr >= SPR_N) return;
-    y0 = wl - h + off;
-    for (j = 0; j < h; j++) {
-        int yy = y0 + j, sy, i, x0 = left < 0 ? -left : 0, x1 = left + L > 640 ? 640 - left : L;
-        const u8 *row;
-        if (yy >= wl) break;
-        if (yy < 0) continue;
-        sy = j * SPR_H / h;
-        row = spr_data[spr] + sy * SPR_W;
-        for (i = x0; i < x1; i++) {
-            int sx = i * SPR_W / L, c;
-            if (mir) sx = SPR_W - 1 - sx;
-            c = row[sx];
-            if (c) pset(left + i, VYR(yy), c);
+    {   /* square sprite pixels: content spr_w x spr_h of a 128-row box that is h high */
+        int ch = h * 3 * spr_h[spr] / (2 * SPR_H);
+        L = h * 3 * spr_w[spr] * lf / (2 * SPR_H * 127);
+        if (L < 4) L = 4;
+        left = xc - L / 2;
+        wl = HORIZON + 2 + h / 8;
+        if (wl > VIEW_H) wl = VIEW_H;
+        off = ix[SH_SINK] * ch >> 8;
+        if (ch < 4) { hline(left, left + L, VYR(wl - 1), C_HULL + 1); return; }
+        y0 = wl - ch + off;
+        for (j = 0; j < ch; j++) {
+            int yy = y0 + j, sy, i, x0 = left < 0 ? -left : 0, x1 = left + L > 640 ? 640 - left : L;
+            const u8 *row;
+            if (yy >= wl) break;
+            if (yy < 0) continue;
+            sy = SPR_H - spr_h[spr] + j * spr_h[spr] / ch;
+            row = spr_data[spr] + sy * SPR_W;
+            for (i = x0; i < x1; i++) {
+                int sx = i * spr_w[spr] / L, c;
+                if (mir) sx = spr_w[spr] - 1 - sx;
+                c = row[sx];
+                if (c) pset(left + i, VYR(yy), c);
+            }
         }
     }
     /* bow wave and wake on the waterline */
@@ -450,29 +534,55 @@ static void draw_labels(void)
     text_sh(528, VYR(28), zoom ? "X4" : "X1", C_WHITE, C_BLACK, 2);
 }
 
+/* sea texture: tileable wave heights 0..255 (sum of sines + noise) */
+static u8 wave_tex[256 * 256];
+static void wave_init(void)
+{
+    static int done;
+    int x, y;
+    u32 r = 12345;
+    if (done) return;
+    done = 1;
+    for (y = 0; y < 256; y++)
+        for (x = 0; x < 256; x++) {
+            double a = 2 * M_PI / 256, v;
+            r = r * 1103515245u + 12345;
+            v = sin(y * a * 9 + sin(x * a * 2) * 1.5) * 0.45 + sin((y * 5 + x * 3) * a + 1.3) * 0.25
+              + sin((y * 13 - x * 4) * a + 0.4) * 0.18 + sin((x * 7 + y * 17) * a) * 0.08
+              + ((r >> 16) & 255) / 255.0 * 0.12 - 0.06;
+            v = v * 0.5 + 0.5;
+            if (v < 0) v = 0;
+            if (v > 1) v = 1;
+            wave_tex[y * 256 + x] = (u8)(v * 255);
+        }
+}
+
 static void sky_sea(void)
 {
-    int y;
-    for (y = 0; y < VIEW_H; y++) {
-        int c;
-        if (y < HORIZON) c = C_SKY + y * N_SKY / HORIZON;
-        else c = C_SEA + (y - HORIZON) * N_SEA / (VIEW_H - HORIZON);
-        hline(0, 639, VYR(y), c);
-    }
-    /* horizon haze line and wave crests by sea state */
-    hline(0, 639, VYR(HORIZON), C_SEA + 1);
-    if (sea_state) {
-        int i, n = sea_state * 24;
-        u16 seed = (u16)(frame_cnt / 8) * 31 + (view_brg >> 6);
-        for (i = 0; i < n; i++) {
-            int yy, xx, w;
-            seed = seed * 25173 + 13849;
-            yy = HORIZON + 2 + ((seed >> 8) % (VIEW_H - HORIZON - 2));
-            seed = seed * 25173 + 13849;
-            xx = (seed >> 6) % 640;
-            w = 2 + (yy - HORIZON) / 10;
-            hline(xx, xx + w, VYR(yy), C_FOAM);
+    int y, x;
+    u32 t = frame_cnt * (6 + sea_state * 3);
+    int amp0 = 12 + sea_state * 8;
+    wave_init();
+    for (y = 0; y < HORIZON; y++) hline(0, 639, VYR(y), C_SKY + y * N_SKY / HORIZON);
+    for (y = HORIZON; y < VIEW_H; y++) {
+        int r = y - HORIZON + 1, base = C_SEA + (y - HORIZON) * N_SEA / (VIEW_H - HORIZON);
+        u32 z = 49152 / (r + 2) * (zoom ? 1 : 4);               /* distance of this row (16.8 tex units) */
+        u32 v = ((z >> 2) + t) >> 4 & 255;
+        u32 du = z >> 6, u = (u32)((view_brg >> 2) << 8) - du * 320;
+        int amp = amp0 * (r < 60 ? r : 60) / 60 + 1, foam = sea_state >= 2 ? 250 - sea_state * 12 : 999;
+        int gl = sun_glit ? (8 + r * 3) : 0;
+        const u8 *row = wave_tex + (v << 8);
+        u8 *p = fb + VYR(y) * SCR_W;
+        if (r <= 1) { hline(0, 639, VYR(y), C_SEA + 1); continue; }
+        for (x = 0; x < 640; x++, u += du) {
+            int w = row[(u >> 8) & 255], c = base - ((w - 128) * amp >> 7);
+            if (c < C_SEA) c = C_SEA;
+            if (c > C_SEA + N_SEA - 1) c = C_SEA + N_SEA - 1;
+            if (w > foam) c = C_FOAM;
+            if (gl && w > 200 - r / 2 && x > sun_x - gl && x < sun_x + gl) c = w > 228 ? C_SUN : C_FOAM;
+            p[x] = c;
         }
+        dirty[VYR(y)] = 1;
     }
 }
 

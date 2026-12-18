@@ -87,3 +87,4 @@ void move_obj(u8 *o, u8 head, u16 dist)
 
 u16 deg_from_byte(u8 a) { return (u16)(((uint32_t)a * 360) >> 8); }
 u16 deg_from_16(u16 a) { return (u16)(((uint32_t)a * 360 + 32768) >> 16) % 360; }
+void rnd_seed(u32 s) { rnd_state = (u16)(s ^ (s >> 16)) | 1; }

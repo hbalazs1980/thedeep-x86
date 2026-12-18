@@ -169,7 +169,7 @@ def main(G, LAND, write, cstr, EP):
     export_incs(EP, write, files)
     export_bins(EP, write)
     export_land(LAND, write)
-    export_ships(G, write)
+    pass  # ships: tools/mkships.py (detailed VGA sprites)
     export_tod(G, write)
 
 def export_bins(EP, write):

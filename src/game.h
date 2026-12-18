@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include "core.h"
 #include "gfx.h"
-typedef uint32_t u32;
 
 /* colours (palette.c) */
 enum {
@@ -200,6 +199,28 @@ void music_stop(void);
 void music_title(void);
 extern u8 engine_vol;
 enum { TUNE_TITLE, TUNE_GAME, TUNE_VICTORY, TUNE_FUNERAL, TUNE_BRIEF, TUNE_FINALE, TUNE_SAD, TUNE_N };
+
+/* menu.c, flow */
+extern char menu_raw[10][48];
+const char *inc_str(const u8 *blob, const u8 *tab, int i);
+void pic_show(int id, int y0);
+void page_open(void);
+void page_close(void);
+void opening_screen(void);
+void title_frame(void);
+int menu_run(const int *def, int n, int title, int sel);
+int main_menu(void);
+int fp_air(int k);
+void settings_save(void);
+void settings_load(void);
+int train_menu(void);
+int career_new(void);
+int career_load(void);
+int slot_pick(int load);
+void log_view(void);
+void keys_menu(void);
+void rnd_seed(u32 s);
+void shot_key(void);
 
 /* text helpers (EP-coded strings) */
 #define CH_DEG ((char)EQ_CH_DEG)

@@ -11,6 +11,7 @@
 typedef uint8_t u8;
 typedef int8_t s8;
 typedef uint16_t u16;
+typedef uint32_t u32;
 typedef int16_t s16;
 
 #define W16(p, o) (*(u16 *)((u8 *)(p) + (o)))
@@ -150,5 +151,6 @@ void snd_amb(int fx, int pan);
 void add_damage(int pts);
 void add_damage_z(int pts, int sec);
 void dmg_recalc(void);
+enum { F_AIR = 16, F_ESUB = 32, F_ESUB2 = 64, MF_SUBS = 0x06, MF_FORCEK = 0x08 };
 enum { TUT_HLP = 8, TUT_EXT = 15, TUT_SHIP = 30, TUT_HOME = 33, TUT_GUN = 34, TUT_AIR = 36, TUT_JU88 = 40, TUT_FLT = 46, TUT_ETP = 54 };
 #endif

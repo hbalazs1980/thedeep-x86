@@ -1,0 +1,254 @@
+/* THE DEEP x86 - opening screen, title menus (menu.asm, fpmenu.asm, dcinit.asm) */
+#include <string.h>
+#include "game.h"
+#include "plat.h"
+#include "gen/pics.h"
+
+enum { MS_CTRL = -1, MS_MUS = -2, MS_DIFF = -3, MS_SKY = -4, MS_AIM = -5, MS_MAP = -6, MS_SON = -7, MS_GMUS = -8,
+       MS_RAW = -100 };      /* MS_RAW - k: menu_raw[k] (built strings) */
+char menu_raw[10][48];
+static const int *mn_def;
+static int mn_n, mn_title, mn_sel;
+static u8 pic_cur = 0xFF;
+
+/* inc tables hold offsets into their own blob */
+const char *inc_str(const u8 *blob, const u8 *tab, int i) { return (const char *)blob + W16(tab, 2 * i); }
+
+/* ---------------------------------------------------------------- pictures */
+void pic_show(int id, int y0)
+{
+    const u8 *r = pic_rle[id];
+    u8 *p = fb + y0 * SCR_W, *e = p + PIC_W * PIC_H;
+    int i;
+    while (p < e) { memset(p, r[1], r[0]); p += r[0]; r += 2; }
+    for (i = 0; i < 224; i++) pal_set(PIC_BASE + i, pic_pal[id][i * 3], pic_pal[id][i * 3 + 1], pic_pal[id][i * 3 + 2]);
+    gfx_dirty(y0, y0 + PIC_H);
+    pic_cur = id;
+}
+/* picture pages: palette 0..31 for text, black page */
+void page_open(void)
+{
+    cls(C_BLACK);
+    palette_init();
+    pic_cur = 0xFF;
+}
+void page_close(void)
+{
+    cls(C_BLACK);
+    palette_init();
+    pal_idx = view_mode = uw_level = 0xFF;
+    need_pal = 1;
+    force_full = 2;
+    panel_init();
+}
+
+/* ---------------------------------------------------------------- opening screen */
+void opening_screen(void)
+{
+    int i;
+    static const short ys[4] = {0, 392, 416, 448};
+    static const u8 cols[4] = {C_YELLOW, C_CREAM, C_CREAM, C_YELLOW};
+    page_open();
+    pic_show(PIC_SPLASH, 16);
+    for (i = 0; i < 4; i++) {
+        const char *s = inc_str(inc_splash, L_spl_tab, i * 2 + lang);
+        if (i == 0) text_sh(320 - text_len(s) * 16, 330, s, C_RED, C_DRED, 4);
+        else text_c(ys[i], s, cols[i], 2);
+    }
+    music_title();
+    for (;;) {
+        frame_present();
+        kbd_edges();
+        if (kpress[SC_SPACE] || kpress[SC_ENTER]) break;
+        if (kpress[SC_ESC]) break;
+    }
+    rnd_seed(plat_ms());
+}
+
+/* ---------------------------------------------------------------- menus */
+static const char *item_str(int it, char *buf)
+{
+    static const u8 *const tg_var[5] = {&sky_on, &aid_aim, &aid_map, &son_on, &mus_game};
+    static const int tg_lbl[5] = {S_y_sky, S_y_aim, S_y_map, S_y_son, S_y_gmus};
+    if (it >= 0) return SI(it);
+    if (it <= MS_RAW) return menu_raw[MS_RAW - it];
+    switch (it) {
+    case MS_DIFF: return SI(S_s_diff0 + difficulty);
+    case MS_CTRL: return SI(S_s_ctrl0 + ctrl_mode);
+    case MS_MUS: return music_on ? S(s_mus1) : S(s_mus0);
+    default: {
+        int k = MS_SKY - it;
+        strcpy(buf, SI(tg_lbl[k]));
+        strcat(buf, *tg_var[k] ? S(y_on) : S(y_off));
+        return buf;
+    }
+    }
+}
+static int box_y(int n) { return n > 7 ? PANEL_Y - 100 : PANEL_Y; }
+static int item_y(int c, int n)
+{
+    int h = MSG_Y - box_y(n) - 56, sp = h / n;
+    if (sp > 28) sp = 28;
+    return box_y(n) + 30 + c * sp + (h - sp * n) / 2;
+}
+static u8 menu_on;
+void menu_draw(void)
+{
+    int c, y0 = box_y(mn_n), h = MSG_Y - y0;
+    char buf[64];
+    rectfill(0, y0, 640, h, C_PANEL + 1);
+    rect(2, y0 + 2, 636, h - 4, C_BRASS + 4);
+    rect(3, y0 + 3, 634, h - 6, C_BRASS + 1);
+    text_c(y0 + 8, SI(mn_title), C_YELLOW, 2);
+    for (c = 0; c < mn_n; c++) {
+        const char *s = item_str(mn_def[c], buf);
+        int y = item_y(c, mn_n);
+        if (c == mn_sel) {
+            int w = text_len(s) * 16 + 16;
+            rectfill(320 - w / 2, y - 3, w, 22, C_BRASS + 2);
+            text_c(y, s, C_WHITE, 2);
+        } else text_c(y, s, C_CREAM, 2);
+    }
+    text_c(MSG_Y - 16, S(s_mhint), C_YELLOW, 1);
+}
+/* one frame of the title demo behind the menu */
+void title_frame(void)
+{
+    kmap_on = 0;
+    peri_rel += 40;
+    if ((frame_cnt & 3) == 0) ships_tick();
+    rectfill(0, STAT_Y, 640, STAT_H, C_BLACK);
+    render_view();
+    if (menu_on && mn_n > 7) menu_draw();
+    msg_draw();
+    frame_present();
+    kbd_edges();
+}
+/* -> choice, -1 = ESC */
+int menu_run(const int *def, int n, int title, int sel)
+{
+    mn_def = def; mn_n = n; mn_title = title; mn_sel = sel;
+    menu_on = 1;
+    if (n <= 7) { rectfill(0, PANEL_Y - 100, 640, 100, C_BLACK); force_full = 2; }
+    menu_draw();
+    for (;;) {
+        title_frame();
+        if (KHS(SC_UP)) { mn_sel = mn_sel ? mn_sel - 1 : n - 1; beep(); menu_draw(); }
+        else if (KHS(SC_DOWN)) { mn_sel = mn_sel + 1 < n ? mn_sel + 1 : 0; beep(); menu_draw(); }
+        else if (KHS(SC_ESC)) { menu_on = 0; return -1; }
+        else if (KHS(SC_ENTER) || KHS(SC_SPACE)) { beep(); menu_on = 0; return mn_sel; }
+    }
+}
+void menu_redraw(void) { menu_draw(); }
+
+/* ---------------------------------------------------------------- free patrol setup */
+static u8 fp_cfg[8];
+static int fp_menu(void)
+{
+    static int def[10];
+    int i, n = L_fp_n[0] ? 8 : 8, sel = 0, c;
+    for (;;) {
+        for (i = 0; i < n; i++) {
+            const char *lab = inc_str(inc_fpm, L_fp_lt, i * 2 + lang);
+            const u8 *vt = inc_fpm + W16(L_fp_vt, 2 * i);
+            const char *val = (const char *)inc_fpm + W16(vt, 2 * (fp_cfg[i] * 2 + lang));
+            snprintf(menu_raw[i], sizeof menu_raw[i], "%s%s", lab, val);
+            def[i] = MS_RAW - i;
+        }
+        strcpy(menu_raw[8], inc_str(inc_fpm, L_fp_st, lang));
+        def[8] = MS_RAW - 8;
+        def[9] = S_s_mback;
+        c = menu_run(def, 10, S_s_mfree, sel);
+        if (c == 8) break;
+        if (c < 0 || c > 8) return -1;
+        fp_cfg[c] = (fp_cfg[c] + 1) % L_fp_n[c];
+        sel = c;
+    }
+    /* INDULÁS: mis_rec = free_rec + the choices */
+    {
+        static const u8 free_rec[16] = {MT_TONS, 0, 0, 0, 0, 0, 5, 0, 35, 219, 32, 1, 0xFF, 0, 8, 0};
+        static const u8 hours[4] = {5, 10, 18, 23};
+        static const u8 flags[6] = {0, 2, 4, 6, MF_FORCEK, MF_SUBS | MF_FORCEK};
+        u8 f;
+        memcpy(mis_rec, free_rec, 16);
+        mis_rec[MR_HOUR] = hours[fp_cfg[1] < 4 ? fp_cfg[1] : rnd() & 3];
+        mis_rec[MR_CFG] = (fp_cfg[0] << 3) | fp_cfg[2] | ((fp_cfg[3] << 6) & 0xC0);
+        f = flags[fp_cfg[4]];
+        if (fp_cfg[7] == 1) f |= F_ESUB;
+        if (fp_cfg[7] == 2) f |= F_ESUB | F_ESUB2;
+        mis_rec[MR_FLAGS] = f;
+    }
+    return 0;
+}
+int fp_air(int k) { return fp_cfg[5 + k]; }   /* scouts (0) / bombers (1) per hour setting */
+
+/* ---------------------------------------------------------------- main menu */
+static void set_menu(void)
+{
+    static const int def[7] = {MS_MUS, MS_AIM, MS_MAP, MS_SKY, MS_SON, MS_GMUS, S_s_mback};
+    static u8 *const vars[6] = {&music_on, &aid_aim, &aid_map, &sky_on, &son_on, &mus_game};
+    int c = 0;
+    for (;;) {
+        c = menu_run(def, 7, S_y_mset, c);
+        if (c < 0 || c >= 6) return;
+        *vars[c] ^= 1;
+        if (c == 0) { if (music_on) music_title(); else music_stop(); }
+        settings_save();
+    }
+}
+
+/* -> GM_* game mode chosen (mis_rec ready), or -1 back */
+static int mode_menu(void)
+{
+    static const int md[5] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_s_mback};
+    static const int cm[3] = {S_s_mcnew, S_s_mccont, S_s_mback};
+    int c = 0, k;
+    for (;;) {
+        c = menu_run(md, 5, S_s_mmode, c);
+        if (c < 0 || c >= 4) return -1;
+        if (c == 0) { if (train_menu() >= 0) return GM_TUT; continue; }
+        if (c == 1) { if (fp_menu() == 0) return GM_FREE; continue; }
+        if (c == 2) return GM_RAND;
+        k = 0;
+        for (;;) {
+            k = menu_run(cm, 3, S_s_mcar, k);
+            if (k < 0 || k >= 2) break;
+            if (k == 0) { if (career_new()) return GM_CAREER; continue; }
+            if (career_load()) return GM_CAREER;
+            post_msg(S(s_nocar), 3);
+            k = 1;
+        }
+    }
+}
+
+/* the title loop: -> 1 start a mission (game_mode set), 2 a game was loaded, 0 exit */
+int main_menu(void)
+{
+    static const int mm[9] = {S_s_mnew, S_s_mload, S_s_mlog, MS_CTRL, MS_DIFF, S_s_mlang, S_s_mkeys, S_y_mset, S_s_mexit};
+    int c = 0, g;
+    engine_vol = 0;
+    if (tr_back) {   /* after a lesson: straight back to KIKÉPZÉS */
+        tr_back = 0;
+        if (train_menu() >= 0) { game_mode = GM_TUT; return 1; }
+    }
+    for (;;) {
+        c = menu_run(mm, 9, S_s_mmain, c < 0 ? 0 : c);
+        switch (c) {
+        case 0:
+            g = mode_menu();
+            if (g >= 0) { game_mode = g; return 1; }
+            c = 0;
+            break;
+        case 1:
+            if (slot_pick(1)) return 2;
+            break;
+        case 2: log_view(); title_screen(); page_close(); break;
+        case 3: ctrl_mode = (ctrl_mode + 1) % 3; settings_save(); break;
+        case 4: difficulty = (difficulty + 1) % 3; settings_save(); break;
+        case 5: lang ^= 1; settings_save(); break;
+        case 6: keys_menu(); title_screen(); page_close(); break;
+        case 7: set_menu(); break;
+        case 8: return 0;
+        }
+    }
+}

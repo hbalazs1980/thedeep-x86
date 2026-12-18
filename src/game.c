@@ -162,41 +162,6 @@ void draw_title_overlay(void)
     text_sh(320 - 12 * 8, VIEW_Y + 192, "PC 486 \x6D VGA", C_YELLOW, C_BLACK, 2);
 }
 
-static void title_panel(void)
-{
-    static const struct { u8 row, col; int s; } tl[] = {
-        {0, 2, S_s_help7}, {2, 1, S_s_help1}, {3, 1, S_s_help2}, {4, 1, S_s_help3}, {5, 1, S_s_help4},
-        {6, 1, S_s_help5}, {7, 1, S_s_help6}, {8, 1, S_s_help9}, {9, 2, S_s_help8}, {10, 1, S_s_lang},
-        {12, 3, S_s_title_start}};
-    static const u8 cols[4] = {C_BLACK, C_CREAM, C_YELLOW, C_ORANGE};
-    unsigned i;
-    rectfill(0, PANEL_Y, 640, PANEL_H, C_PANEL + 1);
-    rect(2, PANEL_Y + 2, 636, PANEL_H - 4, C_BRASS + 4);
-    for (i = 0; i < sizeof tl / sizeof tl[0]; i++)
-        text_c(PANEL_Y + 8 + tl[i].row * 16, SI(tl[i].s), cols[tl[i].col], 2);
-    text(640 - 8 * 22, PANEL_Y + PANEL_H - 10, "BUILD X86 PROTOTYPE", C_DGREY, 1);
-}
-
-/* the title demo runs the world (ships sail) until a key */
-static int title_run(void)
-{
-    title_screen();
-    cls(C_BLACK);
-    palette_init();
-    title_panel();
-    for (;;) {
-        kbd_edges();
-        if (kpress[SC_L]) { lang ^= 1; title_panel(); }
-        if (kpress[SC_ESC]) return 0;
-        if (kpress[SC_SPACE] || kpress[SC_ENTER]) return 1;
-        if ((frame_cnt & 15) == 0) ships_tick();
-        status_bar();
-        render_view();
-        msg_draw();
-        frame_present();
-    }
-}
-
 /* ---------------------------------------------------------------- game loop */
 static void draw_frame(void)
 {
@@ -255,21 +220,85 @@ int game_loop(void)
     }
 }
 
-static const u8 free_rec[16] = {MT_TONS, 0, 0, 0, 0, 0, 5, 0, 35, 219, 32, 1, 0xFF, 0, 8, 0};
-
-static void free_patrol(void)
+/* ---------------------------------------------------------------- settings file */
+void settings_save(void)
 {
-    game_mode = GM_FREE;
-    memcpy(mis_rec, free_rec, 16);
+    FILE *f = fopen("THEDEEP.CFG", "wb");
+    u8 b[12];
+    if (!f) return;
+    memcpy(b, "TDC1", 4);
+    b[4] = lang; b[5] = difficulty; b[6] = ctrl_mode; b[7] = music_on;
+    b[8] = mus_game; b[9] = (sky_on) | (aid_aim << 1) | (aid_map << 2) | (son_on << 3); b[10] = kb_hu; b[11] = 0;
+    fwrite(b, 1, 12, f);
+    fclose(f);
+}
+void settings_load(void)
+{
+    FILE *f = fopen("THEDEEP.CFG", "rb");
+    u8 b[12];
+    if (!f) return;
+    if (fread(b, 1, 12, f) == 12 && !memcmp(b, "TDC1", 4)) {
+        lang = b[4] & 1; difficulty = b[5] % 3; ctrl_mode = b[6] % 3; music_on = b[7] & 1;
+        mus_game = b[8] & 1; sky_on = b[9] & 1; aid_aim = b[9] >> 1 & 1; aid_map = b[9] >> 2 & 1;
+        son_on = b[9] >> 3 & 1; kb_hu = b[10] & 1;
+    }
+    fclose(f);
+}
+
+/* ---------------------------------------------------------------- mission flow */
+static void random_mission(void)
+{
+    /* placeholder until rndm is ported: a tonnage patrol at a random hour */
+    static const u8 rec[16] = {MT_TONS, 0, 0, 3, 2, 1, 5, 0, 35, 219, 32, 1, 0xFF, 0, 8, 0};
+    memcpy(mis_rec, rec, 16);
+    mis_rec[MR_HOUR] = 5 + (rnd() % 18);
+}
+static void mission_start(void)
+{
+    if (game_mode == GM_RAND) random_mission();
     if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
     title_mode = 0;
+    page_close();
     new_game();
     apply_mission();
-    cls(C_BLACK);
-    palette_init();
-    need_pal = 1;
-    force_full = 2;
+    music_play(TUNE_GAME);
+    in_reset = 1;
     game_loop();
+}
+
+/* THEDEEP_SCENE="hour zoom": test picture - ships of every kind ahead at 1.2..5 km */
+static void scene_test(const char *arg)
+{
+    int hr = 10, zm = 0, i, ss = 0, px = 32000, py = 40000, hd = 0;
+    static const u8 kinds[8] = {T_FREIGHTER, T_TANKER, T_DESTROYER, T_TORPBOAT, T_CRUISER, T_HOSP, T_FREIGHTER, T_DESTROYER};
+    sscanf(arg, "%d %d %d %d %d %d", &hr, &zm, &ss, &px, &py, &hd);
+    new_game_state();
+    clk_hour = hr; clk_min = 0;
+    clock_tod();
+    sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
+    sub_depth = 10 << 8; peri_up = 1; zoom = zm; sea_state = ss;
+    memset(ships, 0, sizeof ships);
+    for (i = 0; i < 8; i++) {
+        u8 *ix = ships[i];
+        int d = 1200 + i * 500, a = (i - 4) * 5;
+        ix[SH_TYPE] = kinds[i];
+        W16(ix, 3) = 32000 + d * a / 57;
+        W16(ix, 6) = 40000 - d;
+        ix[SH_HEAD] = (i & 1) ? 64 : 192 - 20 * (i & 2);
+        ix[SH_HP] = 100;
+    }
+    title_mode = 0;
+    page_close();
+    for (i = 0; i < 4; i++) { ships_tick(); }
+    for (;;) {
+        status_bar();
+        render_view();
+        panel_draw();
+        msg_draw();
+        frame_present();
+        kbd_edges();
+        if (kpress[SC_ESC]) break;
+    }
 }
 
 int main(void)
@@ -277,11 +306,19 @@ int main(void)
     if (plat_init()) return 1;
     t0 = plat_ms();
     if (getenv("THEDEEP_AUTO")) auto_n = atoi(getenv("THEDEEP_AUTO"));
+    settings_load();
     key_load();
     snd_init();
+    if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }
+    opening_screen();
     for (;;) {
-        if (!title_run()) break;
-        free_patrol();
+        int r;
+        title_screen();
+        page_close();
+        r = main_menu();
+        if (r == 0) break;
+        if (r == 1) mission_start();
+        else { title_mode = 0; page_close(); in_reset = 1; game_loop(); }
     }
     plat_shutdown();
     printf("THE DEEP x86 - %s\n", plat_info);
