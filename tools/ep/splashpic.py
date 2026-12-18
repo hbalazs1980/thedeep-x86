@@ -154,9 +154,8 @@ def _git(*a):
                        capture_output=True, text=True).stdout.strip()
     except OSError:
         return ''
-_bn, _bh = _git('rev-list', '--count', 'HEAD'), _git('rev-parse', '--short=7', 'HEAD')
-_bd = '+' if _git('status', '--porcelain', '--untracked-files=no') else ''
-BUILD_ID = ('BUILD %s %s%s' % (_bn, _bh, _bd)).upper() if _bh else 'BUILD ?'
+# x86 repo: the EP picture is not used; pinned to the EP source this port started from (no git, so the data does not change per commit)
+BUILD_ID = 'BUILD 204 97BB085'
 # drawn into the picture, top right (his wish), 3 x 5 picture-pixel glyphs
 _F35 = {'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111',
  '4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001001001001',
