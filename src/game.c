@@ -10,6 +10,7 @@ static const u8 ts_ticks[5] = {1, 4, 8, 16, 32};
 static u16 last_frame, last_rend;
 static u8 in_reset = 1;
 static u32 t0;
+u32 prof_acc[12], prof_last; int prof_on;
 
 /* ---------------------------------------------------------------- timing */
 static u16 frames_now(void) { return (u16)((plat_ms() - t0) / 20); }
@@ -85,6 +86,7 @@ void new_game_state(void)
     gs_rng = 2000;
     mg_ay = 30;
     rud_hold = -1;
+    rud_ang = 0;
     last_frame = frame_cnt;
     clock_tod();
 }
@@ -165,6 +167,7 @@ void draw_title_overlay(void)
 /* ---------------------------------------------------------------- game loop */
 static void draw_frame(void)
 {
+    if (force_full) { force_full--; panel_inval = 1; }
     status_bar();
     render_view();
     panel_draw();
@@ -192,6 +195,7 @@ int game_loop(void)
             in_reset = 1;
             continue;
         }
+        if (getenv("THEDEEP_TRACE")) fprintf(stderr, "f %u head %u rud %d spd %d\n", frame_cnt, sub_head, rud_ang, sub_spd);
         if (page_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
         if (in_reset) { in_reset = 0; input_reset(); }
         handle_input();
@@ -271,19 +275,20 @@ static void mission_start(void)
 /* THEDEEP_SCENE="hour zoom": test picture - ships of every kind ahead at 1.2..5 km */
 static void scene_test(const char *arg)
 {
-    int hr = 10, zm = 0, i, ss = 0, px = 32000, py = 40000, hd = 0, dp = 10;
+    int hr = 10, zm = 0, i, ss = 0, px = 32000, py = 40000, hd = 0, dp = 10, ns = 8;
     static const u8 kinds[8] = {T_FREIGHTER, T_TANKER, T_DESTROYER, T_TORPBOAT, T_CRUISER, T_HOSP, T_FREIGHTER, T_DESTROYER};
-    sscanf(arg, "%d %d %d %d %d %d %d", &hr, &zm, &ss, &px, &py, &hd, &dp);
+    sscanf(arg, "%d %d %d %d %d %d %d %d", &hr, &zm, &ss, &px, &py, &hd, &dp, &ns);
+    if (ns > MAX_SHIPS - 1) ns = MAX_SHIPS - 1;
     new_game_state();
     clk_hour = hr; clk_min = 0;
     clock_tod();
     sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
     sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
     memset(ships, 0, sizeof ships);
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < ns; i++) {
         u8 *ix = ships[i];
-        int d = 1200 + i * 500, a = (i - 4) * 5;
-        ix[SH_TYPE] = kinds[i];
+        int d = ns > 8 ? 700 + i * 260 : 1200 + i * 500, a = ns > 8 ? (i % 8 - 4) * 4 : (i - 4) * 5;
+        ix[SH_TYPE] = kinds[i & 7];
         W16(ix, 3) = 32000 + d * a / 57;
         W16(ix, 6) = 40000 - d;
         ix[SH_HEAD] = (i & 1) ? 64 : 192 - 20 * (i & 2);
@@ -292,6 +297,28 @@ static void scene_test(const char *arg)
     title_mode = 0;
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }
+    if (getenv("THEDEEP_SCENEPLAY")) { in_reset = 1; sub_spd = 0x400; telegraph = 3; game_loop(); return; }
+    if (getenv("THEDEEP_BENCH")) {   /* render n frames flat out, print the time of each part */
+        static const char *nm[12] = {"motion", "sky+sea", "clouds/sun", "land", "ships", "roll/wash", "overlay", "panel+status", "present", "panel copy", "dials", "chart"};
+        int n = atoi(getenv("THEDEEP_BENCH")), f;
+        u32 t1;
+        FILE *o = fopen("BENCH.TXT", "w");
+        prof_on = 1;
+        prof_last = t1 = plat_us();
+        for (f = 0; f < n; f++) {
+            frame_cnt += 2; sub_head += 40;
+            status_bar(); PM(7);
+            render_view(); PM(6);
+            panel_draw(); msg_draw(); PM(7);
+            pal_apply(); gfx_present(); PM(8);
+        }
+        t1 = plat_us() - t1;
+        fprintf(o, "%d frames %lu ms = %.1f fps (%s)\n", n, (unsigned long)t1 / 1000, n * 1e6 / t1, arg);
+        for (i = 0; i < 12; i++) fprintf(o, "%-14s %6.2f ms\n", nm[i], prof_acc[i] / 1000.0 / n);
+        fclose(o);
+        gfx_bmp("BENCH.BMP");
+        return;
+    }
     for (;;) {
         status_bar();
         render_view();
@@ -325,6 +352,10 @@ int main(void)
         for (f = 0; f < 200; f++) { engine_sound(); frame_present(); }
         engine = 0; sub_spd = 0x500;
         for (f = 0; f < 200; f++) { engine_sound(); frame_present(); }
+        plat_shutdown(); return 0;
+    }
+    if (getenv("THEDEEP_PLAY")) {   /* test: straight into a patrol */
+        new_game(); title_mode = 0; page_close(); in_reset = 1; game_loop();
         plat_shutdown(); return 0;
     }
     opening_screen();

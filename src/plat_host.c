@@ -30,6 +30,8 @@ static void push(int c) { int n = (kq_h + 1) & 63; if (n != kq_t) { kq[kq_h] = c
 int plat_getkey(void) { int c; if (kq_t == kq_h) return 0; c = kq[kq_t]; kq_t = (kq_t + 1) & 63; return c; }
 void plat_inject(int c) { int n = (kq_h + 1) & 63; if (n != kq_t) { kq[kq_h] = c; kq_h = n; } }
 uint32_t plat_ms(void) { return vclock; }
+#include <time.h>
+uint32_t plat_us(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint32_t)(t.tv_sec * 1000000ull + t.tv_nsec / 1000); }
 int plat_joy(void) { return 0; }
 const char *plat_name(void) { return plat_info; }
 

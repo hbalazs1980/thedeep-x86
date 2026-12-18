@@ -11,7 +11,7 @@ enum { VS_PERI, VS_RECT, VS_BINO };
 static short peri_m[VIEW_H];      /* periscope ellipse: left margin per row */
 static short bino_m[VIEW_H];      /* binocular: half width of each eyepiece per row */
 static u16 cld_drift;
-static u8 cld_last;
+
 u8 hp_rows;                        /* unused (the EP needed band palettes for the red crosses) */
 
 #define VX(x) (x)
@@ -201,11 +201,16 @@ static int cld_count(void)
 #define CB_W 1024
 #define CB_H 200
 static u8 cbuf[CB_W * CB_H];
+/* the sky all round (gradient + clouds) for X1 (4096 wide) and X4 (16384):
+   built when the cloud cover changes, then each frame copies 640 columns */
+static u8 *pano, *pano_buf[2];
+static void row_span(int y, int *x0, int *x1);
+static int pano_w, pano_key[2] = {-1, -1}, cld_seed;
 static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int zm)
 {
     int rows = 0, i, x, y, sx = 2 * zm, rh = 2 * zm, xmin = 999, xmax = -999, h, ox, oy;
     const u8 *p = shp + 1;
-    u32 seed = shp[0] * 77 + xc;
+    u32 seed = shp[0] * 77 + cld_seed;
     (void)under;
     for (i = 0; p[i * 2] != 0x80; i++) {
         rows++;
@@ -242,46 +247,78 @@ static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int
         }
         /* shade: distance below the top of each column; flat darker base */
         for (x = 0; x < w; x++) {
-            int sxp = ox + x, t0 = -1;
-            if (sxp < clip_x0 || sxp >= clip_x1) continue;
+            int sxp = (ox + x) & (pano_w - 1), t0 = -1;
             for (y = 0; y < h; y++) {
                 int c, d, yy = oy + y;
                 if (!cbuf[y * CB_W + x]) { t0 = -1; continue; }
                 if (t0 < 0) t0 = y;
-                if (yy < 8 || VYR(yy) < clip_y0 || VYR(yy) >= clip_y1) continue;
+                if (yy < 0 || yy >= HORIZON) continue;
                 d = (y - t0) * 10 / (rh * 3 + 1) + (h - 1 - y < rh ? 2 : 0);
                 if (x + 1 < w && !cbuf[y * CB_W + x + 1]) d += 1;   /* shadow side */
                 c = body + (d > 7 ? 7 : d);
-                fb[VYR(yy) * SCR_W + sxp] = c;
-                dirty[VYR(yy)] = 1;
+                pano[yy * pano_w + sxp] = c;
             }
         }
     }
 }
 
-static void draw_clouds(void)
+static void pano_build(int zi, int n)
 {
-    int n, i, zm = zoom ? 4 : 1;
-    int body = C_CLOUD, under = C_CLOUD + 6;
-    if (clk_min != cld_last) { cld_last = clk_min; }
-    cld_drift = (u16)(clk_hour * 60 + clk_min) * 2 * 60 / 60 + clk_sec / 30;
-    cld_drift <<= 8;
-    n = cld_count();
+    int i, y, zm = zi ? 4 : 1, sh = zi ? 2 : 4;
+    pano_w = 65536 >> sh;
+    if (!pano_buf[zi]) pano_buf[zi] = malloc(pano_w * HORIZON);
+    pano = pano_buf[zi];
+    if (!pano) return;
+    for (y = 0; y < HORIZON; y++) memset(pano + y * pano_w, C_SKY + y * N_SKY / HORIZON, pano_w);
     for (i = 0; i < n && i < EQ_CLD_N; i++) {
         const u8 *e = L_cld_tab + i * 4;
-        u16 brg = (e[0] << 8) + cld_drift / 64;
-        int y = e[1] * 2;             /* EP row (base) -> our row */
-        int x = brg_x(brg);
+        int y = e[1] * 2, x = (e[0] << 8) >> sh;
         const u8 *shp = inc_clouds + (e[2] | (e[3] << 8));
         if (zm > 1) {
             y = HORIZON - (HORIZON - y) * 4;
             if (y < 40) continue;
         }
         if (y > HORIZON - 4) y = HORIZON - 4 - (y - (HORIZON - 4)) / 4;
-        if (x < -200 * zm || x > 840 + 200 * zm) continue;
-        sky_shape(shp, x, y, body, under, zm);
+        cld_seed = i * 131;
+        sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
     }
 }
+/* the sky rows: clouds (if any) from the panorama, else the plain gradient */
+static int sky_clouds;
+static void draw_sky(void)
+{
+    int y, zi = zoom ? 1 : 0, n = 0, key, off;
+    sky_clouds = 0;
+    if (!(title_mode == 1 || !sky_on || fog == 1 || is_night())) n = cld_count();
+    if (n) {
+        key = n;
+        if (pano_key[zi] != key || !pano_buf[zi]) { pano_build(zi, n); pano_key[zi] = key; }
+        pano = pano_buf[zi];
+        pano_w = 65536 >> (zi ? 2 : 4);
+        if (pano) sky_clouds = 1;
+    }
+    cld_drift = (u16)(clk_hour * 60 + clk_min) * 2 * 60 / 60 + clk_sec / 30;
+    cld_drift <<= 8;
+    off = (int)((u16)(view_brg - cld_drift / 64) >> (zi ? 2 : 4)) - 320;
+    for (y = 0; y < HORIZON; y++) {
+        int x0, x1;
+        u8 *p = fb + VYR(y) * SCR_W;
+        row_span(y, &x0, &x1);
+        if (!sky_clouds) { if (x1 > x0) memset(p + x0, C_SKY + y * N_SKY / HORIZON, x1 - x0); }
+        else {
+            const u8 *src = pano + y * pano_w;
+            int x = x0;
+            while (x < x1) {
+                int sx = (off + x) & (pano_w - 1), n2 = pano_w - sx;
+                if (n2 > x1 - x) n2 = x1 - x;
+                memcpy(p + x, src + sx, n2);
+                x += n2;
+            }
+        }
+        dirty[VYR(y)] = 1;
+    }
+}
+static void draw_clouds(void) { }
 
 static int sky_min(void) { return clk_hour * 60 + clk_min; }
 
@@ -294,7 +331,19 @@ static void draw_body(int f, int az0, int span, int col, int r, int phase)
     if (zm > 1) { y = HORIZON - (HORIZON - y) * 4; r *= 2; }
     if (y < 10 || x < -40 || x > 680) return;
     if (col == C_SUN) { sun_x = x; sun_glit = y > HORIZON - 70; }
-    disc(x, VYR(y), r, col);
+    {   /* behind the clouds: only sky pixels take the disc */
+        int sy, sx;
+        for (sy = -r; sy <= r; sy++) {
+            int w = (int)sqrt((double)(r * r - sy * sy)), yy = VYR(y + sy);
+            if (yy < clip_y0 || yy >= clip_y1) continue;
+            for (sx = x - w; sx <= x + w; sx++) {
+                u8 *q;
+                if (sx < clip_x0 || sx >= clip_x1) continue;
+                q = fb + yy * SCR_W + sx;
+                if (*q >= C_SKY && *q < C_SKY + N_SKY) *q = col;
+            }
+        }
+    }
     if (phase) {   /* moon phase: sky coloured disc shifted left */
         int sh = phase * r / 4;
         int sy, skyc = C_SKY + (y * N_SKY) / HORIZON;
@@ -407,6 +456,7 @@ static void draw_land(void)
 }
 
 /* ---------------------------------------------------------------- ships */
+static u8 spr_top[SPR_N][SPR_W], spr_top_ok[SPR_N];
 static void render_ship(u8 *ix)
 {
     u32 dist = W16(ix, SH_DIST), k;
@@ -443,17 +493,45 @@ static void render_ship(u8 *ix)
             double pitch = sa[sea_state & 3] * 0.35 * sin(0.9 * t + ph) * ch / (L + 1);
             double bob = sa[sea_state & 3] * ch * (0.6 + 0.4 * sin(1.3 * t + ph * 1.3)) + fabs(pitch) * L / 2;
             if (mir) pitch = -pitch;
-            for (j = 0; j < ch; j++) {
-                int yy = y0 + j, sy, i, x0 = left < 0 ? -left : 0, x1 = left + L > 640 ? 640 - left : L;
-                const u8 *row;
-                sy = SPR_H - spr_h[spr] + j * spr_h[spr] / ch;
-                row = spr_data[spr] + sy * SPR_W;
+            {   /* per column: sprite column and the swell offset (fixed point, no floats per pixel) */
+                static short cx_t[1280], cdy[1280];
+                static int ry_t[400];
+                int x0 = left < clip_x0 ? clip_x0 - left : 0, x1 = left + L > clip_x1 ? clip_x1 - left : L, i;
+                int cy0 = clip_y0 - VIEW_Y, cy1 = clip_y1 - VIEW_Y;
+                if (x1 > 1280) x1 = 1280;
+                if (ch > 400) ch = 400;
+                {
+                    int32_t sx = (int32_t)(((int64_t)x0 * spr_w[spr] << 16) / L), dsx = (int32_t)(((int32_t)spr_w[spr] << 16) / L);
+                    int32_t yv = (int32_t)((bob + pitch * (x0 - L / 2)) * 65536), dyv = (int32_t)(pitch * 65536);
+                    for (i = x0; i < x1; i++, sx += dsx, yv += dyv) {
+                        int c2 = sx >> 16;
+                        cx_t[i] = mir ? spr_w[spr] - 1 - c2 : c2;
+                        cdy[i] = (short)(yv >> 16);
+                    }
+                }
+                for (j = 0; j < ch; j++) ry_t[j] = (SPR_H - spr_h[spr] + j * spr_h[spr] / ch) * SPR_W;
+                if (!spr_top_ok[spr]) {      /* first opaque row of each sprite column */
+                    int a2, b2;
+                    spr_top_ok[spr] = 1;
+                    for (a2 = 0; a2 < SPR_W; a2++) {
+                        for (b2 = SPR_H - spr_h[spr]; b2 < SPR_H && !spr_data[spr][b2 * SPR_W + a2]; b2++) ;
+                        spr_top[spr][a2] = b2 - (SPR_H - spr_h[spr]);
+                    }
+                }
                 for (i = x0; i < x1; i++) {
-                    int sx = i * spr_w[spr] / L, c, ty = yy + (int)(bob + pitch * (i - L / 2));
-                    if (ty >= wl || ty < 0) continue;
-                    if (mir) sx = spr_w[spr] - 1 - sx;
-                    c = row[sx];
-                    if (c) pset(left + i, VYR(ty), c);
+                    const u8 *col = spr_data[spr] + cx_t[i];
+                    int ty = y0 + cdy[i], jb = (spr_top[spr][cx_t[i]] * ch) / spr_h[spr], je = ch;
+                    u8 *q;
+                    if (ty + je > wl) je = wl - ty;
+                    if (ty + je > cy1) je = cy1 - ty;
+                    if (jb > 0) jb--;
+                    if (ty + jb < cy0) jb = cy0 - ty;
+                    if (ty < 0 && -ty > jb) jb = -ty;
+                    q = fb + (VIEW_Y + ty + jb) * SCR_W + left + i;
+                    for (j = jb; j < je; j++, q += SCR_W) {
+                        u8 c = col[ry_t[j]];
+                        if (c) *q = c;
+                    }
                 }
             }
         }
@@ -541,58 +619,207 @@ static void draw_labels(void)
     text_sh(528, VYR(28), zoom ? "X4" : "X1", C_WHITE, C_BLACK, 2);
 }
 
-/* sea texture: tileable wave heights 0..255 (sum of sines + noise) */
-static u8 wave_tex[256 * 256];
-static void wave_init(void)
+/* ---------------------------------------------------------------- sea */
+/* THEDEEP.SEA (tools/mksea.py): 512x512 shade texture (0..191 light, 192+ crest
+   foam rank) and its light-only mips 256, 128, 64.  Each sea row samples one
+   texture row through a colour table built for that row (distance haze, wave
+   contrast by sea state, foam above a rank).  Near rows are magnified, so they
+   are sampled every second pixel; far rows use the smaller mips. */
+#define ST_N 512
+static u8 *sea_mip[4];
+static u8 sea_lut[VIEW_H - HORIZON][256];
+static int lut_ss = -1, lut_zm = -1;
+static u8 sea_fallback[64 * 64];
+static void sea_load(void)
 {
     static int done;
-    int x, y;
-    u32 r = 12345;
+    FILE *f;
+    char mg[6];
+    int l;
     if (done) return;
     done = 1;
-    for (y = 0; y < 256; y++)
-        for (x = 0; x < 256; x++) {
-            double a = 2 * M_PI / 256, v;
-            r = r * 1103515245u + 12345;
-            v = sin(y * a * 9 + sin(x * a * 2) * 1.5) * 0.45 + sin((y * 5 + x * 3) * a + 1.3) * 0.25
-              + sin((y * 13 - x * 4) * a + 0.4) * 0.18 + sin((x * 7 + y * 17) * a) * 0.08
-              + ((r >> 16) & 255) / 255.0 * 0.12 - 0.06;
-            v = v * 0.5 + 0.5;
-            if (v < 0) v = 0;
-            if (v > 1) v = 1;
-            wave_tex[y * 256 + x] = (u8)(v * 255);
+    f = fopen("THEDEEP.SEA", "rb");
+    if (f && fread(mg, 1, 6, f) == 6 && !memcmp(mg, "TDSEA1", 6)) {
+        for (l = 0; l < 4; l++) {
+            int n = (ST_N >> l) * (ST_N >> l);
+            sea_mip[l] = malloc(n);
+            if (!sea_mip[l] || fread(sea_mip[l], 1, n, f) != (size_t)n) { sea_mip[0] = NULL; break; }
         }
+    }
+    if (f) fclose(f);
+    if (!sea_mip[0]) {   /* no file: a flat sea */
+        memset(sea_fallback, 96, sizeof sea_fallback);
+        for (l = 0; l < 4; l++) sea_mip[l] = sea_fallback;
+    }
+}
+static int sea_reff(int r) { return zoom ? r / 4 : r; }
+static void sea_luts(void)
+{
+    static const u8 amp_t[4] = {16, 24, 34, 46};
+    static const u8 foam_t[4] = {64, 54, 32, 12};
+    int r, v;
+    if (lut_ss == sea_state && lut_zm == zoom) return;
+    lut_ss = sea_state; lut_zm = zoom;
+    for (r = 0; r < VIEW_H - HORIZON; r++) {
+        int re = sea_reff(r + 1), base = re * N_SEA / (VIEW_H - HORIZON);
+        int amp = amp_t[sea_state & 3] * (re < 50 ? 20 + re : 70) / 70, ft = foam_t[sea_state & 3];
+        for (v = 0; v < 256; v++) {
+            int c;
+            if (v >= 192) {
+                if (v - 192 >= ft + 5) { sea_lut[r][v] = v - 192 >= ft + 20 || re < 6 ? C_SPLASH : C_FOAM; continue; }
+                c = v - 192 >= ft ? 0 : base - (70 * amp >> 7);
+            } else c = base + ((96 - v) * amp >> 6);
+            if (c < 0) c = 0;
+            if (c > N_SEA - 1) c = N_SEA - 1;
+            sea_lut[r][v] = C_SEA + c;
+        }
+    }
 }
 
+/* sea row inner loops: dst, n, texture row, colour table, U, dU (texel index
+   in the top 'bits' of U), shift = 32 - bits */
+#if defined(__DJGPP__)
+static u8 *sp_end; static u32 sp_du;   /* absolute: the asm moves esp */
+#endif
+static void span1(u8 *d, int n, const u8 *row, const u8 *lut, u32 U, u32 dU, int sh)
+{
+#if defined(__DJGPP__)
+    if (n <= 0) return;
+    sp_end = d + n; sp_du = dU;
+    __asm__ __volatile__(
+        "pushl %%ebp\n\t"
+        "movl %6, %%ebp\n\t"
+        "1:\n\t"
+        "movl %%edx, %%eax\n\t"
+        "shrl %%cl, %%eax\n\t"
+        "movzbl (%%esi,%%eax), %%eax\n\t"
+        "movb (%%ebx,%%eax), %%al\n\t"
+        "movb %%al, (%%edi)\n\t"
+        "incl %%edi\n\t"
+        "addl %%ebp, %%edx\n\t"
+        "cmpl %5, %%edi\n\t"
+        "jb 1b\n\t"
+        "popl %%ebp\n\t"
+        : "+D"(d), "+d"(U)
+        : "S"(row), "b"(lut), "c"(sh), "m"(sp_end), "m"(sp_du)
+        : "eax", "memory", "cc");
+#else
+    while (n-- > 0) { *d++ = lut[row[U >> sh]]; U += dU; }
+#endif
+}
+#if defined(__DJGPP__)
+/* n samples, each written to 2 pixels; 2 samples (one dword) per loop; the
+   shift is an immediate (one copy per texture size), so ecx is free */
+#define SPAN2(NAME, SH) \
+static void NAME(u8 *d, int n, const u8 *row, const u8 *lut, u32 U, u32 dU) \
+{ \
+    sp_end = d + (n & ~1) * 2; sp_du = dU; \
+    if (n >= 2) __asm__ __volatile__( \
+        "pushl %%ebp\n\t" \
+        "movl %5, %%ebp\n\t" \
+        "1:\n\t" \
+        "movl %%edx, %%eax\n\t" \
+        "shrl $" #SH ", %%eax\n\t" \
+        "addl %%ebp, %%edx\n\t" \
+        "movl %%edx, %%ecx\n\t" \
+        "shrl $" #SH ", %%ecx\n\t" \
+        "addl %%ebp, %%edx\n\t" \
+        "movzbl (%%esi,%%eax), %%eax\n\t" \
+        "movzbl (%%esi,%%ecx), %%ecx\n\t" \
+        "movb (%%ebx,%%eax), %%al\n\t" \
+        "movb (%%ebx,%%ecx), %%ah\n\t" \
+        "movb %%ah, %%cl\n\t" \
+        "movb %%cl, %%ch\n\t" \
+        "movb %%al, %%ah\n\t" \
+        "shll $16, %%ecx\n\t" \
+        "orl %%eax, %%ecx\n\t" \
+        "movl %%ecx, (%%edi)\n\t" \
+        "addl $4, %%edi\n\t" \
+        "cmpl %4, %%edi\n\t" \
+        "jb 1b\n\t" \
+        "popl %%ebp\n\t" \
+        : "+D"(d), "+d"(U) \
+        : "S"(row), "b"(lut), "m"(sp_end), "m"(sp_du) \
+        : "eax", "ecx", "memory", "cc"); \
+    if (n & 1) { u8 c = lut[row[U >> SH]]; d[0] = d[1] = c; } \
+}
+SPAN2(span2_9, 23)
+SPAN2(span2_8, 24)
+SPAN2(span2_7, 25)
+SPAN2(span2_6, 26)
+static void span2(u8 *d, int n, const u8 *row, const u8 *lut, u32 U, u32 dU, int sh)
+{
+    if (n <= 0) return;
+    switch (sh) {
+    case 23: span2_9(d, n, row, lut, U, dU); break;
+    case 24: span2_8(d, n, row, lut, U, dU); break;
+    case 25: span2_7(d, n, row, lut, U, dU); break;
+    default: span2_6(d, n, row, lut, U, dU); break;
+    }
+}
+#else
+static void span2(u8 *d, int n, const u8 *row, const u8 *lut, u32 U, u32 dU, int sh)
+{
+    while (n-- > 0) { u8 c = lut[row[U >> sh]]; d[0] = d[1] = c; d += 2; U += dU; }
+}
+#endif
+/* visible span of a view row (the eyepiece housing covers the rest) */
+static void row_span(int y, int *x0, int *x1)
+{
+    *x0 = 0; *x1 = 640;
+    if (cur_shape == VS_PERI && !title_mode) { int m = peri_m[y] - 2; if (m > 0) { *x0 = m; *x1 = 640 - m; } }
+    else if (cur_shape == VS_BINO) { int hw = bino_m[y]; *x0 = 165 - hw - 1; *x1 = 475 + hw + 2; if (*x0 > *x1) *x0 = *x1; }
+    *x0 &= ~7; *x1 = (*x1 + 7) & ~7;       /* whole 8-pixel blocks (view_motion) */
+    if (*x0 < 0) *x0 = 0;
+    if (*x1 > 640) *x1 = 640;
+}
 static void sky_sea(void)
 {
     int y, x;
     u32 t = frame_cnt * (6 + sea_state * 3);
-    static const u8 amp_t[4] = {12, 20, 34, 52};
-    int amp0 = amp_t[sea_state & 3];
-    wave_init();
-    for (y = 0; y < HORIZON; y++) hline(0, 639, VYR(y), C_SKY + y * N_SKY / HORIZON);
+    int zf = zoom ? 4 : 1;
+    sea_load();
+    sea_luts();
+    PM(0);
+    draw_sky();
+    PM(2);
     for (y = HORIZON; y < VIEW_H; y++) {
-        int r = y - HORIZON + 1, base = C_SEA + (zoom ? (y - HORIZON) / 4 : (y - HORIZON)) * N_SEA / (VIEW_H - HORIZON);
-        int zf = zoom ? 4 : 1;                                   /* X4: row r looks like X1 row r/4 */
-        u32 z = 196608u * zf / (r + 2 * zf);                     /* distance of this row (16.8 tex units) */
-        u32 v = ((z >> 2) + t) >> 4 & 255;
-        u32 du = z / (64 * zf), u = (u32)((view_brg >> 2) << 8) / zf * zf - du * 320;
-        int amp = amp0 * (r < 60 ? r : 60) / 60 + 1, foam = sea_state >= 2 ? 246 - sea_state * 14 : 999;
-        int gl = sun_glit ? (8 + r * 3) : 0;
-        const u8 *row = wave_tex + (v << 8);
+        int r = y - HORIZON + 1, x0, x1, lvl, sz, msk;
+        u32 z = 196608u * zf / (r + 2 * zf);                     /* distance of this row */
+        u32 du = z / (32 * zf), dv = z / (32 * (r + 2 * zf));    /* 1/256 texel per pixel / per row */
+        u32 v, u;
+        const u8 *row, *lut = sea_lut[r - 1];
         u8 *p = fb + VYR(y) * SCR_W;
-        if (r <= 1) { hline(0, 639, VYR(y), C_SEA + 1); continue; }
-        for (x = 0; x < 640; x++, u += du) {
-            int w = row[(u >> 8) & 255], c = base - ((w - 128) * amp >> 7);
-            if (c < C_SEA) c = C_SEA;
-            if (c > C_SEA + N_SEA - 1) c = C_SEA + N_SEA - 1;
-            if (w > foam && wave_tex[((v * 7 + 91) & 255) * 256 + ((u >> 6) & 255)] > 150) c = C_FOAM;
-            else if (w > foam - 14 && sea_state >= 2) c = C_SEA + 2 + (w & 1);
-            if (gl && w > 200 - r / 2 && x > sun_x - gl && x < sun_x + gl) c = w > 228 ? C_SUN : C_FOAM;
-            p[x] = c;
-        }
+        row_span(y, &x0, &x1);
         dirty[VYR(y)] = 1;
+        if (r <= 1) { memset(p + x0, C_SEA + 1, x1 - x0); continue; }
+        {   /* every row is sampled once per 2 pixels: mip for that step */
+            u32 s = du * 2 > dv / 2 ? du * 2 : dv / 2;
+            lvl = s < 384 ? 0 : s < 768 ? 1 : s < 1536 ? 2 : 3;
+        }
+        sz = ST_N >> lvl;
+        msk = sz - 1;
+        v = (((z >> 1) + t * 2) >> 4) >> lvl;
+        row = sea_mip[lvl] + (v & msk) * sz;
+        du >>= lvl;
+        u = ((u32)((view_brg >> 2) << 9) / zf * zf - du * 320) + du * x0;
+        {   /* texel index in the top bits: u << sh, index = U >> (32 - bits) */
+            int bits = 9 - lvl, sh = 32 - 8 - bits;
+            u32 U = u << sh, dU = du << sh;
+            if (x0 & 3) { U -= dU * (x0 & 3); x0 &= ~3; }     /* dword aligned */
+            span2(p + x0, (x1 - x0 + 1) >> 1, row, lut, U, dU * 2, 32 - bits);
+        }
+        if (sun_glit) {   /* the sun's path on the water: bright facets glitter */
+            int gl = 8 + r * 3, gx0 = sun_x - gl, gx1 = sun_x + gl;
+            u32 uu;
+            if (gx0 < x0) gx0 = x0;
+            if (gx1 > x1) gx1 = x1;
+            uu = ((u32)((view_brg >> 2) << 9) / zf * zf - du * 320) + du * gx0;
+            for (x = gx0; x < gx1; x++, uu += du) {
+                int w = row[(uu >> 8) & msk];
+                if (w >= 192 || w > 172 - r / 4) p[x] = (w >= 200 || (w > 184 && w < 192)) ? C_SUN : C_FOAM;
+            }
+        }
     }
 }
 
@@ -622,54 +849,128 @@ static void motion_calc(void)
     heave_px = (int)(ha[ss] * k * (0.62 * sin(1.07 * t) + 0.38 * sin(1.93 * t + 1.0)) * (zoom ? 1.6 : 1));
     roll_k = ra[ss] * k * (sin(0.71 * t) + 0.3 * sin(1.63 * t + 0.4));
 }
-/* shift each column of the view by the heave and the roll (the eyepiece stays still) */
+/* shift the view by the heave and the roll (the eyepiece stays still):
+   8-pixel column blocks, each moved up or down by whole rows, in place
+   (a block moving down is copied from the bottom up); only the rows the
+   eyepiece shows */
+static short blk_y0[80], blk_y1[80];
+static int blk_shape = -1;
 static void view_motion(void)
 {
-    static u8 col[VIEW_H + 64];
-    int x, y;
+    int b, dyb[80], any = 0;
+    u8 *base = fb + VYR(0) * SCR_W;
     if (!heave_px && roll_k == 0) return;
-    for (x = 0; x < 640; x++) {
-        int dy = heave_px + (int)(roll_k * (x - 320));
-        u8 *p = fb + VYR(0) * SCR_W + x;
-        if (!dy) continue;
+    if (blk_shape != cur_shape * 2 + title_mode) {   /* rows each block shows */
+        int y;
+        blk_shape = cur_shape * 2 + title_mode;
+        for (b = 0; b < 80; b++) { blk_y0[b] = VIEW_H; blk_y1[b] = 0; }
+        for (y = 0; y < VIEW_H; y++) {
+            int x0, x1;
+            row_span(y, &x0, &x1);
+            for (b = x0 >> 3; b < 80 && b * 8 < x1; b++) {
+                if (y < blk_y0[b]) blk_y0[b] = y;
+                blk_y1[b] = y + 1;
+            }
+        }
+    }
+    for (b = 0; b < 80; b++) {
+        int dy = heave_px + (int)(roll_k * (b * 8 + 4 - 320));
         if (dy > 60) dy = 60;
         if (dy < -60) dy = -60;
-        for (y = 0; y < VIEW_H; y++) col[y] = p[y * SCR_W];
-        for (y = 0; y < VIEW_H; y++) {
-            int sy = y - dy;
-            if (sy < 0) sy = 0;
-            if (sy >= VIEW_H) sy = VIEW_H - 1;
-            p[y * SCR_W] = col[sy];
+        dyb[b] = dy;
+        any |= dy;
+    }
+    if (!any) return;
+    for (b = 0; b < 80; b++) {
+        int dy = dyb[b], y0 = blk_y0[b], y1 = blk_y1[b], y;
+        u32 *col = (u32 *)(base + b * 8);
+        if (!dy || y0 >= y1) continue;
+        if (dy > 0) {          /* picture moves down: row y takes row y - dy */
+            for (y = y1 - 1; y >= y0 + dy && y >= dy; y--) {
+                u32 *d = col + y * (SCR_W / 4), *sp = d - dy * (SCR_W / 4);
+                d[0] = sp[0]; d[1] = sp[1];
+            }
+            for (; y >= y0; y--) { u32 *d = col + y * (SCR_W / 4), *sp = col + y0 * (SCR_W / 4); d[0] = sp[0]; d[1] = sp[1]; }
+        } else {
+            int k = -dy;
+            for (y = y0; y + k < y1; y++) {
+                u32 *d = col + y * (SCR_W / 4), *sp = d + k * (SCR_W / 4);
+                d[0] = sp[0]; d[1] = sp[1];
+            }
+            for (; y < y1; y++) { u32 *d = col + y * (SCR_W / 4), *sp = col + (y1 - 1) * (SCR_W / 4); d[0] = sp[0]; d[1] = sp[1]; }
         }
     }
 }
-/* in a gale a wave sometimes washes over the periscope head */
+/* in a gale a wave sometimes washes over the periscope head: murky green
+   water rises over the lens with a soft, half-transparent, foaming edge;
+   a few drops are thrown above it */
+static const u8 bayer4[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+static u8 smooth_n(const u8 *m3, int x, int y)       /* bilinear sample of the 64x64 mip */
+{
+    int x0 = (x >> 4) & 63, y0 = (y >> 4) & 63, fx = x & 15, fy = y & 15;
+    int a = m3[y0 * 64 + x0], b = m3[y0 * 64 + ((x0 + 1) & 63)];
+    int c = m3[((y0 + 1) & 63) * 64 + x0], d = m3[((y0 + 1) & 63) * 64 + ((x0 + 1) & 63)];
+    return (u8)(((a * (16 - fx) + b * fx) * (16 - fy) + (c * (16 - fx) + d * fx) * fy) >> 8);
+}
 static void wave_wash(void)
 {
-    int lvl, x;
+    int lvl, x, i;
+    const u8 *m3 = sea_mip[3];
     if (sea_state < 2 || (sub_depth >> 8) < 6 || zoom > 1) return;
     lvl = heave_px - (sea_state == 3 ? 8 : 4);
+    if (getenv("THEDEEP_WASH")) lvl = atoi(getenv("THEDEEP_WASH"));
     if (lvl <= 0) return;
     lvl = lvl * 14;
     for (x = 0; x < 640; x++) {
-        int top = VIEW_H - lvl + (int)(5 * sin(x / 23.0 + frame_cnt * 0.2) + 3 * sin(x / 7.0 - frame_cnt * 0.3)), y;
+        int e = smooth_n(m3, x * 2, frame_cnt * 3), f = smooth_n(m3, x * 5 + 300, frame_cnt * 7);
+        int top = VIEW_H - lvl + (e - 96) / 5 + (int)(roll_k * (x - 320)), y;
         if (top < 0) top = 0;
-        for (y = top; y < VIEW_H; y++) {
-            int k = wave_tex[((y * 3 + frame_cnt * 4) & 255) * 256 + ((x * 2) & 255)];
-            fb[VYR(y) * SCR_W + x] = y < top + 2 ? C_FOAM : k > 200 ? C_FOAM : C_SEA + 6 + (y - top) / 4 + (k >> 6) > C_SEA + N_SEA - 1 ? C_SEA + N_SEA - 1 : C_SEA + 6 + (y - top) / 4 + (k >> 6);
+        for (y = top - 8; y < VIEW_H; y++) {
+            u8 *p;
+            int d = y - top, c, bt;
+            if (y < 0) continue;
+            p = fb + VYR(y) * SCR_W + x;
+            bt = bayer4[(y & 3) * 4 + (x & 3)];
+            if (d < 0) {                                  /* foam thrown up over the edge */
+                if (d == -1 && f > 140 && bt < 4) *p = C_SPLASH;
+                continue;
+            }
+            if (d < 14 && bt >= d + 2) {                  /* soft edge: the picture shows through */
+                if (f > 135 && d < 5 && bt < 6) *p = C_FOAM;
+                continue;
+            }
+            if (d < 7 && f > 140 && bt < 9 - d) { *p = bt < 3 ? C_SPLASH : C_FOAM; continue; }
+            {
+                int n = sea_mip[2][((y - (frame_cnt * 9 >> 4)) >> 1 & 127) * 128 + ((x + frame_cnt) >> 2 & 127)];
+                c = C_SEA + 26 + d / 7 + ((150 - n) >> 4) + (bt > 11);
+                if (c < C_SEA + 18) c = C_SEA + 18;
+                if (c > C_SEA + N_SEA - 1) c = C_SEA + N_SEA - 1;
+                *p = c;
+            }
         }
+    }
+    for (i = 0; i < 24; i++) {                            /* drops */
+        int k = (i * 97 + (frame_cnt >> 2) * 13) & 1023, px = (k * 640) >> 10, age = (frame_cnt + i * 7) & 31;
+        int py = VIEW_H - lvl - 10 - age * (24 - age) / 6;
+        if (py > 0 && py < VIEW_H - 1) rectfill(px, VYR(py), 2, 2, C_SPLASH);
     }
 }
 static void draw_periscope(void)
 {
     motion_calc();
+    PM(0);
     sky_sea();
+    PM(1);
     draw_sky_objs();
+    PM(2);
     draw_land();
+    PM(3);
     draw_ships();
     draw_torp_wakes();
+    PM(4);
     view_motion();
     wave_wash();
+    PM(5);
     if (title_mode) return;
     draw_reticle();
 }
@@ -719,8 +1020,40 @@ static void draw_hydro(void)
 }
 
 /* ---------------------------------------------------------------- main entry */
+/* ships move once a game second; between the steps their bearing and range
+   are carried on every frame from both courses and speeds, so they glide */
+static void ships_interp(void)
+{
+    static const u8 tsk[5] = {1, 4, 8, 16, 32};
+    double f, vx0, vy0;
+    int i;
+    if (title_mode) return;
+    f = tick_acc / 24.0 * tsk[time_scale % 5];
+    {
+        u8 h = sub_head >> 8;
+        double v = mulfrac((u16)abs16(sub_spd), 132) / 256.0;
+        if (sub_spd < 0) h += 128;
+        vx0 = v * sin_a(h) / 128.0; vy0 = -v * cos_a(h) / 128.0;
+    }
+    for (i = 0; i < MAX_SHIPS; i++) {
+        u8 *ix = ships[i];
+        s16 dx, dy;
+        double x, y, v = 0;
+        if (!ix[SH_TYPE]) continue;
+        obj_delta(ix, &dx, &dy);
+        if (S16(ix, SH_SPD) > 0 && ix[SH_STATE] != ST_SINK) v = mulfrac((u16)S16(ix, SH_SPD), 132) / 256.0;
+        x = dx + (ix[2] - sub_obj[2]) / 256.0 + f * (v * sin_a(ix[SH_HEAD]) / 128.0 - vx0);
+        y = dy + (ix[5] - sub_obj[5]) / 256.0 + f * (-v * cos_a(ix[SH_HEAD]) / 128.0 - vy0);
+        if (x > 30000 || x < -30000 || y > 30000 || y < -30000) continue;
+        W16(ix, SH_DIST) = approx_dist((s16)x, (s16)y);
+        if (fabs(x) < 8000 && fabs(y) < 8000) W16(ix, SH_BRG) = atan2_16((s16)(x * 4), (s16)(y * 4));
+        else W16(ix, SH_BRG) = atan2_16((s16)x, (s16)y);
+    }
+}
+
 void render_view(void)
 {
+    ships_interp();
     int vm;
     shapes_init();
     view_brg = sub_head + peri_rel;

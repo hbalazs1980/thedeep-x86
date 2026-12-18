@@ -31,7 +31,8 @@ void plat_setpal(const uint8_t *rgb, int first, int n);   /* 8-bit RGB triples *
 void plat_present(const uint8_t *fb, const uint8_t *dirty);  /* dirty[y] != 0 = row changed */
 void plat_inject(int c);          /* put a key press into the queue (test runs) */
 int  plat_getkey(void);          /* next key press scan code from the queue, 0 = none */
-uint32_t plat_ms(void);          /* milliseconds since start */
+uint32_t plat_ms(void);
+uint32_t plat_us(void);          /* microseconds (profiling) */          /* milliseconds since start */
 void plat_idle(void);            /* called while waiting: host advances its clock */
 void plat_audio_pump(void);      /* keep the sound buffer filled */
 int  plat_joy(void);             /* bit0 up 1 down 2 left 3 right 4 fire; 0 if none */

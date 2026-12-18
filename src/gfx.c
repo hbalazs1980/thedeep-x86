@@ -216,12 +216,25 @@ static void draw_glyph16(int x, int y, int g, int c, int bg, int k)
     int r, b, yy;
     x -= (16 - font16_adv[g]) / 2 * k;   /* glyphs sit centred in their 16 px cell */
     if (bg >= 0) rectfill(x + (16 - font16_adv[g]) / 2 * k, y, font16_adv[g] * k, 16 * k, bg);
-    for (r = 0; r < 16; r++) {
+    if (k == 1 && x >= clip_x0 && x + 16 <= clip_x1 && y >= clip_y0 && y + 16 <= clip_y1) {
+        uint8_t *p = fb + y * SCR_W + x;  /* fully inside: direct */
+        for (r = 0; r < 16; r++, p += SCR_W) {
+            unsigned v = font16[g][r];
+            if (!v) continue;
+            for (b = 0; b < 16; b++) if (v & (0x8000 >> b)) p[b] = c;
+            dirty[y + r] = 1;
+        }
+        return;
+    }
+    for (r = 0; r < 16; r++) {          /* runs of set bits */
         unsigned v = font16[g][r];
-        for (b = 0; b < 16; b++) {
-            int on = v & (0x8000 >> b);
-            if (on)
-                for (yy = 0; yy < k; yy++) hline(x + b * k, x + b * k + k - 1, y + r * k + yy, c);
+        b = 0;
+        while (v && b < 16) {
+            int e;
+            if (!(v & (0x8000 >> b))) { b++; continue; }
+            for (e = b; e < 16 && (v & (0x8000 >> e)); e++) ;
+            for (yy = 0; yy < k; yy++) hline(x + b * k, x + e * k - 1, y + r * k + yy, c);
+            b = e;
         }
     }
 }

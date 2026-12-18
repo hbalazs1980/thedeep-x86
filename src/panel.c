@@ -51,11 +51,16 @@ void post_msg_n(const char *s, int col, long n, int digits, const char *tail)
 
 void msg_draw(void)
 {
+    static char last[sizeof msg_buf + 2];
+    char cur[sizeof msg_buf + 2];
+    if (msg_timer) msg_timer--;
+    memset(cur, 0, sizeof cur);
+    if (msg_timer) { memcpy(cur, msg_buf, sizeof msg_buf); cur[sizeof msg_buf] = msg_col | 0x10; }
+    if (!panel_inval && !memcmp(cur, last, sizeof cur)) return;
+    panel_inval = 0;            /* msg_draw comes last of status, panel, message */
+    memcpy(last, cur, sizeof cur);
     rectfill(0, MSG_Y, 640, MSG_H, C_BLACK);
-    if (msg_timer) {
-        msg_timer--;
-        text(0, MSG_Y + 1, msg_buf, msg_cols[msg_col & 3], 2);
-    }
+    if (msg_timer) text(0, MSG_Y + 1, msg_buf, msg_cols[msg_col & 3], 2);
 }
 
 /* ---------------------------------------------------------------- status line */
@@ -64,6 +69,14 @@ void status_bar(void)
 {
     char t[48];
     int x;
+    {   /* redraw only on a change */
+        static int32_t last[8] = {-1};
+        int32_t sg[8];
+        sg[0] = alarm_t && (frame_cnt & 16); sg[1] = clk_day; sg[2] = clk_hour * 60 + clk_min; sg[3] = score_t;
+        sg[4] = lang; sg[5] = panel_inval; sg[6] = sg[7] = 0;
+        if (!panel_inval && !memcmp(sg, last, sizeof sg)) return;
+        memcpy(last, sg, sizeof sg);
+    }
     rectfill(0, STAT_Y, 640, STAT_H, C_BLACK);
     if (alarm_t && (frame_cnt & 16)) {
         rectfill(0, STAT_Y, 128, STAT_H, C_WHITE);
@@ -212,7 +225,8 @@ static void draw_background(void)
     bg_lang = lang;
 }
 
-void panel_init(void) { bg_ok = 0; }
+int panel_inval = 1;
+void panel_init(void) { bg_ok = 0; panel_inval = 1; }
 
 /* ---------------------------------------------------------------- needles */
 static void needle(int cx, int cy, int r, double ang, int col)
@@ -331,9 +345,24 @@ void panel_draw(void)
 {
     int i, a;
     char t[32];
+    {   /* redraw only when something shown has changed (the chart twice a second) */
+        static int32_t last[40];
+        int32_t sg[40];
+        int n = 0;
+        sg[n++] = sub_depth >> 8; sg[n++] = abs16(sub_spd) >> 4; sg[n++] = sub_head >> 6; sg[n++] = telegraph;
+        sg[n++] = battery >> 8; sg[n++] = air; sg[n++] = oxygen >> 8; sg[n++] = fuel >> 8; sg[n++] = ballast;
+        sg[n++] = damage; sg[n++] = tubes[0] | tubes[1] << 8 | tubes[2] << 16 | tubes[3] << 24; sg[n++] = reserve;
+        sg[n++] = tdepth; sg[n++] = rudder; sg[n++] = planes; sg[n++] = time_scale; sg[n++] = engine;
+        sg[n++] = compressor; sg[n++] = peri_up; sg[n++] = rad_tx; sg[n++] = echo_on; sg[n++] = gun_ammo;
+        sg[n++] = mg_rnd; sg[n++] = lang; sg[n++] = map_scale; sg[n++] = frame_cnt / 25; sg[n++] = rud_ang;
+        if (!panel_inval && !memcmp(sg, last, n * sizeof(int32_t))) return;
+        memcpy(last, sg, n * sizeof(int32_t));
+    }
     if (!bg_ok || bg_lang != lang) draw_background();
+    PM(7);
     memcpy(fb + PANEL_Y * SCR_W, panel_bg, sizeof panel_bg);
     gfx_dirty(PANEL_Y, PANEL_Y + PANEL_H);
+    PM(9);
     /* depth */
     a = (sub_depth >> 8);
     needle(dial_x[0], DIAL_Y, DIAL_R - 6, 160 + a * 192.0 / 250, C_RED);
@@ -372,7 +401,7 @@ void panel_draw(void)
     /* rudder */
     rectfill(222, PY(182), 64, 12, C_BLACK);
     {
-        int rx = 254 + rudder * 12;
+        int rx = 254 + rud_ang * 24 / 256;
         if (planes) { text(250, PY(184), planes < 0 ? "\x66" : "\x67", C_YELLOW, 1); }
         rectfill(rx - 1, PY(183), 3, 10, C_CREAM);
     }
@@ -390,5 +419,7 @@ void panel_draw(void)
     lamp(388, 206, C_LAMPR, echo_on);
     sprintf(t, "L:%3d G:%3d", gun_ammo, mg_rnd);
     text(452, PY(208), t, C_CREAM, 1);
+    PM(10);
     draw_chart();
+    PM(11);
 }

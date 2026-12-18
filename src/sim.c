@@ -10,6 +10,9 @@ static u8 bat_frac, fuel_frac;
 static u16 rep_t;
 static u8 bl_flood, bl_blow, sp_down = 1, sp_used = 1;
 static u8 sv_pos[6], gr_old;
+static int32_t head_acc;
+s16 rud_ang;
+#define RUD_STEP 12
 
 #define DEPTH (sub_depth >> 8)
 
@@ -23,15 +26,28 @@ void handle_input(void)
     sh_tick();
     rudder = planes = 0;
     bl_flood = bl_blow = 0;
-    if (!map_on) {
-        int c = 0;
-        if (KT(A_LEFT)) c = -1;
-        else if (KT(A_RIGHT)) c = 1;
-        if (!c) rud_hold = -1;
-        else {
-            rud_hold++;
-            if (rud_hold == 0) sub_head += c > 0 ? 182 : -182;
-            else if (rud_hold >= RUD_HOLD) { rud_hold--; rudder = c * 2; }
+    {   /* smooth steering: the helmsman puts the rudder over gradually while the
+           key is held and brings it back amidships when it is let go; the boat
+           turns a little every frame (a short tap = a fine correction) */
+        static const u8 tsk[5] = {1, 4, 8, 16, 32};
+        int c = 0, t;
+        if (!map_on) { if (KT(A_LEFT)) c = -1; else if (KT(A_RIGHT)) c = 1; }
+        if (c) {
+            int st = (c > 0) == (rud_ang < 0) ? RUD_STEP * 2 : RUD_STEP;
+            rud_ang += c * st;
+            if (rud_ang > 256) rud_ang = 256;
+            if (rud_ang < -256) rud_ang = -256;
+        } else if (rud_ang > 0) { rud_ang -= RUD_STEP; if (rud_ang < 0) rud_ang = 0; }
+        else if (rud_ang < 0) { rud_ang += RUD_STEP; if (rud_ang > 0) rud_ang = 0; }
+        rudder = rud_ang > 128 ? 2 : rud_ang < -128 ? -2 : rud_ang > 0 ? 1 : rud_ang < 0 ? -1 : 0;
+        t = (u16)abs16(sub_spd) >> 3;               /* full rudder: 2t per game second */
+        if (sec_cond[4] < 50) t >>= 1;
+        if (!paused) {
+            int q;
+            head_acc += 2 * t * rud_ang * tsk[time_scale % 5] / 24;
+            q = head_acc / 256;
+            head_acc -= q * 256;
+            sub_head += q;
         }
     }
     if (!map_on && !gs_on) {
@@ -274,11 +290,6 @@ void sub_tick(void)
         int diff = hl - sub_spd;
         if (diff > 0) sub_spd += diff > 0x30 ? 0x30 : diff;
         else if (diff < 0) sub_spd -= -diff > 0x30 ? 0x30 : -diff;
-    }
-    if (rudder) {
-        u16 t = (u16)abs16(sub_spd) >> 3;
-        if (sec_cond[4] < 50) t >>= 1;
-        if (rudder > 0) sub_head += 2 * t; else sub_head -= 2 * t;
     }
     /* move */
     {

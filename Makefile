@@ -3,7 +3,9 @@ DJGPP ?= /opt/djgpp
 DCC = $(DJGPP)/bin/i586-pc-msdosdjgpp-gcc
 CFLAGS = -O2 -Wall -Wno-unused-function -Isrc
 GAME = $(filter-out src/plat_dos.c src/plat_host.c src/smoke.c,$(wildcard src/*.c)) $(wildcard src/gen/*.c)
-all: build/THEDEEP.EXE build/thedeep_host
+all: build/THEDEEP.EXE build/thedeep_host data/THEDEEP.SEA
+data/THEDEEP.SEA: tools/mksea.py
+	python3 tools/mksea.py data/THEDEEP.SEA
 src/gen/font.h: tools/mkdata.py tools/mkdata_more.py $(wildcard tools/ep/*.py)
 	python3 tools/mkdata.py
 src/gen/sprites.h: tools/mkships.py tools/ep/shipsvg.py

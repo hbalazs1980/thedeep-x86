@@ -67,6 +67,7 @@ int plat_getkey(void)
 /* ---------------- timer ---------------- */
 static uclock_t t0;
 uint32_t plat_ms(void) { return (uint32_t)((uclock() - t0) / (UCLOCKS_PER_SEC / 1000)); }
+uint32_t plat_us(void) { return (uint32_t)((uclock() - t0) * 1000000.0 / UCLOCKS_PER_SEC); }
 void plat_idle(void) { plat_audio_pump(); }
 
 /* ---------------- VESA video ---------------- */
