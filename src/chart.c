@@ -1,0 +1,440 @@
+/* THE DEEP x86 - TAB chart (port of view2.asm map_*).  A full-screen nautical
+   chart: sea tinted by depth with depth contours, land with hill shading and a
+   dark coastline, a grid with kilometre marks; the compass rose with our
+   heading and the view direction, the key, and the boat's data on the right.
+   Arrows scroll, O own boat, I next enemy, U next friendly, ENTER centre and
+   follow, N zoom X1/X2/X4/X8, TAB or ESC back.  The game runs on meanwhile. */
+#include <string.h>
+#include <math.h>
+#include "game.h"
+#include "gen/seabed.h"
+
+int wp_pos(u16 *x, u16 *y);
+#define CW 440                  /* chart square */
+#define CX0 8
+#define CY0 20
+#define RX 464                  /* right column */
+/* chart palette (only while the chart shows): 64.. */
+#define K_SEA 64                /* 24 sea shades, shallow -> deep */
+#define K_LAND 88               /* 24 land shades: 3 heights x 8 light levels */
+#define K_COAST 112
+#define K_CONT 113
+#define K_GRID 114
+#define K_GRIDL 115
+#define K_PAPER 116
+#define K_INK 117
+
+static u8 *bg;                  /* cached chart picture (land, sea, grid) */
+static int bg_ox = -1, bg_oy = -1, bg_zs = -1;
+static int map_ox, map_oy, map_span, mcx = 32768, mcy = 32768, redraw, last_draw;
+static double dmin(double a, double b) { return a < b ? a : b; }
+
+static void chart_palette(void)
+{
+    int i;
+    for (i = 0; i < 24; i++) {          /* Admiralty-style: pale shallows, deeper blue */
+        double t = i / 23.0;
+        pal_set(K_SEA + i, (int)(214 - 120 * t), (int)(232 - 92 * t), (int)(240 - 50 * t));
+    }
+    for (i = 0; i < 24; i++) {          /* lowland sand, hills ochre, mountains brown; 8 light levels */
+        static const int base[3][3] = {{236, 222, 172}, {214, 184, 118}, {170, 132, 88}};
+        int h = i / 8, l = i % 8;
+        double f = 0.62 + l * 0.075;
+        pal_set(K_LAND + i, (int)dmin(255, base[h][0] * f), (int)dmin(255, base[h][1] * f), (int)dmin(255, base[h][2] * f));
+    }
+    pal_set(K_COAST, 70, 56, 40);
+    pal_set(K_CONT, 120, 150, 185);
+    pal_set(K_GRID, 150, 160, 175);
+    pal_set(K_GRIDL, 60, 70, 90);
+    pal_set(K_PAPER, 232, 224, 200);
+    pal_set(K_INK, 40, 36, 30);
+    pal_apply();
+}
+
+/* bilinear samples of the 64 x 64 land and seabed grids (1024 m cells) */
+static double land_h(double x, double y)
+{
+    double fx = x / 1024.0 - 0.5, fy = y / 1024.0 - 0.5;
+    int cx = (int)floor(fx), cy = (int)floor(fy), i, j;
+    double ax = fx - cx, ay = fy - cy, v[2][2];
+    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) {
+        int gx = cx + i, gy = cy + j;
+        if (gx < 0) gx = 0;
+        if (gy < 0) gy = 0;
+        if (gx > 63) gx = 63;
+        if (gy > 63) gy = 63;
+        v[j][i] = (L_land_map[gy * 16 + (gx >> 2)] >> ((gx & 3) * 2)) & 3;
+    }
+    return (v[0][0] * (1 - ax) + v[0][1] * ax) * (1 - ay) + (v[1][0] * (1 - ax) + v[1][1] * ax) * ay;
+}
+static double sea_d(double x, double y)
+{
+    double fx = x / 1024.0 - 0.5, fy = y / 1024.0 - 0.5;
+    int cx = (int)floor(fx), cy = (int)floor(fy), i, j;
+    double ax = fx - cx, ay = fy - cy, v[2][2];
+    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) {
+        int gx = cx + i, gy = cy + j;
+        if (gx < 0) gx = 0;
+        if (gy < 0) gy = 0;
+        if (gx > 63) gx = 63;
+        if (gy > 63) gy = 63;
+        v[j][i] = seabed_tab[gy * 64 + gx];
+    }
+    return (v[0][0] * (1 - ax) + v[0][1] * ax) * (1 - ay) + (v[1][0] * (1 - ax) + v[1][1] * ax) * ay;
+}
+/* value noise in world metres: the coast and the shallows are not cut on cell lines */
+static double vnoise(double x, double y)
+{
+    int ix = (int)floor(x), iy = (int)floor(y), i, j;
+    double fx = x - ix, fy = y - iy, v[2][2];
+    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) {
+        u32 h = (u32)(ix + i) * 374761393u + (u32)(iy + j) * 668265263u;
+        h = (h ^ (h >> 13)) * 1274126177u;
+        v[j][i] = ((h >> 8) & 1023) / 1023.0;
+    }
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    return (v[0][0] * (1 - fx) + v[0][1] * fx) * (1 - fy) + (v[1][0] * (1 - fx) + v[1][1] * fx) * fy;
+}
+static double coast_n(double x, double y)
+{
+    return (vnoise(x / 700, y / 700) - 0.5) * 0.5 + (vnoise(x / 230, y / 230) - 0.5) * 0.25 + (vnoise(x / 80, y / 80) - 0.5) * 0.1;
+}
+static int depth_band(double d) { return d < 20 ? 0 : d < 50 ? 1 : d < 100 ? 2 : d < 150 ? 3 : 4; }
+
+static void bg_build(void)
+{
+    int px, py;
+    double sc = map_span / (double)CW;
+    static double hrow[2][CW + 1];
+    static u8 brow[2][CW + 1];
+    if (!bg) bg = malloc(CW * CW);
+    if (!bg) return;
+    for (py = 0; py < CW; py++) {
+        double wy = map_oy + (py + 0.5) * sc;
+        double *hr = hrow[py & 1], *hp = hrow[(py & 1) ^ 1];
+        u8 *br = brow[py & 1], *bp = brow[(py & 1) ^ 1];
+        u8 *o = bg + py * CW;
+        for (px = 0; px < CW; px++) {
+            double wx = map_ox + (px + 0.5) * sc, nz = coast_n(wx, wy), h = land_h(wx, wy) + nz;
+            int c;
+            hr[px] = h;
+            if (wx >= 64000 || wy >= 64000) { o[px] = K_GRID; br[px] = 9; continue; }
+            if (h >= 0.5) {                 /* land: height class, lit from the north-west */
+                double gx = px ? h - hr[px - 1] : 0, gy = py ? h - hp[px] : 0;
+                int cls = h < 1.3 ? 0 : h < 2.2 ? 1 : 2, l = 4 - (int)((gx + gy) * 9 / (sc / 143 + 0.5));
+                if (l < 0) l = 0;
+                if (l > 7) l = 7;
+                c = K_LAND + cls * 8 + l;
+                br[px] = 8;
+            } else {
+                double d = sea_d(wx, wy) * (0.85 + vnoise(wx / 1800, wy / 1800) * 0.3);
+                int k = (int)(d / 9);
+                if (k > 23) k = 23;
+                c = K_SEA + k;
+                br[px] = depth_band(d);
+            }
+            /* coastline and depth contours: where the class changes against the left / upper pixel */
+            if (px && br[px] != br[px - 1] && (br[px] == 8 || br[px - 1] == 8)) c = K_COAST;
+            else if (py && br[px] != bp[px] && (br[px] == 8 || bp[px] == 8)) c = K_COAST;
+            else if (br[px] < 8 && ((px && br[px - 1] < 8 && br[px] != br[px - 1]) || (py && bp[px] < 8 && br[px] != bp[px]))) c = K_CONT;
+            o[px] = c;
+        }
+    }
+    {   /* grid: one square = 8 km at X1, 4 at X2, 2 at X4, 1 at X8 */
+        int step = 8192 >> bg_zs, g;
+        for (g = 0; g <= 65536; g += step) {
+            int p = (int)((g - map_ox) / sc), k;
+            if (p >= 0 && p < CW) for (k = 0; k < CW; k += 2) if (bg[k * CW + p] < K_LAND || bg[k * CW + p] >= K_COAST) bg[k * CW + p] = K_GRID;
+            p = (int)((g - map_oy) / sc);
+            if (p >= 0 && p < CW) for (k = 0; k < CW; k += 2) if (bg[p * CW + k] < K_LAND || bg[p * CW + k] >= K_COAST) bg[p * CW + k] = K_GRID;
+        }
+    }
+}
+
+static void map_origin(void)
+{
+    map_span = 65536 >> map_zs;
+    if (map_fol) {
+        u8 *ix = map_sel < MAX_SHIPS && ships[map_sel][SH_TYPE] ? ships[map_sel] : NULL;
+        if (map_sel < MAX_SHIPS && !ix) map_sel = 0xFF;
+        mcx = ix ? OX(ix) : sub_x;
+        mcy = ix ? OY(ix) : sub_y;
+    }
+    map_ox = mcx - map_span / 2;
+    map_oy = mcy - map_span / 2;
+    if (map_ox < 0) map_ox = 0;
+    if (map_oy < 0) map_oy = 0;
+    if (map_ox > 65536 - map_span) map_ox = 65536 - map_span;
+    if (map_oy > 65536 - map_span) map_oy = 65536 - map_span;
+    map_ox &= ~511; map_oy &= ~511;
+}
+
+/* world metres -> screen pixel; 0 = off the chart */
+static int map_xy(int x, int y, int *sx, int *sy)
+{
+    *sx = CX0 + (int)((long)(x - map_ox) * CW / map_span);
+    *sy = CY0 + (int)((long)(y - map_oy) * CW / map_span);
+    return *sx >= CX0 && *sx < CX0 + CW && *sy >= CY0 && *sy < CY0 + CW;
+}
+
+/* a ship symbol: a pointed hull along her course */
+static void ship_sym(int x, int y, u8 head, int len, int wid, int c)
+{
+    double a = head * 6.2831853 / 256, dx = sin(a), dy = -cos(a);
+    int bx = x + (int)(dx * len), by = y + (int)(dy * len), sx = x - (int)(dx * len), sy = y - (int)(dy * len);
+    int lx = (int)(-dy * wid), ly = (int)(dx * wid);
+    tri(bx, by, sx + lx, sy + ly, sx - lx, sy - ly, c);
+    tri(sx + lx, sy + ly, sx - lx, sy - ly, x - (int)(dx * len * 1.3), y - (int)(dy * len * 1.3), c);
+}
+
+static int visible_on_chart(u8 *ix, int slot)
+{
+    if (ty_flag(ix, TF_ALLY)) return 1;
+    if (!aid_map && !ix[SH_SEEN]) return 0;
+    if (ix[SH_TYPE] == T_ESUB && ix[SH_LOST] && !ix[SH_SEEN]) return 0;
+    if (W16(ix, SH_DIST) < 9000) return 1;
+    if (!aid_map || !rad_plot[slot]) return 0;
+    {
+        int a = clk_min + 1 - rad_plot[slot];
+        if (a < 0) a += 60;
+        return a < 3;
+    }
+}
+
+static void rose(void)
+{
+    int cx = RX + 84, cy = CY0 + 86, r = 66, a;
+    disc(cx, cy, r + 6, K_PAPER);
+    circle(cx, cy, r + 6, K_INK);
+    circle(cx, cy, r - 10, K_GRID);
+    for (a = 0; a < 256; a += 2) {
+        double an = a * 6.2831853 / 256;
+        int l = (a & 31) == 0 ? 12 : (a & 7) == 0 ? 7 : 3;
+        line(cx + (int)(sin(an) * r), cy - (int)(cos(an) * r), cx + (int)(sin(an) * (r - l)), cy - (int)(cos(an) * (r - l)), K_INK);
+    }
+    text_ctr(cx, cy - r - 2 + 12, S(s_rn), C_RED, 2);
+    text_ctr(cx, cy + r - 26, S(s_rs), K_INK, 2);
+    text(cx - r + 14, cy - 8, S(s_rw), K_INK, 2);
+    text(cx + r - 26, cy - 8, S(s_re), K_INK, 2);
+    {   /* needles: our heading (red), the view direction (dark) */
+        double h = sub_head * 6.2831853 / 65536, v = (u16)(sub_head + peri_rel) * 6.2831853 / 65536;
+        int hx = cx + (int)(sin(h) * (r - 14)), hy = cy - (int)(cos(h) * (r - 14));
+        line(cx, cy, cx + (int)(sin(v) * (r - 24)), cy - (int)(cos(v) * (r - 24)), C_DGREY);
+        tri(hx, hy, cx + (int)(cos(h) * 5), cy + (int)(sin(h) * 5), cx - (int)(cos(h) * 5), cy - (int)(sin(h) * 5), C_RED);
+        disc(cx, cy, 4, K_INK);
+    }
+}
+
+static void info(void)
+{
+    char t[48];
+    static const int leg[5] = {S_s_ml1, S_s_ml2, S_s_ml3, S_s_ml4, S_s_ml5};
+    static const u8 tsk[5] = {1, 4, 8, 16, 32};
+    int y = CY0 + 172, i;
+    for (i = 0; i < 5; i++, y += 18) text_sh(RX + 4, y, SI(leg[i]), C_CREAM, C_BLACK, 2);
+    y += 8;
+    sprintf(t, "%s%d", S(s_mzoom), 1 << map_zs);
+    text_sh(RX + 4, y, t, C_YELLOW, C_BLACK, 2); y += 20;
+    sprintf(t, "%02d:%02d  X%d", clk_hour, clk_min, tsk[time_scale % 5]);
+    text_sh(RX + 4, y, t, C_WHITE, C_BLACK, 2); y += 20;
+    sprintf(t, "%d%s", abs16(sub_spd) >> 8, S(s_kn));
+    text_sh(RX + 4, y, t, C_WHITE, C_BLACK, 2); y += 20;
+    sprintf(t, "%d M  %03d%c", sub_depth >> 8, deg_from_16(sub_head), CH_DEG);
+    text_sh(RX + 4, y, t, C_WHITE, C_BLACK, 2); y += 26;
+    /* scale bar: one grid square */
+    {
+        int w = CW / 8 * 1;
+        rectfill(RX + 4, y, w, 5, C_WHITE);
+        rectfill(RX + 4 + w / 2, y, w / 2, 5, C_BLACK);
+        rect(RX + 4, y, w, 5, C_WHITE);
+        sprintf(t, "%d KM", 8 >> map_zs ? 8 >> map_zs : 1);
+        text_sh(RX + 12 + w, y - 5, t, C_WHITE, C_BLACK, 2);
+    }
+}
+
+static void markers(void)
+{
+    int i, sx, sy;
+    u16 wx, wy;
+    /* harbour: Valletta, a small mole with a light */
+    if (map_xy(PORT_X, PORT_Y, &sx, &sy)) {
+        rectfill(sx - 6, sy - 2, 13, 5, C_BLACK);
+        rectfill(sx - 4, sy - 1, 9, 3, C_WHITE);
+        disc(sx, sy - 6, 2, C_YELLOW);
+        if (aid_map) {   /* its distance and bearing */
+            char t[24];
+            int dx = PORT_X - sub_x, dy = PORT_Y - sub_y;
+            double d = sqrt((double)dx * dx + (double)dy * dy) / 1000;
+            int b = (int)(atan2(dx, -dy) * 180 / M_PI + 360.5) % 360;
+            sprintf(t, "%.1f KM %03d%c", d, b, CH_DEG);
+            for (i = 0; t[i]; i++) if (t[i] == '.') t[i] = ',';
+            text_sh(sx + 10 > CX0 + CW - 120 ? CX0 + CW - 120 : sx + 10, sy - 4, t, C_BLACK, K_PAPER, 1);
+        }
+    }
+    /* minefields: red checker dots */
+    {
+        const u8 *m = L_mine_tab;
+        int st = 2048 >> map_zs;
+        for (i = 0; i < EQ_MINE_N; i++, m += 6) {
+            int x, y, odd = 0;
+            if (!mine_field_on(m[5])) continue;
+            for (y = m[1] * 1024; y < (m[3] + 1) * 1024 && y < 64000; y += st / 2, odd ^= 1)
+                for (x = m[0] * 1024 + (odd ? st / 2 : 0); x < (m[2] + 1) * 1024 && x < 64000; x += st)
+                    if (map_xy(x, y, &sx, &sy)) rectfill(sx, sy, 2, 2, C_RED);
+        }
+    }
+    /* patrol point: a white ring */
+    if (wp_pos(&wx, &wy) && map_xy(wx, wy, &sx, &sy)) { circle(sx, sy, 9, C_WHITE); circle(sx, sy, 8, C_BLACK); circle(sx, sy, 7, C_WHITE); }
+    /* special mission meeting point: ring with a dot */
+    if (game_mode != GM_FREE && !mis_state && mis_rec[MR_TYPE] >= MT_LAND && mis_rec[MR_TYPE] != MT_SUB) {
+        sp_point(&wx, &wy, NULL);
+        if (map_xy(wx, wy, &sx, &sy)) { circle(sx, sy, 8, C_WHITE); circle(sx, sy, 7, C_BLACK); disc(sx, sy, 2, C_WHITE); }
+    }
+    /* ships */
+    for (i = 0; i < MAX_SHIPS; i++) {
+        u8 *ix = ships[i];
+        int esc;
+        if (!ix[SH_TYPE] || !visible_on_chart(ix, i)) continue;
+        if (!map_xy(OX(ix), OY(ix), &sx, &sy)) continue;
+        esc = ty_flag(ix, TF_ESCORT);
+        if (ix[SH_STATE] == ST_SINK) { ship_sym(sx, sy, ix[SH_HEAD], 5, 2, C_GREY); continue; }
+        if (ty_flag(ix, TF_ALLY)) { circle(sx, sy, 6, C_SAND); circle(sx, sy, 5, C_SAND); ship_sym(sx, sy, ix[SH_HEAD], 4, 2, C_DGREEN); continue; }
+        if (ix[SH_TYPE] == T_HOSP) {
+            rectfill(sx - 6, sy - 6, 13, 13, C_WHITE);
+            rectfill(sx - 5, sy - 1, 11, 3, C_RED);
+            rectfill(sx - 1, sy - 5, 3, 11, C_RED);
+            continue;
+        }
+        if (aid_map && ix[SH_STATE] == ST_HUNT) { circle(sx, sy, 10, C_RED); circle(sx, sy, 9, C_RED); }
+        if (is_target(ix)) rect(sx - 9, sy - 9, 19, 19, C_WHITE);
+        ship_sym(sx, sy, ix[SH_HEAD], esc ? 7 : 5, esc ? 2 : 3, C_BLACK);
+        ship_sym(sx, sy, ix[SH_HEAD], esc ? 6 : 4, esc ? 1 : 2, C_RED);
+    }
+    for (i = 0; i < MAX_TORP; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) rectfill(sx - 1, sy - 1, 3, 3, C_RED);
+    /* own boat: white, with a heading line */
+    if (map_xy(sub_x, sub_y, &sx, &sy)) {
+        double a = sub_head * 6.2831853 / 65536;
+        line(sx, sy, sx + (int)(sin(a) * 22), sy - (int)(cos(a) * 22), C_BLACK);
+        ship_sym(sx, sy, sub_head >> 8, 7, 3, C_BLACK);
+        ship_sym(sx, sy, sub_head >> 8, 6, 2, C_WHITE);
+    }
+    /* selection frame: white corners */
+    {
+        int x = sub_x, y = sub_y;
+        if (map_sel < MAX_SHIPS && ships[map_sel][SH_TYPE]) { x = OX(ships[map_sel]); y = OY(ships[map_sel]); }
+        if (map_xy(x, y, &sx, &sy)) {
+            int k;
+            for (k = 0; k < 2; k++) {
+                int r = 13 + k;
+                hline(sx - r, sx - r + 6, sy - r, C_WHITE); hline(sx + r - 6, sx + r, sy - r, C_WHITE);
+                hline(sx - r, sx - r + 6, sy + r, C_WHITE); hline(sx + r - 6, sx + r, sy + r, C_WHITE);
+                vline(sx - r, sy - r, sy - r + 6, C_WHITE); vline(sx + r, sy - r, sy - r + 6, C_WHITE);
+                vline(sx - r, sy + r - 6, sy + r, C_WHITE); vline(sx + r, sy + r - 6, sy + r, C_WHITE);
+            }
+        }
+    }
+}
+
+static void map_draw(void)
+{
+    int y, k;
+    char t[12];
+    map_origin();
+    if (bg_ox != map_ox || bg_oy != map_oy || bg_zs != map_zs) {
+        bg_ox = map_ox; bg_oy = map_oy; bg_zs = map_zs;
+        bg_build();
+    }
+    rectfill(0, STAT_H, 640, 480 - STAT_H, C_BLACK);
+    for (y = 0; y < CW; y++) memcpy(fb + (CY0 + y) * SCR_W + CX0, bg + y * CW, CW);
+    gfx_dirty(CY0, CY0 + CW);
+    /* kilometre marks along the top and left edge */
+    {
+        int step = 8192 >> map_zs, g;
+        for (g = 0; g <= 65536; g += step) {
+            int p = CX0 + (int)((long)(g - map_ox) * CW / map_span);
+            if (p > CX0 + 4 && p < CX0 + CW - 20) { sprintf(t, "%d", g / 1024); text(p + 2, CY0 + 2, t, K_GRIDL, 1); }
+            p = CY0 + (int)((long)(g - map_oy) * CW / map_span);
+            if (p > CY0 + 12 && p < CY0 + CW - 10) { sprintf(t, "%d", g / 1024); text(CX0 + 2, p + 2, t, K_GRIDL, 1); }
+        }
+    }
+    gfx_clip(CX0, CY0, CX0 + CW, CY0 + CW);
+    markers();
+    gfx_noclip();
+    for (k = 0; k < 3; k++) rect(CX0 - 1 - k, CY0 - 1 - k, CW + 2 + 2 * k, CW + 2 + 2 * k, k == 1 ? C_BRASS + 5 : C_BRASS + 2);
+    rose();
+    info();
+    text_ctr(320, 463, S(s_maph), C_YELLOW, 2);
+}
+
+void map_open(void)
+{
+    map_on = 1;
+    map_sel = 0xFF;
+    map_fol = 1;
+    redraw = 1;
+    bg_zs = -1;
+    chart_palette();
+}
+
+void map_close(void)
+{
+    map_on = 0;
+    tut_flag = 1;
+    cls(C_BLACK);
+    palette_init();
+    pal_idx = view_mode = uw_level = 0xFF;
+    need_pal = 1;
+    force_full = 2;
+    panel_init();
+}
+
+/* keys while the chart shows; 1 = it was closed */
+int map_keys(void)
+{
+    int step = map_span / 4;
+    if (KH(A_MAP) || kpress[SC_ESC]) { map_close(); return 1; }
+    if (KH(A_ZOOM)) { map_zs = (map_zs + 1) & 3; redraw = 1; }
+    if (kpress[SC_LEFT] || kpress[SC_RIGHT] || kpress[SC_UP] || kpress[SC_DOWN]) {
+        map_origin();
+        mcx = map_ox + map_span / 2;
+        mcy = map_oy + map_span / 2;
+        if (kpress[SC_LEFT]) mcx -= step;
+        if (kpress[SC_RIGHT]) mcx += step;
+        if (kpress[SC_UP]) mcy -= step;
+        if (kpress[SC_DOWN]) mcy += step;
+        if (mcx < 0) mcx = 0;
+        if (mcy < 0) mcy = 0;
+        if (mcx > 65535) mcx = 65535;
+        if (mcy > 65535) mcy = 65535;
+        map_fol = 0;
+        redraw = 1;
+    }
+    if (kpress[SC_O]) { map_sel = 0xFF; map_fol = 1; redraw = 1; }
+    if (kpress[SC_I] || kpress[SC_U]) {   /* next enemy on the chart / next friendly */
+        int want = kpress[SC_U] ? 1 : 0, n, s = map_sel;
+        for (n = 0; n < MAX_SHIPS; n++) {
+            u8 *ix;
+            s = (s + 1) % MAX_SHIPS;
+            ix = ships[s];
+            if (!ix[SH_TYPE] || (ty_flag(ix, TF_ALLY) ? 1 : 0) != want) continue;
+            if (!want && (!visible_on_chart(ix, s) || W16(ix, SH_DIST) >= 9000)) continue;
+            map_sel = s;
+            map_fol = 1;
+            break;
+        }
+        redraw = 1;
+    }
+    if (kpress[SC_ENTER]) { map_fol = 1; redraw = 1; }
+    return 0;
+}
+
+/* every frame while the chart is open: redraw twice a second or after a key */
+void map_frame(void)
+{
+    if (redraw || (u16)(frame_cnt - last_draw) >= 25) {
+        redraw = 0;
+        last_draw = frame_cnt;
+        status_bar();
+        map_draw();
+    }
+}

@@ -23,6 +23,5 @@ void radar_esm(void) {}
 void tut_go(void) {}
 void echo_show(void) {}
 void help_tut(void) {}
-void map_close(void) { map_on = 0; }
 void dmg_show(void);
 void air_mg_burst(void) {}

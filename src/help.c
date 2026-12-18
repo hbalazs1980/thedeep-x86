@@ -98,7 +98,7 @@ void mission_tick(void)
 
 /* ---------------------------------------------------------------- phases */
 /* career, on the way from Malta: the patrol point; 0 = none */
-static int wp_pos(u16 *x, u16 *y)
+int wp_pos(u16 *x, u16 *y)
 {
     if (game_mode != GM_CAREER || !mis_rec[MR_CFG]) return 0;
     *x = mis_rec[MR_SX] << 8; *y = mis_rec[MR_SY] << 8;

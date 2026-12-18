@@ -241,6 +241,12 @@ void help_show(int pg);
 void wx_msg(void);
 void help_tut(void);
 void map_close(void);
+void map_open(void);
+int map_keys(void);
+void map_frame(void);
+int mine_field_on(int first);
+void panel_init(void);
+void palette_init(void);
 void dmg_show(void);
 void echo_show(void);
 

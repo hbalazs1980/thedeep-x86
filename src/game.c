@@ -196,7 +196,9 @@ int game_loop(void)
             continue;
         }
         if (getenv("THEDEEP_TRACE")) fprintf(stderr, "f %u head %u rud %d spd %d\n", frame_cnt, sub_head, rud_ang, sub_spd);
-        if (page_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
+        if (!map_on && KH(A_MAP)) { map_open(); }
+        else if (map_on && map_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
+        if (!map_on && page_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
         if (in_reset) { in_reset = 0; input_reset(); }
         handle_input();
         d = frame_cnt - last_frame;
@@ -212,7 +214,8 @@ int game_loop(void)
             }
             if (game_over) break;
         }
-        if (time_scale < 3 || (u16)(frame_cnt - last_rend) >= 25) {
+        if (map_on) map_frame();
+        else if (time_scale < 3 || (u16)(frame_cnt - last_rend) >= 25) {
             last_rend = frame_cnt;
             draw_frame();
         } else engine_sound();
