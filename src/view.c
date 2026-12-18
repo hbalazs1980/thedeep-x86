@@ -393,12 +393,40 @@ static void draw_sky_objs(void)
 }
 
 /* ---------------------------------------------------------------- land */
+static short crest_t[4096], land_cov[SCR_W];   /* rows of land already drawn above the horizon, per column */
+static u8 scrub_t[64 * 192];     /* 64 rows, repeated: a column of up to 128 rows from any start row needs no wrap */
+static void crest_init(void)
+{
+    int i, j;
+    for (i = 0; i < 4096; i++) {
+        double t = i * 6.283185307 / 4096;
+        crest_t[i] = (short)(1024 * (0.08 * sin(t * 3) + 0.05 * sin(t * 7 + 1) + 0.03 * sin(t * 17 + 2) + 0.015 * sin(t * 43 + 3)));
+    }
+    for (j = 0; j < 64; j++)
+        for (i = 0; i < 64; i++)
+            scrub_t[j * 64 + i] = (((i * 7 + j * 13) ^ (i >> 3) * 5) % 23 == 0) ||
+                (sin(i * 6.283185307 / 32 + j * 0.37) + sin(i * 6.283185307 / 64 - j * 6.283185307 / 32) > 1.5);
+    memcpy(scrub_t + 4096, scrub_t, 4096);
+    memcpy(scrub_t + 8192, scrub_t, 4096);
+}
 static void draw_land(void)
 {
     int i;
     if ((sub_depth >> 8) >= 15) return;
-    for (i = 0; i < EQ_LAND_NF; i++) {
+    if (!crest_t[1]) crest_init();
+    static u8 ord[EQ_LAND_NF];
+    static u32 od[EQ_LAND_NF];
+    int oi;
+    for (i = 0; i < EQ_LAND_NF; i++) {        /* nearest first */
         const u8 *f = L_land_feat + i * 9;
+        u32 d = approx_dist(dsub(W16(f, 0), sub_x), dsub(W16(f, 2), sub_y));
+        int k = i;
+        while (k > 0 && od[k - 1] > d) { od[k] = od[k - 1]; ord[k] = ord[k - 1]; k--; }
+        od[k] = d; ord[k] = i;
+    }
+    int dmin = SCR_H, dmax = -1;
+    for (oi = 0; oi < EQ_LAND_NF; oi++) {
+        const u8 *f = L_land_feat + (i = ord[oi]) * 9;
         u16 fx = W16(f, 0), fy = W16(f, 2), kw = W16(f, 4), kh = W16(f, 6);
         int shape = f[8];
         s16 dx = dsub(fx, sub_x), dy = dsub(fy, sub_y);
@@ -424,38 +452,56 @@ static void draw_land(void)
             double top = 1.0 - shape / 256.0;
             if (x0 < clip_x0) x0 = clip_x0;
             if (x1 > clip_x1 - 1) x1 = clip_x1 - 1;
-            for (xx = x0; xx <= x1; xx++) {
-                double u = (xx - xc) / hw, e, n, au = fabs(u);
-                int ht, yy, col;
-                if (au >= 1.08) continue;
-                e = au <= top ? 1.0 : 1.0 - (au - top) / (1.0 - top + 1e-6);
+            static short hts[SCR_W + 2];
+            int32_t du = (int32_t)(65536.0 / hw), tp = (int32_t)(top * 1024), sh = 1024 - tp + 1;
+            if (x1 < x0) continue;
+            for (xx = x0; xx <= x1; xx++) {            /* profile, fixed point, crest from a table */
+                int32_t u = ((xx - xc) * du) >> 6, au = u < 0 ? -u : u, e, ht;
+                if (au >= 1106) { hts[xx - x0 + 1] = 0; continue; }
+                e = au <= tp ? 1024 : 1024 - ((au - tp) << 10) / sh;
                 if (e < 0) e = 0;
-                e = e * e * (3 - 2 * e);                       /* rounded shoulders */
-                n = 0.10 * sin(u * 7.1 + i * 1.7) + 0.06 * sin(u * 17.3 + i * 4.1) + 0.035 * sin(u * 41.0 + i)
-                  + 0.02 * sin(u * 97.0 + i * 2.3);
-                ht = (int)(h * (e * (0.86 + n) + (au < 1.0 ? 0.04 * (1 - au) : 0)));
-                if (ht < 1) continue;
+                e = (e * e >> 10) * (3072 - 2 * e) >> 10;
+                ht = (h * (e * (880 + crest_t[(u * 3 + i * 311) & 4095]) >> 10) + (au < 1024 ? h * (1024 - au) / 25600 : 0)) >> 10;
                 if (ht > HORIZON - 4) ht = HORIZON - 4;
-                {
-                    /* slope of the smooth profile: faces lit from the left (west-ish light) */
-                    double u2 = u + 0.02, au2 = fabs(u2), e2 = au2 <= top ? 1.0 : 1.0 - (au2 - top) / (1.0 - top + 1e-6), sl;
-                    if (e2 < 0) e2 = 0;
-                    e2 = e2 * e2 * (3 - 2 * e2);
-                    sl = (e2 * (0.86 + 0.10 * sin(u2 * 7.1 + i * 1.7) + 0.06 * sin(u2 * 17.3 + i * 4.1))
-                        - e * (0.86 + 0.10 * sin(u * 7.1 + i * 1.7) + 0.06 * sin(u * 17.3 + i * 4.1)));
-                    for (yy = 0; yy < ht; yy++) {
-                        int lit = sl >= -0.004;
-                        double sc = sin(u * 23.0 + yy * 0.21 + i) + sin(u * 9.0 - yy * 0.13 + i * 2);
-                        col = C_LAND + c + (lit ? 0 : 8);
-                        if (sc > 1.3 && c > 1) col -= 1;                         /* scrub / terraces */
-                        if (yy >= ht - 1 && lit && c < 7) col = C_LAND + c + 1;  /* sunlit crest */
-                        if (yy < 1 + zm / 2) col = C_LAND + 8 + (c > 1 ? c - 1 : 0);  /* shore shadow */
-                        pset(xx, VYR(HORIZON - 1 - yy), col);
+                hts[xx - x0 + 1] = ht < 1 ? 0 : ht;
+            }
+            hts[0] = hts[1]; hts[x1 - x0 + 2] = hts[x1 - x0 + 1];
+            for (xx = x0; xx <= x1; xx++) {
+                int ht = hts[xx - x0 + 1], yy, lit, cb, cs, cc, csh;
+                const u8 *tx = scrub_t + ((xx + i * 19) & 63);
+                if (!ht) continue;
+                lit = hts[xx - x0 + 1 + (xx + 4 <= x1 ? 4 : 0)] - hts[xx - x0 + 1 - (xx - 4 >= x0 ? 4 : 0)] >= -1;   /* faces lit from the left (west-ish light) */
+                cb = C_LAND + c + (lit ? 0 : 8);
+                cs = c > 1 ? cb - 1 : cb;
+                cc = lit && c < 7 ? C_LAND + c + 1 : cb;     /* sunlit crest */
+                csh = C_LAND + 8 + (c > 1 ? c - 1 : 0);     /* shore shadow */
+                yy = land_cov[xx];
+                if (yy >= ht) continue;
+                land_cov[xx] = ht;
+                {   /* one tight column: rows yy..ht-1 above the horizon, clipped once */
+                    int ylo = VYR(HORIZON - 1), ya = yy, yb = ht;
+                    u8 *d;
+                    if (ylo - ya >= clip_y1) ya = ylo - clip_y1 + 1;
+                    if (ylo - (yb - 1) < clip_y0) yb = ylo - clip_y0 + 1;
+                    if (ya >= yb) continue;
+                    if (ylo - (yb - 1) < dmin) dmin = ylo - (yb - 1);
+                    if (ylo - ya > dmax) dmax = ylo - ya;
+                    d = fb + (ylo - ya) * SCR_W + xx;
+                    {
+                        const u8 *t = tx + ((ya & 63) << 6);
+                        u8 m = (u8)(cb - cs), b = (u8)cb;
+                        for (yy = yb - ya; yy > 0; yy--, d -= SCR_W, t += 64)
+                            *d = b - (*t & m);
                     }
+                    d = fb + (ylo - (yb - 1)) * SCR_W + xx;
+                    if (yb == ht) *d = cc;
+                    for (yy = 0; yy < 1 + zm / 2 && yy < yb; yy++)
+                        if (yy >= ya) fb[(ylo - yy) * SCR_W + xx] = csh;
                 }
             }
         }
     }
+    for (oi = dmin; oi <= dmax; oi++) dirty[oi] = 1;
 }
 
 /* ---------------------------------------------------------------- ships */
@@ -530,7 +576,7 @@ static void ship_burn(u8 *ix, int left, int L, int wl, int ch, int off)
             int r = (int)((2.5 + age * 0.13) * k) + 1;
             int sx = x + (int)(age * (0.14 + 0.06 * sea_state) * k), sy = base - fh / 2 - (int)((2 + age * 0.42) * k);
             if (sy < 4) continue;
-            fx_puff(sx, VYR(sy), r, C_FIRE + 5 + (age > 70), 3, age * 2 > 230 ? 230 : age * 2, sd + age / 9);
+            fx_puff(sx, VYR(sy), r, C_FIRE + 5 + (age > 70), 3, age * 3 / 2 > 190 ? 190 : age * 3 / 2, sd + age / 9);
         }
         if (base < wl - 1) {
             int y0 = clip_y1;
@@ -562,18 +608,19 @@ static short hbuf[SCR_W];
 static void mound(int xc, int w, int hh, int c, int seed)
 {
     /* a rounded hill into the height buffer: smooth shoulders, a rugged crest
-       fixed to the land cell */
-    int W = w + hh, x;
+       fixed to the land cell (fixed point, a table for the crest: no sin per column) */
+    int W = w + hh, x, x0 = xc - W, x1 = xc + W;
+    int32_t du = (1024 << 8) / W;
     (void)c;
-    for (x = xc - W; x <= xc + W; x++) {
-        double u = (double)(x - xc) / W, au = fabs(u), e, n;
+    if (x0 < clip_x0) x0 = clip_x0;
+    if (x1 >= clip_x1) x1 = clip_x1 - 1;
+    for (x = x0; x <= x1; x++) {
+        int32_t u = ((x - xc) * du) >> 8, e;
         int ht;
-        if (x < clip_x0 || x >= clip_x1 || au >= 1) continue;
-        e = 1 - au * au;
-        e = e * e * (3 - 2 * e);
-        n = 0.08 * sin(u * 6.3 + seed) + 0.05 * sin(u * 15.1 + seed * 2.7) + 0.03 * sin(u * 37.0 + seed * 1.3)
-          + 0.015 * sin(u * 90.0 + seed * 0.7);
-        ht = (int)(hh * e * (0.9 + n));
+        if (u <= -1024 || u >= 1024) continue;
+        e = 1024 - (u * u >> 10);
+        e = (e * e >> 10) * (3072 - 2 * e) >> 10;
+        ht = (int)((int32_t)hh * e * (922 + crest_t[(u * 2 + seed * 97) & 4095]) >> 20);
         if (ht > hbuf[x]) hbuf[x] = ht;
     }
 }
@@ -581,29 +628,41 @@ static void mound_paint(int c)
 {
     /* one pass over the buffer: faces turned west are sunlit, east faces in shadow,
        steep sunny faces brightest; scrub and terraces in rows */
-    int x;
+    int x, dmin = VYR(HORIZON - 1);
     for (x = clip_x0; x < clip_x1; x++) {
-        int ht = hbuf[x], yy, sl, base;
+        int ht = hbuf[x], yy, sl, base, alt, crest, shore = 1 + (zoom ? 2 : 0);
+        const u8 *tx = scrub_t + (x & 63);
         if (ht <= 0) continue;
         sl = (x + 2 < clip_x1 ? hbuf[x + 2] : ht) - (x - 2 >= clip_x0 ? hbuf[x - 2] : ht);
         base = sl > 2 ? C_LAND + c - 1 : sl >= 0 ? C_LAND + c : sl > -3 ? C_LAND + 8 + c - 1 : C_LAND + 8 + c;
-        for (yy = 0; yy < ht; yy++) {
-            int y = VYR(HORIZON - 1 - yy), col = base;
-            if (y < clip_y0 || y >= clip_y1) continue;
-            if (((x * 7 + yy * 13) ^ (x >> 3) * 5) % 23 == 0 || sin(x * 0.19 + yy * 0.37) + sin(x * 0.061 - yy * 0.21) > 1.5)
-                col = base + (col < C_LAND + 8 ? 8 : -1);                                    /* scrub */
-            if (yy >= ht - 1 && sl >= 0) col = C_LAND + c - 2;                             /* sunlit crest */
-            if (yy < 1 + (zoom ? 2 : 0)) col = C_LAND + 8 + c - 1;                         /* the shore line */
-            fb[y * SCR_W + x] = col;
-            dirty[y] = 1;
+        alt = base + (base < C_LAND + 8 ? 8 : -1);
+        crest = sl >= 0 ? C_LAND + c - 2 : base;
+        if (ht > HORIZON - 4) ht = HORIZON - 4;
+        if (ht > land_cov[x]) land_cov[x] = ht;
+        {
+            int ylo = VYR(HORIZON - 1), yb = ht;
+            u8 *d = fb + ylo * SCR_W + x;
+            if (ylo - (yb - 1) < clip_y0) yb = ylo - clip_y0 + 1;
+            if (ylo - (yb - 1) < dmin) dmin = ylo - (yb - 1);
+            {
+                const u8 *t = tx;
+                u8 m = (u8)(base - alt), b = (u8)base;     /* alt = base + 8 or base - 1: both fit a byte mask trick */
+                if (alt == base - 1) for (yy = yb; yy > 0; yy--, d -= SCR_W, t += 64) *d = b - *t;
+                else for (yy = yb; yy > 0; yy--, d -= SCR_W, t += 64) *d = b + (*t << 3);
+                (void)m;
+            }
+            if (yb == ht) d[SCR_W] = crest;
+            for (yy = 0; yy < shore && yy < yb; yy++) fb[(ylo - yy) * SCR_W + x] = C_LAND + 8 + c - 1;
         }
     }
+    for (x = dmin; x <= VYR(HORIZON - 1); x++) dirty[x] = 1;
 }
 static void coast_draw(void)
 {
     static const u16 kt[4] = {0, 1200, 2250, 3750};
     int i, j, zm = zoom ? 4 : 1, cx0 = (sub_x >> 10) - 2, cy0 = (sub_y >> 10) - 2;
     if ((sub_depth >> 8) >= 15) return;
+    if (!crest_t[1]) crest_init();
     memset(hbuf, 0, sizeof hbuf);
     for (j = 0; j < 5; j++)
         for (i = 0; i < 5; i++) {
@@ -638,25 +697,33 @@ static void coast_draw(void)
         for (k = 0; k < (int)(sizeof hb / sizeof hb[0]); k++) {
             int w = hb[k][0] * u, hh = hb[k][1] * u, xx, yy;
             if (hh > 120) hh = 120;
-            for (yy = 0; yy < hh; yy++) {
-                int y = VYR(HORIZON - 1 - yy);
-                if (y < clip_y0 || y >= clip_y1) continue;
+            {   /* three row patterns built once per building, rows copied: no division per pixel */
+                static u8 rw[3][1280];
+                int xa = x < clip_x0 ? clip_x0 - x : 0, xb = x + w > clip_x1 ? clip_x1 - x : w, wc = 0, yc = 0;
+                if (w > 1280) w = 1280;
                 for (xx = 0; xx < w; xx++) {
-                    int px = x + xx, col;
-                    if (px < clip_x0 || px >= clip_x1) continue;
-                    if (night) col = C_LAND + 15;
-                    else {
-                        col = C_LAND + 4 + (xx > w * 2 / 3 ? 8 : 0);                    /* sunlit limestone */
-                        if (u >= 2 && hb[k][1] >= 2 && yy > u / 2 && yy < hh - u / 2 &&
-                            (yy % (u + 1)) < (u + 1) / 2 && (xx % (u + 1)) >= u / 3 && (xx % (u + 1)) < u / 3 + (u + 2) / 3)
-                            col = C_LAND + 15;                                             /* windows */
-                        if (yy >= hh - 1 - u / 4) col = C_LAND + 12;                       /* cornice shadow */
-                        if (xx == 0 || xx == w - 1) col = C_LAND + 12;
-                        if (k == 1 && yy > hh - u) col = C_LAND + 0;                   /* the lighthouse lantern */
-                    }
-                    fb[y * SCR_W + px] = col;
+                    int wall = night ? C_LAND + 15 : C_LAND + 4 + (xx > w * 2 / 3 ? 8 : 0), edge = !night && (xx == 0 || xx == w - 1);
+                    rw[0][xx] = edge ? C_LAND + 12 : wall;
+                    rw[1][xx] = edge ? C_LAND + 12 : (!night && wc >= u / 3 && wc < u / 3 + (u + 2) / 3) ? C_LAND + 15 : wall;
+                    rw[2][xx] = night ? wall : C_LAND + 12;
+                    if (++wc > u) wc = 0;
                 }
-                dirty[y] = 1;
+                for (yy = 0; yy < hh; yy++, yc = yc >= u ? 0 : yc + 1) {
+                    int y = VYR(HORIZON - 1 - yy), r = 0;
+                    const u8 *src;
+                    u8 *dst;
+                    if (y < clip_y0 || y >= clip_y1) continue;
+                    if (!night) {
+                        if (yy >= hh - 1 - u / 4) r = 2;                                    /* cornice shadow */
+                        else if (u >= 2 && hb[k][1] >= 2 && yy > u / 2 && yy < hh - u / 2 && yc < (u + 1) / 2) r = 1;  /* windows */
+                    }
+                    src = rw[r]; dst = fb + y * SCR_W + x;
+                    for (xx = xa; xx < xb; xx++) {
+                        dst[xx] = (k == 1 && !night && yy > hh - u) ? C_LAND + 0 : src[xx];   /* the lighthouse lantern */
+                        if (yy >= land_cov[x + xx]) land_cov[x + xx] = yy + 1;
+                    }
+                    dirty[y] = 1;
+                }
             }
             if (k == 5 && !night) disc(x + w / 2, VYR(HORIZON - hh), w / 2, C_LAND + 5);      /* the dome */
             x += w;
@@ -1153,8 +1220,9 @@ static void draw_periscope(void)
     PM(1);
     draw_sky_objs();
     PM(2);
+    memset(land_cov, 0, sizeof land_cov);
+    coast_draw();                     /* nearest first: whatever it covers is not drawn again */
     draw_land();
-    coast_draw();
     PM(3);
     draw_ships();
     draw_torp_wakes();

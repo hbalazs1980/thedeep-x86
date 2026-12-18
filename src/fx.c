@@ -2,6 +2,7 @@
    (bomb and shell splashes, torpedo hits, burning wrecks).  Everything is
    drawn from a seed, so a column keeps its shape from frame to frame. */
 #include <math.h>
+#include <stdlib.h>
 #include "game.h"
 #include "fx.h"
 
@@ -139,34 +140,53 @@ void fx_column(int x, int yb, int H, int W, int t, int life, u32 seed)
 }
 
 /* a soft, lit smoke (or flame) puff: radius r, colours c0 (lit) .. c0+n-1 (shadow) */
+#define PUFF_RMAX 48
+static u8 *puff_sh[PUFF_RMAX + 1], *puff_q[PUFF_RMAX + 1];
+/* a puff of radius r computed once: per pixel its light (0..254, 255 = outside)
+   and a random byte for the thinning; afterwards a puff is two table reads a pixel */
+static void puff_make(int r)
+{
+    int i, j, d = 2 * r + 1, r2 = r * r;
+    int32_t ir2 = 65536 / r2, ia = (int32_t)(65536 / (2.8 * r));
+    u8 *sh = malloc(d * d), *qq = malloc(d * d);
+    for (j = -r; j <= r; j++)
+        for (i = -r; i <= r; i++) {
+            int d2 = i * i + j * j, o = (j + r) * d + i + r, v;
+            u32 q = hq(r * 7919u + i * 0x9E3779B1u + j * 0x85EBCA77u);
+            int32_t e2 = d2 * ir2;
+            qq[o] = (q >> 8) & 255;
+            if (d2 > r2 || (e2 > 23593 && (int)(q & 255) < ((e2 - 23593) * 400 >> 16))) { sh[o] = 255; continue; }
+            v = (32768 + (i + j) * ia + (e2 >> 2)) >> 8;       /* lit from the upper left */
+            sh[o] = v < 0 ? 0 : v > 254 ? 254 : v;
+        }
+    puff_sh[r] = sh; puff_q[r] = qq;
+}
+/* a soft, lit smoke (or flame) puff: radius r, colours c0 (lit) .. c0+n-1 (shadow) */
 void fx_puff(int x, int y, int r, int c0, int n, int thin, u32 seed)
 {
-    int i, j, r2 = r * r;
-    int32_t ir2, ia;
+    int i, j, d, xa, xb, ya, yb;
+    u8 lut[256], tq;
+    const u8 *sh, *qq;
     if (r < 1) { pp(x, y, c0 + n / 2); return; }
-    ir2 = 65536 / r2; ia = (int32_t)(65536 / (2.8 * r));
-    for (j = -r; j <= r; j++) {
-        int yy = y + j, xa, xb;
-        u8 *row;
-        if (yy < clip_y0 || yy >= clip_y1) continue;
-        row = fb + yy * SCR_W;
-        xa = x - r < clip_x0 ? clip_x0 - x : -r;
-        xb = x + r >= clip_x1 ? clip_x1 - 1 - x : r;
+    if (r > PUFF_RMAX) r = PUFF_RMAX;
+    if (!puff_sh[r]) puff_make(r);
+    sh = puff_sh[r]; qq = puff_q[r]; d = 2 * r + 1;
+    for (i = 0; i < 255; i++) lut[i] = c0 + (i * n >> 8);
+    tq = (u8)(seed * 37);                                   /* a different thinning per puff */
+    ya = y - r < clip_y0 ? clip_y0 - y : -r;
+    yb = y + r >= clip_y1 ? clip_y1 - 1 - y : r;
+    xa = x - r < clip_x0 ? clip_x0 - x : -r;
+    xb = x + r >= clip_x1 ? clip_x1 - 1 - x : r;
+    for (j = ya; j <= yb; j++) {
+        u8 *row = fb + (y + j) * SCR_W + x;
+        const u8 *s1 = sh + (j + r) * d + r, *q1 = qq + (j + r) * d + r;
         for (i = xa; i <= xb; i++) {
-            int d2 = i * i + j * j, s;
-            u32 q;
-            int32_t e2;
-            if (d2 > r2) continue;
-            e2 = d2 * ir2;
-            q = hq(seed + i * 0x9E3779B1u + j * 0x85EBCA77u);
-            if (e2 > 23593 && (int)(q & 255) < ((e2 - 23593) * 400 >> 16)) continue;
-            if (thin && (int)((q >> 8) & 255) < thin) continue;
-            s = ((32768 + (i + j) * ia + (e2 >> 2)) * n) >> 16;       /* lit from the upper left */
-            if (s < 0) s = 0;
-            if (s >= n) s = n - 1;
-            row[x + i] = c0 + s;
+            u8 v = s1[i];
+            if (v == 255) continue;
+            if (thin && (u8)(q1[i] ^ tq) < thin) continue;
+            row[i] = lut[v];
         }
-        dirty[yy] = 1;
+        dirty[y + j] = 1;
     }
 }
 
