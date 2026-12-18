@@ -213,6 +213,7 @@ int game_loop(void)
         } else engine_sound();
         if (damage >= 100) game_over = 1;
         if (game_over) { mis_result = 3; return 3; }
+        engine_sound();
         alarm_tick();
         mission_tick();
         if (mis_result) return mis_result;
@@ -310,6 +311,21 @@ int main(void)
     key_load();
     snd_init();
     if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_SNDTEST")) {   /* sound demo: the tunes, then every effect */
+        int k, f, n = atoi(getenv("THEDEEP_SNDTEST"));
+        cls(0); palette_init();
+        for (k = 0; k < TUNE_N; k++) {
+            music_play(k);
+            for (f = 0; f < n * 50; f++) frame_present();
+        }
+        music_stop();
+        for (k = 0; k < FX_N; k++) { snd_play(k, k % 3); for (f = 0; f < 150; f++) frame_present(); }
+        title_mode = 0; engine = 1; sub_spd = 0x900;
+        for (f = 0; f < 200; f++) { engine_sound(); frame_present(); }
+        engine = 0; sub_spd = 0x500;
+        for (f = 0; f < 200; f++) { engine_sound(); frame_present(); }
+        plat_shutdown(); return 0;
+    }
     opening_screen();
     for (;;) {
         int r;
