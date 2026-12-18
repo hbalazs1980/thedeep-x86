@@ -1,0 +1,206 @@
+/* THE DEEP x86 - module prototypes */
+#ifndef GAME_H
+#define GAME_H
+#include <stdio.h>
+#include <stdlib.h>
+#include "core.h"
+#include "gfx.h"
+typedef uint32_t u32;
+
+/* colours (palette.c) */
+enum {
+    C_BLACK = 0, C_WHITE, C_YELLOW, C_RED, C_CYAN, C_GREEN, C_GREY, C_DGREY, C_LGREY, C_ORANGE,
+    C_CREAM, C_BROWN, C_BLUE, C_DRED, C_DGREEN, C_SAND,
+    C_STEEL = 16,      /* 16..23 steel ramp dark->light */
+    C_BRASS = 24,      /* 24..31 brass ramp */
+    C_FACE = 32,       /* 32..35 dial face cream ramp */
+    C_PANEL = 36,      /* 36..43 panel green-grey ramp */
+    C_GLASS = 44,      /* 44..47 */
+    C_CHART = 48,      /* 48..63 chart colours */
+    C_SKY = 64, N_SKY = 64,
+    C_SEA = 128, N_SEA = 48,
+    C_HULL = 176, C_SUPER = 182, C_SLIGHT = 188, C_SCROSS = 189, C_SWHITE = 190, C_SGREEN = 191,
+    C_LAND = 192,      /* 192..207 land shades (far..near, hill/mountain) */
+    C_CLOUD = 208,     /* 208..215 cloud white..grey */
+    C_FIRE = 216,      /* 216..223 fire/smoke */
+    C_HYD = 224,       /* 224..239 phosphor green / radar */
+    C_SUN = 240, C_MOON, C_STAR, C_FOAM, C_SPLASH, C_FLASH, C_LAMPR, C_LAMPY, C_LAMPG, C_LAMPOFF,
+    C_PAPER = 250, C_INK, C_PAPER2, C_X3, C_X4, C_X5
+};
+#define COL_RED C_RED
+#define COL_ORANGE C_ORANGE
+#define COL_WHITE C_WHITE
+
+/* screen layout */
+#define STAT_Y 0
+#define STAT_H 18
+#define VIEW_Y 18
+#define VIEW_H 224
+#define HORIZON 112          /* row inside the view */
+#define PANEL_Y (VIEW_Y + VIEW_H)
+#define PANEL_H 220
+#define MSG_Y (PANEL_Y + PANEL_H)
+#define MSG_H 18
+
+/* input (input.c) */
+enum { A_FASTER, A_SLOWER, A_LEFT, A_RIGHT, A_UP, A_DOWN, A_FLOOD, A_BLOW, A_ENGINE, A_COMPR,
+       A_FIRE, A_TDEPTH, A_GUN, A_MG, A_PERI, A_VLEFT, A_VRIGHT, A_AHEAD, A_ZOOM, A_BINO,
+       A_EXT, A_MAP, A_SMAP, A_WARP, A_HELP, A_KEYS, A_DMG, A_RADIO1, A_RADIO2, A_RADIO3,
+       A_ECHO, A_RADAR, A_RADTX, A_ECHOTOG, N_ACT };
+extern u8 key_bind[N_ACT];
+extern const u8 key_default[N_ACT];
+extern u8 kpress[256];
+extern u8 kmap_on;
+void kbd_edges(void);
+int any_key(void);
+#define KT(a) (key_down[key_bind[a]])
+#define KH(a) (kpress[key_bind[a]])
+#define KHS(sc) (kpress[sc])
+#define KTS(sc) (key_down[sc])
+const char *key_name(int sc);
+int key_load(void);
+void key_save(void);
+void key_reset(void);
+
+/* misc state */
+extern u8 view_mode, need_pal, force_full, cur_shape, pal_idx, uw_level;
+extern u8 map_zs, map_sel, map_fol;
+extern u16 map_cx, map_cy;
+extern u8 kb_hu;           /* QWERTZ key names */
+
+/* main loop, flow (game.c) */
+void new_game_state(void);
+void new_game(void);
+void title_screen(void);
+int game_loop(void);
+void wait_frame(void);
+void frame_present(void);
+void save_game(int slot);
+int load_game(int slot);
+void music_toggle(void);
+void car_files(void);
+
+/* sim.c */
+void handle_input(void);
+void input_reset(void);
+void sim_tick(void);
+void clock_tick(void);
+void clock_tod(void);
+void sub_tick(void);
+void beep(void);
+
+/* ships.c */
+int ty_flag(const u8 *ix, int f);
+int gun_limit(const u8 *iy);
+void obj_delta(const u8 *ix, s16 *dx, s16 *dy);
+void turn_toward(u8 *ix, u8 target, int c);
+void speed_toward(u8 *ix, s16 target);
+void ship_move(u8 *ix);
+void convoy_spawn(void);
+void ships_tick(void);
+int can_see(void);
+u16 eff_skill(void);
+u16 detect_range(u8 *ix);
+int pan_of_ship(const u8 *ix);
+void contact(u8 *ix);
+void dcs_tick(void);
+void torps_tick(void);
+void fire_torpedo(void);
+void enemy_gun(u8 *ix);
+void set_ping(u8 *iy, u8 a);
+u8 *sight_target(void);
+int is_target(const u8 *ix);
+
+/* land.c */
+int land_at(u16 x, u16 y);
+int land_obj(const u8 *ix);
+void ship_land(u8 *ix);
+void conv_land(void);
+int is_night(void);
+int view_tod(void);
+void night_tick(void);
+void fl_vis(void);
+void mine_tick(void);
+int mine_at(void);
+int mine_field_on(int first);
+void wx_vis(void);
+u16 wx_sonar(u16 hl);
+void wx_heave(void);
+void son_tick(void);
+void wx_text(char *out);
+u16 ship_vis(const u8 *ix);
+void hosp_tick(u8 *ix);
+void hosp_init(void);
+void floor_tick(void);
+extern u8 fl_t;
+extern u16 fl_x, fl_y;
+extern u8 mine_in;
+
+/* allies.c / radio.c */
+void ally_tick(u8 *ix, int slot);
+void allies_init(void);
+void radio_tick(void);
+void radio_key(int k);
+
+/* subd.c: Italian submarines, salvo, decoy, repair */
+void esub_tick(u8 *ix, int slot);
+void etorp_one(u8 *ix);
+void nf_keys(void);
+void nf_tick(void);
+void sv_fire(void);
+void es_init(void);
+
+/* air.c */
+void air_tick(void);
+void air_init(void);
+extern u8 air_st, air_seen, air_brg, air_alt;
+extern u16 air_dist;
+
+/* gun.c / shell.c */
+void gs_keys(void);
+void fire_gun(void);
+void fire_mg(void);
+void sh_tick(void);
+
+/* mtick.c */
+void mission_tick(void);
+int objective_done(void);
+void echo_tick(void);
+void sp_point(u16 *x, u16 *y, const u8 **rec);
+void phase_tick(void);
+
+/* messages / status (panel.c) */
+void post_msg_n(const char *s, int col, long n, int digits, const char *tail);
+void msg_append(const char *s);
+void msg_num(long n, int digits);
+extern u16 msg_timer;
+void status_bar(void);
+void panel_init(void);
+void panel_draw(void);
+void msg_draw(void);
+
+/* views (view.c) */
+void render_view(void);
+void render_ext(void);
+void render_radar(void);
+void render_sight(void);
+void view_overlay(void);
+void draw_title_overlay(void);
+void palette_init(void);
+void alarm_tick(void);
+void gs_clear(void);
+void view_palette(void);
+extern u16 frame_cnt;
+
+/* sound (snd.c) */
+void snd_init(void);
+void engine_sound(void);
+void music_play(int tune);
+void music_stop(void);
+void music_title(void);
+extern u8 engine_vol;
+enum { TUNE_TITLE, TUNE_GAME, TUNE_VICTORY, TUNE_FUNERAL, TUNE_BRIEF, TUNE_FINALE, TUNE_SAD, TUNE_N };
+
+/* text helpers (EP-coded strings) */
+#define CH_DEG ((char)EQ_CH_DEG)
+#endif

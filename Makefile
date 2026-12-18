@@ -1,0 +1,17 @@
+# THE DEEP x86 - build: make (DOS exe + host test runner)
+DJGPP ?= /opt/djgpp
+DCC = $(DJGPP)/bin/i586-pc-msdosdjgpp-gcc
+CFLAGS = -O2 -Wall -Wno-unused-function -Isrc
+GAME = $(filter-out src/plat_dos.c src/plat_host.c src/smoke.c,$(wildcard src/*.c)) $(wildcard src/gen/*.c)
+all: build/THEDEEP.EXE build/thedeep_host
+src/gen/font.h: tools/mkdata.py tools/mkdata_more.py $(wildcard tools/ep/*.py)
+	python3 tools/mkdata.py
+build/thedeep_host: $(GAME) src/plat_host.c $(wildcard src/*.h) src/gen/font.h
+	@mkdir -p build
+	gcc $(CFLAGS) -g -DHOST -o $@ $(GAME) src/plat_host.c -lm
+build/THEDEEP.EXE: $(GAME) src/plat_dos.c $(wildcard src/*.h) src/gen/font.h
+	@mkdir -p build
+	$(DCC) $(CFLAGS) -march=i486 -mtune=i486 -fomit-frame-pointer -o $@ $(GAME) src/plat_dos.c -lm
+smoke:
+	$(DCC) $(CFLAGS) -march=i486 -o build/SMOKE.EXE src/smoke.c src/gfx.c src/plat_dos.c
+	gcc $(CFLAGS) -o build/smoke_host src/smoke.c src/gfx.c src/plat_host.c

@@ -1,0 +1,333 @@
+/* THE DEEP x86 - player input and submarine physics (port of sim.asm) */
+#include "game.h"
+
+static const s16 tel_elec[5] = {-0x200, 0, 0x200, 0x500, 0x900};
+static const s16 tel_dies[5] = {-0x300, 0, 0x500, 0x800, 0xB40};
+static const u8 bat_drain[5] = {5, 4, 5, 23, 116};
+static const u8 bat_chg[5] = {48, 64, 64, 48, 32};
+static const u8 fuel_drain[5] = {6, 4, 6, 9, 18};
+static u8 bat_frac, fuel_frac;
+static u16 rep_t;
+static u8 bl_flood, bl_blow, sp_down = 1, sp_used = 1;
+static u8 sv_pos[6], gr_old;
+
+#define DEPTH (sub_depth >> 8)
+
+void input_reset(void) { sp_down = 1; sp_used = 1; }
+
+void beep(void) { snd_play(FX_BEEP, PAN_C); }
+
+void handle_input(void)
+{
+    u16 de;
+    sh_tick();
+    rudder = planes = 0;
+    bl_flood = bl_blow = 0;
+    if (!map_on) {
+        int c = 0;
+        if (KT(A_LEFT)) c = -1;
+        else if (KT(A_RIGHT)) c = 1;
+        if (!c) rud_hold = -1;
+        else {
+            rud_hold++;
+            if (rud_hold == 0) sub_head += c > 0 ? 182 : -182;
+            else if (rud_hold >= RUD_HOLD) { rud_hold--; rudder = c * 2; }
+        }
+    }
+    if (!map_on && !gs_on) {
+        if (KT(A_FIRE)) {
+            if (KT(A_UP)) { bl_blow = 1; sp_used = 1; }
+            if (KT(A_DOWN)) { bl_flood = 1; sp_used = 1; }
+        } else {
+            if (KT(A_UP)) planes = -2;
+            if (KT(A_DOWN)) planes = 2;
+        }
+    }
+    if ((KT(A_FLOOD) || bl_flood) && ballast < 254) ballast += 2;
+    if (KT(A_BLOW) || bl_blow) {
+        if (!air) {
+            if (!(warn_flags & 4)) { warn_flags |= 4; post_msg(S(m_airlow), 3); }
+        } else if (ballast >= 3) {
+            ballast -= 3;
+            if (!(frame_cnt & 3)) air--;
+        }
+    }
+    de = zoom ? 40 : 160;
+    if (ext_view & 2) de = 768;
+    if (KT(A_VLEFT)) peri_rel -= de;
+    if (KT(A_VRIGHT)) peri_rel += de;
+
+    if (KH(A_FASTER) && telegraph < 4) { telegraph++; beep(); }
+    if (KH(A_SLOWER) && telegraph) { telegraph--; beep(); }
+    if (KH(A_ENGINE)) {
+        if (engine) { engine = 0; beep(); }
+        else if (DEPTH < 6) { engine = 1; beep(); }
+        else post_msg(S(m_nodiesel), 3);
+    }
+    if (KH(A_COMPR)) { compressor ^= 1; beep(); }
+    if (KH(A_PERI)) {
+        if (peri_up) { peri_up = 0; beep(); }
+        else if (DEPTH >= 15) post_msg(S(m_pdeep), 2);
+        else if (sec_cond[1] < 25) post_msg(S(m_perid), 2);
+        else { peri_up = 1; beep(); }
+    }
+    if (DEPTH >= 15) peri_up = 0;
+    if (KH(A_TDEPTH)) {
+        tdepth ^= 1;
+        post_msg(tdepth ? S(m_tdd) : S(m_tds), 1);
+        beep();
+    }
+    if (KH(A_AHEAD)) peri_rel = 0;
+    if (KH(A_ZOOM) && !map_on) zoom ^= 1;
+    gs_keys();
+    if (KH(A_EXT)) {
+        ext_view ^= 1;
+        need_pal = 1;
+        force_full = 2;
+        if (tut_step == TUT_EXT) tut_flag = 1;
+    }
+    if (KH(A_BINO) && DEPTH < 6) { bino ^= 1; zoom = bino; need_pal = 1; }
+    if (KH(A_SMAP)) { map_scale = (map_scale + 1) % 3; }
+    if (KH(A_WARP)) { time_scale = (time_scale + 1) % 5; }
+    nf_keys();
+    if (KH(A_RADIO1)) radio_key(1);
+    if (KH(A_RADIO2)) radio_key(2);
+    if (KH(A_RADIO3)) radio_key(3);
+    if (KHS(SC_7)) radio_key(4);
+    if (gs_on) {
+        if (gs_on == 1) { if (KH(A_FIRE)) fire_gun(); }
+        else if ((KT(A_FIRE) || KH(A_FIRE)) && !mg_fl) fire_mg();
+    } else {
+        int a = KT(A_FIRE) ? 1 : 0;
+        if (a != sp_down) {
+            sp_down = a;
+            if (a) sp_used = bl_flood | bl_blow;
+            else {
+                int was = sp_used;
+                sp_used = 1;
+                if (!was) sv_fire();
+            }
+        }
+    }
+    if (KH(A_FLOOD) && DEPTH < 6) snd_play(FX_KLAXON, PAN_C);
+}
+
+/* ---------------------------------------------------------------- one game second */
+void sim_tick(void)
+{
+    clock_tick();
+    sub_tick();
+    ships_tick();
+    radio_tick();
+    night_tick();
+    mine_tick();
+    wx_heave();
+    son_tick();
+    nf_tick();
+    air_tick();
+}
+
+void clock_tick(void)
+{
+    if (++clk_sec < 60) return;
+    clk_sec = 0;
+    if (++clk_min >= 60) {
+        clk_min = 0;
+        if (++clk_hour >= 24) { clk_hour = 0; clk_day++; }
+    }
+    clock_tod();
+}
+
+void clock_tod(void)
+{
+    tod_idx = clk_hour * 2 + (clk_min >= 30);
+    cur_vis = ((const u16 *)L_tbl_visrange)[tod_idx];
+    wx_vis();
+    fl_vis();
+}
+
+static void clamp1(u16 *v)
+{
+    u16 h = *v;
+    if ((h >> 8) >= 0xFA || h < 600) { *v = 600; edge_f = 1; }
+    else if (h >= 63400) { *v = 63400; edge_f = 1; }
+}
+
+static void aground(void)
+{
+    s16 s;
+    memcpy(sub_obj + 2, sv_pos, 6);
+    s = abs16(sub_spd) >> 8;
+    sub_spd = 0;
+    gr_hint = 10;
+    post_msg(S(m_aground), 2);
+    if (s >= 3) add_damage_z(4, 0);
+}
+
+static int tel_rate(const u8 *t) { return t[telegraph]; }
+static u16 bat_frac16(int a)
+{
+    a += bat_frac;
+    bat_frac = a & 15;
+    return (a >> 4) & 15;
+}
+
+static void resources(void)
+{
+    if (DEPTH < 6) {
+        u32 o = (u32)oxygen + 300;
+        oxygen = o > 0xFFFF ? 0xFFFF : o;
+        warn_flags &= 0xF7;
+        if (compressor && !(clk_sec & 1) && air != 255) { air++; warn_flags &= 0xFB; }
+    } else {
+        if (!oxygen) { game_over = 2; return; }
+        oxygen--;
+        if (oxygen < 7000 && !(warn_flags & 8)) { warn_flags |= 8; post_msg(S(m_oxylow), 2); }
+    }
+    if (!engine) {
+        int a = tel_rate(bat_drain);
+        u16 de;
+        if (sec_cond[2] < 50) a += a;
+        de = bat_frac16(a & 255);
+        if (battery < de) {
+            battery = 0;
+            if (!(warn_flags & 1)) { warn_flags |= 1; post_msg(S(m_battlow), 3); }
+        } else battery -= de;
+        if ((battery >> 8) < 51 && !(warn_flags & 16)) { warn_flags |= 16; post_msg(S(m_bat20), 3); }
+    } else {
+        int a = tel_rate(fuel_drain) + fuel_frac;
+        u16 de = a > 255;
+        fuel_frac = a & 255;
+        fuel = fuel < de ? 0 : fuel - de;
+        if (!fuel) {
+            if (!(warn_flags & 32)) { warn_flags |= 32; post_msg(S(m_fuel), 3); }
+            return;
+        }
+        {
+            u32 b = (u32)battery + bat_frac16(tel_rate(bat_chg));
+            battery = b > 0xFFFF ? 0xFFFF : b;
+        }
+        warn_flags &= 0xFE;
+        if ((battery >> 8) >= 64) warn_flags &= 0xEF;
+    }
+}
+
+static void crush_check(void)
+{
+    if (sec_cond[5] < 50 && !(clk_sec & 3) && ballast != 255) ballast++;
+    if (DEPTH < 100) return;
+    if (DEPTH >= CRUSH_D || !sec_cond[5]) { game_over = 1; return; }
+    alarm_t = ALARM_T;
+    if (clk_sec & 3) return;
+    add_damage_z(((DEPTH - 100) >> 4) + 1, 5);
+    if (creak_t) { creak_t--; return; }
+    creak_t = 4;
+    snd_play(FX_CREAK, PAN_C);
+    post_msg(S(m_crush), 2);
+}
+
+static void tubes_tick(void)
+{
+    int i;
+    if (sec_cond[0] < 50 && (clk_sec & 1)) return;
+    for (i = 0; i < 4; i++) {
+        if (!tubes[i] || tubes[i] == 255) continue;
+        if (--tubes[i] == 0) { tubes[i] = 255; post_msg(S(m_reload), 1); }
+    }
+}
+
+static void dock_check(void)
+{
+    int i;
+    if (DEPTH >= SURF_D + 1 || (abs16(sub_spd) >> 8) ||
+        approx_dist(dsub(sub_x, PORT_X), dsub(sub_y, PORT_Y)) >= 900) { docked = 0; return; }
+    if (!docked) { docked = 1; post_msg(S(m_dock), 1); }
+    fuel = fuel > 0xFFFF - 500 ? 0xFFFF : fuel + 500;
+    battery = battery > 0xFFFF - 500 ? 0xFFFF : battery + 500;
+    air = air > 251 ? 255 : air + 4;
+    if (damage) {
+        if (++rep_t >= REP_SEC) {
+            rep_t -= REP_SEC;
+            for (i = 0; i < 6; i++) if (sec_cond[i] < 100) sec_cond[i]++;
+            dmg_recalc();
+        }
+    }
+    reserve = 8;
+    for (i = 0; i < 4; i++) tubes[i] = 255;
+    if (docked == 2) return;
+    if ((fuel >> 8) != 255 || (battery >> 8) != 255 || damage) return;
+    docked = 2;
+    post_msg(S(m_docked), 1);
+}
+
+void sub_tick(void)
+{
+    s16 hl, de;
+    int tv;
+    if (DEPTH >= 6 && engine) { engine = 0; post_msg(S(m_nodiesel), 3); }
+    hl = engine ? tel_dies[telegraph] : tel_elec[telegraph];
+    if (!engine) { if (!(battery >> 8)) hl = 0; }
+    else if (!fuel) hl = 0;
+    if (sea_state == 3 && DEPTH < 6) hl -= hl >> 2;
+    if (sec_cond[3] < 50) hl >>= 1;
+    {
+        int diff = hl - sub_spd;
+        if (diff > 0) sub_spd += diff > 0x30 ? 0x30 : diff;
+        else if (diff < 0) sub_spd -= -diff > 0x30 ? 0x30 : -diff;
+    }
+    if (rudder) {
+        u16 t = (u16)abs16(sub_spd) >> 3;
+        if (sec_cond[4] < 50) t >>= 1;
+        if (rudder > 0) sub_head += 2 * t; else sub_head -= 2 * t;
+    }
+    /* move */
+    {
+        u16 d = (u16)abs16(sub_spd);
+        u8 h = sub_head >> 8;
+        if (sub_spd < 0) h += 128;
+        memcpy(sv_pos, sub_obj + 2, 6);
+        gr_old = land_obj(sub_obj);
+        move_obj(sub_obj, h, mulfrac(d, 132));
+        if (land_obj(sub_obj)) {
+            if (!gr_old) aground();
+            else {
+                gr_hint = 10;
+                if (sub_spd < -0x200) sub_spd = -0x200;
+                else if (sub_spd >= 0x200) sub_spd = 0x200;
+            }
+        }
+    }
+    edge_f = 0;
+    { u16 x = sub_x, y = sub_y; clamp1(&x); clamp1(&y); sub_x = x; sub_y = y; }
+    if (edge_f) { sub_head ^= 0x8000; post_msg(S(m_edge), 2); }
+    /* depth */
+    tv = ((s8)(ballast - 128)) >> 1;
+    {
+        int p = ((u16)abs16(sub_spd)) >> 5;
+        if (planes < 0) tv -= p; else if (planes > 0) tv += p;
+    }
+    de = sub_vz;
+    sub_vz = (s16)(de + ((tv - de) >> 3));
+    floor_tick();
+    {
+        int32_t nd = (int32_t)sub_depth + sub_vz;
+        if (nd > 0xFFFF) nd = 0xFFFF;
+        if (nd < 0 || (nd >> 8) < SURF_D) {
+            sub_vz = 0;
+            if (DEPTH >= SURF_D + 1) post_msg(S(m_surface), 1);
+            nd = SURF_D << 8;
+        } else if ((nd >> 8) >= floor_d) {
+            if ((nd >> 8) - floor_d >= 2 || (sub_vz >> 8)) {
+                add_damage_z(5, 5);
+                post_msg(S(m_seabed), 2);
+            }
+            sub_vz = 0;
+            nd = floor_d << 8;
+        }
+        sub_depth = (u16)nd;
+    }
+    resources();
+    crush_check();
+    tubes_tick();
+    dock_check();
+}

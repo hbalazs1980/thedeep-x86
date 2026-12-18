@@ -1,0 +1,620 @@
+/* THE DEEP x86 - ships: convoys, escorts, torpedoes, depth charges, enemy guns
+ * (port of ships.asm, torp.asm and the gun parts of weapons.asm) */
+#include "game.h"
+
+u8 ships[MAX_SHIPS][SH_SIZE];
+u8 torps[MAX_TORP][TP_SIZE];
+u8 dcs[MAX_DC][DC_SIZE];
+
+/* turn/tick, accel, hunt kn, dc pattern, gun range (100 m), size, hit points, flags */
+const u8 ty_tab[NTYPES][8] = {
+    {2, 0x10, 0, 0, 0, 16, 1, 0},             /* freighter */
+    {1, 0x0C, 0, 0, 0, 18, 2, 0},             /* tanker */
+    {5, 0x40, 32, 6, 60, 13, 1, TF_ESCORT},   /* destroyer (Soldati / Navigatori) */
+    {6, 0x48, 30, 4, 45, 9, 1, TF_ESCORT},    /* torpedo boat (Spica) */
+    {2, 0x20, 10, 0, 0, 7, 1, TF_ALLY},       /* U-class submarine */
+    {3, 0x30, 30, 0, 110, 19, 3, TF_ALLY},    /* Arethusa-class cruiser */
+    {5, 0x40, 32, 0, 60, 13, 2, TF_ALLY},     /* L-class destroyer */
+    {2, 0x10, 0, 0, 0, 20, 2, TF_HOSP},       /* hospital ship */
+    {3, 0x20, 0, 0, 0, 7, 1, 0},              /* Italian submarine */
+};
+
+int ty_flag(const u8 *ix, int f) { return TY(ix, TY_FLAGS) & f; }
+
+int gun_limit(const u8 *iy)
+{
+    switch (iy[SH_TYPE]) {
+    case T_ESUB: case T_TORPBOAT: return 3;
+    case T_DESTROYER: return 5;
+    case T_CRUISER: return 12;
+    default: return 8;
+    }
+}
+
+void obj_delta(const u8 *ix, s16 *dx, s16 *dy) { *dx = dsub(OX(ix), sub_x); *dy = dsub(OY(ix), sub_y); }
+static void tgt_delta(const u8 *ix, s16 *dx, s16 *dy)
+{
+    *dx = dsub(W16(ix, SH_TX), OX(ix));
+    *dy = dsub(W16(ix, SH_TY), OY(ix));
+}
+
+void turn_toward(u8 *ix, u8 target, int c)
+{
+    s8 d;
+    c = TY(ix, TY_TURN);
+    d = (s8)(target - ix[SH_HEAD]);
+    if (!d) return;
+    if (d > 0) ix[SH_HEAD] += d < c ? d : c;
+    else { int n = -d; ix[SH_HEAD] -= n < c ? n : c; }
+}
+
+void speed_toward(u8 *ix, s16 target)
+{
+    int acc = TY(ix, TY_ACC);
+    s16 cur = S16(ix, SH_SPD);
+    int diff = target - cur;
+    if (!diff) return;
+    if (diff > 0) { if (diff <= acc) cur = target; else cur += acc; }
+    else { if (-diff <= acc) cur = target; else cur -= acc; }
+    S16(ix, SH_SPD) = cur;
+}
+
+void ship_move(u8 *ix)
+{
+    move_obj(ix, ix[SH_HEAD], mulfrac((u16)S16(ix, SH_SPD), 132));
+    ship_land(ix);
+}
+
+/* ---------------------------------------------------------------- convoy */
+static const s16 form_merchant[5][2] = {{0, 0}, {0, -700}, {0, 700}, {-800, -350}, {-800, 350}};
+static const s16 form_escort[4][2] = {{1600, 0}, {-300, -1500}, {-300, 1500}, {-1800, 0}};
+
+static void rot_off(u8 h, s16 al, s16 ac, s16 *dx, s16 *dy)
+{
+    *dx = smul(al, sin_a(h)) + smul(ac, cos_a(h));
+    *dy = smul(ac, sin_a(h)) - smul(al, cos_a(h));
+}
+
+static void place_ship(u8 *ix, int type, const s16 *form)
+{
+    s16 dx, dy;
+    ix[SH_TYPE] = type;
+    ix[SH_STATE] = ST_CRUISE;
+    ix[SH_HP] = ty_tab[type - 1][TY_HP];
+    if (type == T_TORPBOAT) ix[SH_TONS] = 7;
+    else if (type == T_DESTROYER) ix[SH_TONS] = 17;
+    else if (type == T_TANKER) ix[SH_TONS] = (rnd() & 15) + 78;
+    else ix[SH_TONS] = (rnd() & 15) + 42;
+    ix[SH_HEAD] = conv_head;
+    W16(ix, SH_SPD) = conv_spd;
+    rot_off(conv_head, form[0], form[1], &dx, &dy);
+    S16(ix, SH_OFFX) = dx;
+    S16(ix, SH_OFFY) = dy;
+    OX(ix) = OX(conv_obj) + dx;
+    OY(ix) = OY(conv_obj) + dy;
+    ix[2] = ix[5] = 0;
+    ix[SH_PING] = rnd() & 31;
+}
+
+void convoy_spawn(void)
+{
+    int i, b;
+    u16 cross;
+    conv_num++;
+    if (mis_rec[MR_CFG] & 7) conv_num = (mis_rec[MR_CFG] & 7) - 1;
+    rep_on = atk_sig = conv_alert = conv_seen = 0;
+    memset(ships, 0, CONV_SLOTS * SH_SIZE);
+    b = rnd() & 3;
+    cs_dir = mis_rec[MR_CDIR] < 4 ? mis_rec[MR_CDIR] : b;
+    b = (s8)((rnd() & 31) - 16);
+    cross = (u16)(rnd() << 7) + 16000;
+    conv_obj[2] = conv_obj[5] = 0;
+    switch (cs_dir) {
+    case 0: OX(conv_obj) = 2400; OY(conv_obj) = cross; conv_head = 64; break;
+    case 1: OX(conv_obj) = 62600; OY(conv_obj) = cross; conv_head = 192; break;
+    case 2: OY(conv_obj) = 2400; OX(conv_obj) = cross; conv_head = 128; break;
+    default: OY(conv_obj) = 62600; OX(conv_obj) = cross; conv_head = 0; break;
+    }
+    conv_head += b;
+    cs_base = conv_head;
+    conv_spd = ((rnd() & 3) + 7) << 8;
+    if (mis_rec[MR_CSPD]) conv_spd = mis_rec[MR_CSPD] << 8;
+    conv_zig = 500;
+    cs_nm = conv_num + 1 < 6 ? conv_num + 1 : 5;
+    cs_ne = (conv_num >> 1) + 1 < 4 ? (conv_num >> 1) + 1 : 3;
+    if (game_mode != GM_FREE) {
+        cs_nm = mis_rec[MR_NM];
+        cs_ne = mis_rec[MR_NE];
+        cs_ft = mis_rec[MR_TYPE] == MT_TANK ? mis_rec[MR_GOAL] : 0;
+    }
+    for (i = 0; i < cs_nm && i < 5; i++) {
+        int t;
+        if (cs_ft) { cs_ft--; t = T_TANKER; }
+        else t = rnd() < 80 ? T_TANKER : T_FREIGHTER;
+        place_ship(ships[i], t, form_merchant[i]);
+    }
+    for (b = 0; b < cs_ne && b < 4; b++)
+        place_ship(ships[i + b], rnd() < 110 ? T_TORPBOAT : T_DESTROYER, form_escort[b]);
+}
+
+static void msg_convoy(void)
+{
+    s16 dx, dy;
+    char t[16];
+    u16 brg;
+    obj_delta(conv_obj, &dx, &dy);
+    brg = atan2_16(dx, dy);
+    rc_b = brg >> 8;
+    rc_t = clk_min | ((clk_hour | 0x80) << 8);
+    sprintf(t, " %03u%c", deg_from_byte(brg >> 8), EQ_CH_DEG);
+    game_msg_n(S(m_convoy), 1, t);
+    time_scale = 0;
+    snd_play(FX_BEEP, PAN_C);
+}
+
+static void convoy_tick(void)
+{
+    int i;
+    for (i = 0; i < CONV_SLOTS; i++) if (ships[i][SH_TYPE]) break;
+    if (i == CONV_SLOTS) {
+        if (conv_wait) { conv_wait--; return; }
+        conv_wait = 900;
+        convoy_spawn();
+        msg_convoy();
+        return;
+    }
+    move_obj(conv_obj, conv_head, mulfrac(conv_spd, 132));
+    conv_land();
+    if (--conv_zig) return;
+    conv_zig = 420;
+    conv_head = cs_base + (s8)((rnd() & 31) - 16);
+}
+
+/* ---------------------------------------------------------------- per tick */
+static void ship_tick(u8 *ix, int slot);
+
+void ships_tick(void)
+{
+    int i;
+    if (fk_eng) fk_eng--;
+    convoy_tick();
+    if (fired_t) fired_t--;
+    for (i = 0; i < MAX_SHIPS; i++) if (ships[i][SH_TYPE]) ship_tick(ships[i], i);
+    torps_tick();
+    dcs_tick();
+}
+
+int can_see(void)
+{
+    u8 d = sub_depth >> 8;
+    if (d < 6) return 1;
+    if (d >= 15) return 0;
+    return peri_up;
+}
+
+static void ship_seen_check(u8 *ix)
+{
+    u16 d = W16(ix, SH_DIST);
+    ix[SH_SEEN] = 0;
+    if (can_see() && ship_vis(ix) >= d) { ix[SH_SEEN] = 1; return; }
+    if (d <= 7000) ix[SH_SEEN] = 2;
+}
+
+static void ship_sinking(u8 *ix)
+{
+    speed_toward(ix, 0);
+    ship_move(ix);
+    ix[SH_SINK] += 2;
+    if (ix[SH_SINK] < 250) return;
+    if (ty_flag(ix, TF_ALLY)) { ix[SH_TYPE] = 0; game_msg(S(m_fsunk), 2); return; }
+    if (ix[SH_LOST] == 0xA5) { ix[SH_TYPE] = 0; team_t += ix[SH_TONS]; return; }
+    if (ix[SH_TYPE] == T_HOSP) { ix[SH_TYPE] = 0; mis_result = 4; game_msg(S(m_hosp), 2); return; }
+    kills[ix[SH_TYPE]]++;
+    ix[SH_TYPE] = 0;
+    score_n++;
+    post_msg(S(m_sunk), 2);
+}
+
+static void merchant_tick(u8 *ix)
+{
+    s16 dx, dy;
+    s16 spd;
+    if (conv_alert) { speed_toward(ix, conv_spd + 0x300); ship_move(ix); return; }
+    W16(ix, SH_TX) = OX(conv_obj) + S16(ix, SH_OFFX);
+    W16(ix, SH_TY) = OY(conv_obj) + S16(ix, SH_OFFY);
+    tgt_delta(ix, &dx, &dy);
+    if (approx_dist(dx, dy) >= 200) {
+        turn_toward(ix, atan2_16(dx, dy) >> 8, 2);
+        spd = conv_spd + 0x200;
+    } else {
+        turn_toward(ix, conv_head, 2);
+        spd = conv_spd;
+    }
+    speed_toward(ix, spd);
+    ship_move(ix);
+}
+
+u16 eff_skill(void)
+{
+    int a = mis_rec[MR_SKILL] + difficulty - 1;
+    if (a < 0) a = 0;
+    if (a > 5) a = 5;
+    return a;
+}
+
+static u16 detect_range0(u8 *ix)
+{
+    u8 d = sub_depth >> 8;
+    u32 hl;
+    if (fired_t) return 5000;
+    if (d < 6) return (cur_vis >> 1) + 800;
+    if (d < 15 && peri_up) return (cur_vis >> 3) + 300;
+    {
+        int k = sub_spd >> 8;
+        if (k < 0) k = -k;
+        hl = (u32)k * 160 + 350;
+    }
+    if (ix[SH_STATE] == ST_HUNT) hl += 700;
+    if (echo_on) hl += ECHO_HEAR;
+    hl = wx_sonar((u16)hl);
+    if (d >= 80) hl >>= 1;
+    return (u16)hl;
+}
+
+u16 detect_range(u8 *ix)
+{
+    u16 hl = detect_range0(ix);
+    int k = eff_skill();
+    return hl + (u16)((hl >> 2) * k);
+}
+
+int pan_of_ship(const u8 *ix)
+{
+    u8 a = ix[SH_BRG + 1] - (sub_head >> 8);
+    if (a < 16 || a >= 240) return PAN_C;
+    return a < 128 ? PAN_R : PAN_L;
+}
+
+void contact(u8 *ix)
+{
+    u16 m;
+    int b;
+    ix[SH_LOST] = 0;
+    m = W16(ix, SH_DIST) >> 4;
+    b = (int)(rnd() & 7) - 4;
+    W16(ix, SH_TX) = sub_x + (u16)((s16)(m * b) >> 2);
+    m = W16(ix, SH_DIST) >> 4;
+    b = (int)(rnd() & 7) - 4;
+    W16(ix, SH_TY) = sub_y + (u16)((s16)(m * b) >> 2);
+    if (ix[SH_STATE] == ST_HUNT) return;
+    ix[SH_STATE] = ST_HUNT;
+    ix[SH_TIMER] = 0;
+    if (!conv_alert) { game_msg(S(m_detected), 2); time_scale = 0; }
+}
+
+static void drop_charge(u8 *ix)
+{
+    int i, a;
+    u8 *iy = NULL;
+    for (i = 0; i < MAX_DC; i++) if (!dcs[i][0]) { iy = dcs[i]; break; }
+    if (!iy) return;
+    iy[0] = 1;
+    iy[1] = ix[3]; iy[2] = ix[4]; iy[3] = ix[6]; iy[4] = ix[7];
+    iy[5] = 0;
+    if (ix[SH_LOST] < 4) a = (sub_depth >> 8) + (int)(rnd() & 31) - 16;
+    else a = (rnd() & 127) + 20;
+    if (a < 12) a = 12;
+    if (a > 240) a = 240;
+    iy[6] = a;
+    if (dc_msg_t) return;
+    dc_msg_t = 60;
+    game_msg(S(m_dc), 2);
+    snd_play(FX_SPLASH, pan_of_ship(ix));
+}
+
+static void destroyer_tick(u8 *ix)
+{
+    s16 dx, dy;
+    if (W16(ix, SH_DIST) < 45 && (sub_depth >> 8) < 12 && !(clk_sec & 3)) {
+        add_damage_z(30, 1);
+        sub_depth = (12 << 8) | (sub_depth & 255);
+        game_msg(S(m_ram), 2);
+        snd_play(FX_BOOM, PAN_C);
+    }
+    if (!((clk_sec + ix[SH_PING]) & 3)) {
+        if (ix[SH_LOST] >= 100) ix[SH_LOST]--;
+        else if (detect_range(ix) >= W16(ix, SH_DIST)) contact(ix);
+        else if (ix[SH_STATE] == ST_HUNT) {
+            if (++ix[SH_LOST] >= 50) { ix[SH_STATE] = ST_CRUISE; game_msg(S(m_lost), 3); }
+        }
+    }
+    if (ix[SH_STATE] == ST_HUNT) {
+        int drop = 0;
+        if ((s8)(--ix[SH_PING]) < 0) {
+            ix[SH_PING] = 30;
+            if (W16(ix, SH_DIST) < 7000) snd_play(FX_PING, pan_of_ship(ix));
+        }
+        if (ix[SH_TIMER]) {
+            u8 t = ix[SH_TIMER]--;
+            if (t >= 25) drop = 1;
+        }
+        if (!drop) {
+            u16 d;
+            tgt_delta(ix, &dx, &dy);
+            d = approx_dist(dx, dy);
+            turn_toward(ix, atan2_16(dx, dy) >> 8, 5);
+            if (d < 140 && !ix[SH_TIMER]) {
+                ix[SH_DROPS] = TY(ix, TY_DCS);
+                ix[SH_TIMER] = 50;
+            }
+        }
+        if (ix[SH_DROPS] && !(clk_sec & 1)) { ix[SH_DROPS]--; drop_charge(ix); }
+        speed_toward(ix, TY(ix, TY_HUNT) << 8);
+        ship_move(ix);
+        return;
+    }
+    if (fk_eng) {
+        W16(ix, SH_TX) = fk_x;
+        W16(ix, SH_TY) = fk_y;
+        tgt_delta(ix, &dx, &dy);
+        turn_toward(ix, atan2_16(dx, dy) >> 8, 0);
+        speed_toward(ix, TY(ix, TY_HUNT) << 8);
+        ship_move(ix);
+        return;
+    }
+    W16(ix, SH_TX) = OX(conv_obj) + S16(ix, SH_OFFX);
+    W16(ix, SH_TY) = OY(conv_obj) + S16(ix, SH_OFFY);
+    tgt_delta(ix, &dx, &dy);
+    if (approx_dist(dx, dy) >= 300) {
+        turn_toward(ix, atan2_16(dx, dy) >> 8, 4);
+        speed_toward(ix, conv_spd + 0x800);
+    } else {
+        turn_toward(ix, conv_head, 3);
+        speed_toward(ix, conv_spd);
+    }
+    ship_move(ix);
+}
+
+static int outchk(u16 v) { return v < 600 || v >= 65400; }
+
+static void ship_tick(u8 *ix, int slot)
+{
+    int full = 1;
+    if (time_scale >= 3) full = !(clk_sec & 3);
+    else if (ix[SH_DIST + 1] >= 16) full = !(((slot) ^ clk_sec) & 1);
+    if (full) {
+        s16 dx, dy;
+        obj_delta(ix, &dx, &dy);
+        W16(ix, SH_DIST) = approx_dist(dx, dy);
+        W16(ix, SH_BRG) = atan2_16(dx, dy);
+    }
+    ship_seen_check(ix);
+    if (ix[SH_STATE] == ST_SINK) { ship_sinking(ix); return; }
+    if (outchk(OX(ix)) || outchk(OY(ix))) { ix[SH_TYPE] = 0; return; }
+    if (ty_flag(ix, TF_ALLY)) { ally_tick(ix, slot); return; }
+    if (ix[SH_TYPE] == T_HOSP) { hosp_tick(ix); return; }
+    if (ix[SH_TYPE] == T_ESUB) { esub_tick(ix, slot); return; }
+    enemy_gun(ix);
+    if (ty_flag(ix, TF_ESCORT)) destroyer_tick(ix);
+    else merchant_tick(ix);
+}
+
+/* ---------------------------------------------------------------- depth charges */
+void dcs_tick(void)
+{
+    int i;
+    if (dc_msg_t) dc_msg_t--;
+    for (i = 0; i < MAX_DC; i++) {
+        u8 *iy = dcs[i];
+        s16 dx, dy;
+        u16 hd, d3;
+        int pan, vd;
+        u8 a;
+        if (!iy[0]) continue;
+        iy[5] += 5;
+        if (iy[5] < iy[6]) continue;
+        iy[0] = 0;
+        dx = dsub(W16(iy, 1), sub_x);
+        dy = dsub(W16(iy, 3), sub_y);
+        hd = approx_dist(dx, dy);
+        a = (atan2_16(dx, dy) >> 8) - (sub_head >> 8);
+        pan = (a < 16 || a >= 240) ? PAN_C : a < 128 ? PAN_R : PAN_L;
+        vd = (sub_depth >> 8) - iy[6];
+        if (vd < 0) vd = -vd;
+        d3 = approx_dist(vd, hd);
+        if (d3 >= 500) { snd_play(FX_FAR, pan); continue; }
+        snd_play(FX_DCHG, pan);
+        alarm_t = ALARM_T;
+        shake = 1;
+        if (d3 >= 75) continue;
+        add_damage((75 - d3) / 4 + 2);
+        flash_col = COL_RED;
+        flash_t = 6;
+        post_msg(S(m_dcdmg), 2);
+    }
+}
+
+/* ---------------------------------------------------------------- damage */
+void add_damage(int pts) { add_damage_z(pts, -1); }
+void add_damage_z(int b, int sec)
+{
+    int c, e;
+    alarm_t = ALARM_T;
+    if (difficulty == 0) { b >>= 1; if (!b) b = 1; }
+    else if (difficulty >= 2) { b = b + (b >> 1); if (b > 255) b = 255; }
+    e = (sec >= 0 && sec < 6) ? sec : rnd() % 6;
+    c = b >= 85 ? 255 : b * 3;
+    for (;;) {
+        if (sec_cond[e] >= c) { sec_cond[e] -= c; break; }
+        c -= sec_cond[e];
+        sec_cond[e] = 0;
+        if (e == 5) break;
+        e = 5;
+    }
+    dmg_recalc();
+    if (sec_cond[1] < 25) peri_up = 0;
+}
+
+void dmg_recalc(void)
+{
+    int i, s = 0;
+    for (i = 0; i < 6; i++) s += 100 - sec_cond[i];
+    s >>= 1;
+    damage = s > 100 ? 100 : s;
+}
+
+/* ---------------------------------------------------------------- our torpedoes */
+static void torp_hit(u8 *ix, u8 *iy)
+{
+    ix[0] = 0;
+    if (ix[11] & 1) { post_msg(S(m_dud), 3); return; }
+    snd_play(FX_BOOM, pan_of_ship(iy));
+    iy[SH_FLASH] = 30;
+    set_ping(iy, ix[8]);
+    time_scale = 0;
+    game_msg(S(m_hit), 2);
+    conv_alert = 1;
+    fired_t = 30;
+    if (iy[SH_TYPE] != T_HOSP) {
+        u8 c = ix[11];
+        if (--iy[SH_HP]) {
+            if (!(c & 4)) return;
+            if (iy[SH_TYPE] >= T_DESTROYER) return;
+            if (--iy[SH_HP]) return;
+        }
+    }
+    iy[SH_STATE] = ST_SINK;
+    iy[SH_SINK] = 0;
+    score_t += iy[SH_TONS];
+}
+
+static void torp_one(u8 *ix)
+{
+    int i;
+    if (ix[11] & 0x80) { etorp_one(ix); return; }
+    if (ix[11] & 2) {
+        ix[8] += (s8)((rnd() & 15) - 7);
+        if (!(ix[11] & 8) && ix[10] < 4570 / 256 - 1) { ix[11] |= 8; post_msg(S(m_errat), 3); }
+    }
+    move_obj(ix, ix[8], 5933);
+    if (land_obj(ix)) { ix[0] = 0; post_msg(S(m_tshore), 3); return; }
+    if (W16(ix, 9) < 23) { ix[0] = 0; post_msg(S(m_miss), 3); return; }
+    W16(ix, 9) -= 23;
+    for (i = 0; i < MAX_SHIPS; i++) {
+        u8 *iy = ships[i];
+        u16 d, r;
+        int t = iy[SH_TYPE];
+        if (!t || iy[SH_STATE] == ST_SINK) continue;
+        d = approx_dist(dsub(OX(iy), OX(ix)), dsub(OY(iy), OY(ix)));
+        if (t == T_ESUB) { if (iy[SH_LOST]) continue; }
+        else if (t != T_HOSP) {
+            if (t >= T_ALLYSUB) continue;
+            if (t >= T_DESTROYER && (ix[11] & 4)) {
+                if (d < 60 && !(ix[11] & 16)) { ix[11] |= 16; post_msg(S(m_under), 3); }
+                continue;
+            }
+        }
+        r = (t < T_DESTROYER || t == T_HOSP) ? 70 : 35;
+        if (d < r) { torp_hit(ix, iy); return; }
+    }
+}
+
+void torps_tick(void)
+{
+    int i;
+    for (i = 0; i < MAX_TORP; i++) if (torps[i][0]) torp_one(torps[i]);
+}
+
+void fire_torpedo(void)
+{
+    int i;
+    u8 *tube = NULL, *ix = NULL, c, b;
+    u16 dir;
+    if ((sub_depth >> 8) >= 21) { post_msg(S(m_toodeep), 3); return; }
+    for (i = 0; i < 4; i++) if (tubes[i] == 255) { tube = &tubes[i]; break; }
+    if (!tube) { post_msg(S(m_notube), 3); return; }
+    for (i = 0; i < MAX_TORP; i++) if (!torps[i][0]) { ix = torps[i]; break; }
+    if (!ix) return;
+    *tube = 0;
+    if (reserve) { reserve--; *tube = 180; }
+    ix[0] = 1;
+    memcpy(ix + 2, sub_obj + 2, 6);
+    dir = (view_mode == 0) ? view_brg : sub_head;
+    ix[8] = (dir + 128) >> 8;
+    W16(ix, 9) = 4570;
+    c = 0;
+    if (rnd() < 26) c |= 1;
+    b = 8;
+    if (tdepth) c |= 4;
+    else b = sea_state * 8 + 8;
+    if (rnd() < b) c |= 2;
+    ix[11] = c;
+    fired_t = 60;
+    game_msg(S(m_fire), 1);
+    snd_play(FX_TORP, PAN_C);
+}
+
+/* ---------------------------------------------------------------- enemy gunfire */
+void enemy_gun(u8 *ix)
+{
+    u16 rng;
+    int c, b;
+    if (title_mode || (sub_depth >> 8) >= 7 || (clk_sec & 7)) return;
+    if (!ty_flag(ix, TF_ESCORT)) {
+        if (!(ix[SH_TONS] & 1) || !conv_alert) return;
+        rng = 2500; c = 20; b = 3;
+    } else {
+        if (ix[SH_STATE] != ST_HUNT) return;
+        rng = 4500; c = 40; b = 6;
+    }
+    if (W16(ix, SH_DIST) > rng) return;
+    snd_play(FX_FAR, pan_of_ship(ix));
+    ix[SH_FLASH] = 6;
+    if (rnd() < c) {
+        add_damage_z(b, 1);
+        flash_col = COL_ORANGE;
+        flash_t = 4;
+        post_msg(S(m_shelled), 2);
+    } else post_msg(S(m_splash), 3);
+}
+
+void set_ping(u8 *iy, u8 a)
+{
+    iy[SH_DROPS] = iy[SH_GUN] ? iy[SH_PING] : a;
+    iy[SH_PING] = a;
+}
+
+/* nearest visible enemy ship within 4 degrees of the line of sight */
+u8 *sight_target(void)
+{
+    int i;
+    u16 best = 0xFFFF;
+    u8 *iy = NULL;
+    for (i = 0; i < MAX_SHIPS; i++) {
+        u8 *ix = ships[i];
+        s16 db;
+        if (!ix[SH_TYPE] || ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY)) continue;
+        if (W16(ix, SH_DIST) >= cur_vis) continue;
+        db = (s16)(W16(ix, SH_BRG) - view_brg);
+        if (abs16(db) >= 0x02D8) continue;
+        if (W16(ix, SH_DIST) >= best) continue;
+        best = W16(ix, SH_DIST);
+        iy = ix;
+    }
+    return iy;
+}
+
+/* IX = ship: is it a target of the mission? */
+int is_target(const u8 *ix)
+{
+    if (ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY)) return 0;
+    switch (mis_rec[MR_TYPE]) {
+    case MT_TANK: return ix[SH_TYPE] == T_TANKER;
+    case MT_DEST: return ty_flag(ix, TF_ESCORT) != 0;
+    case MT_SUB: return ix[SH_TYPE] == T_ESUB;
+    case MT_RUN: return 0;
+    default:
+        if (mis_rec[MR_TYPE] >= MT_LAND) return 0;
+        return !ty_flag(ix, TF_ESCORT);
+    }
+}
