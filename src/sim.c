@@ -11,6 +11,7 @@ static u16 rep_t;
 static u8 bl_flood, bl_blow, sp_down = 1, sp_used = 1;
 static u8 sv_pos[6], gr_old;
 static int32_t head_acc;
+u8 blow_now;
 s16 rud_ang;
 #define RUD_STEP 12
 
@@ -60,6 +61,7 @@ void handle_input(void)
         }
     }
     if ((KT(A_FLOOD) || bl_flood) && ballast < 254) ballast += 2;
+    blow_now = (KT(A_BLOW) || bl_blow) && air && ballast >= 3;
     if (KT(A_BLOW) || bl_blow) {
         if (!air) {
             if (!(warn_flags & 4)) { warn_flags |= 4; post_msg(S(m_airlow), 3); }

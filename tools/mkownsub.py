@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""THE DEEP x86 - our U-class boat from the side, the whole hull (for the
+outside view): pressure hull and casing, conning tower and bridge, periscope
+standards, 12-pounder, free-flood holes, bow caps, planes, rudder, jumping
+wires.  6 px per metre, bow to the right, rendered 4x and reduced.
+
+Output src/gen/ownsub.h: OS_W x OS_H bytes, 0 = transparent, 1..12 = shade
+(dark -> light; the renderer maps them on a palette ramp per row: above or
+below the surface), 13 = black.  OS_WL = sprite row of the waterline,
+OS_X0 = sprite column of x = 0 (the stern post), OS_PX = px per metre."""
+import os, math
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PX = 6                      # px per metre
+SS = 4                      # supersampling
+L = 58.0
+XMIN, XMAX, YMIN, YMAX = -4.0, 61.0, -4.4, 7.6
+W = int((XMAX - XMIN) * PX) + 2
+H = int((YMAX - YMIN) * PX) + 2
+
+def T(x, y):
+    return ((x - XMIN) * PX * SS, (YMAX - y) * PX * SS)
+
+big = Image.new('L', (W * SS, H * SS), 0)          # region ids
+d = ImageDraw.Draw(big)
+# ids: 1 hull, 2 casing deck, 3 tower, 4 bridge/standards, 5 gun, 6 dark details, 7 planes/rudder
+def poly(pts, v):
+    d.polygon([T(*p) for p in pts], fill=v)
+def line(p0, p1, w, v):
+    d.line([T(*p0), T(*p1)], fill=v, width=max(1, int(w * PX * SS)))
+
+# hull: smooth top and bottom lines
+xs = np.linspace(-0.6, L + 1.6, 260)
+def top(x):
+    if x < 4: return 0.6 + (x + 0.6) / 4.6 * 1.0
+    if x > L - 6: return 1.6 - (x - (L - 6)) / 7.6 * 1.3
+    return 1.6
+def bot(x):
+    if x < 7: return -1.4 - (x / 7) ** 0.7 * 2.4 if x > 0 else -1.4 + x * 0.3
+    if x > L - 5: return -3.8 + ((x - (L - 5)) / 6.6) ** 1.6 * 4.2
+    return -3.8
+pts = [(x, top(x)) for x in xs] + [(x, bot(x)) for x in xs[::-1]]
+poly(pts, 1)
+# casing deck strip
+poly([(3.5, 1.6), (L - 6, 1.6), (L - 6, 1.25), (3.5, 1.25)], 2)
+# conning tower and bridge
+poly([(26.6, 1.6), (27.3, 5.2), (31, 5.45), (34.6, 5.05), (36.4, 1.6)], 3)
+poly([(30.8, 5.4), (31.0, 7.0), (33.5, 7.0), (33.8, 5.2)], 4)   # periscope standards
+poly([(27.0, 4.6), (34.9, 4.4), (34.9, 4.15), (27.0, 4.35)], 6) # bridge rail shadow
+# 12-pounder forward of the tower
+poly([(37.6, 1.6), (37.8, 2.5), (39.3, 2.5), (39.5, 1.6)], 5)
+poly([(37.3, 2.5), (37.3, 3.2), (39.8, 3.3), (39.8, 2.5)], 5)
+line((39.8, 2.9), (43.4, 3.1), 0.32, 6)
+# bow planes (folded), stern planes, rudder
+poly([(L - 3.6, 0.65), (L - 0.8, 0.75), (L - 0.8, 0.35), (L - 3.6, 0.3)], 7)
+poly([(-2.2, -2.0), (2.6, -1.9), (2.6, -2.4), (-2.2, -2.5)], 7)
+poly([(-0.4, -0.2), (-2.6, -0.4), (-2.9, -3.9), (-0.2, -3.7)], 7)
+# jumping wires
+line((3.0, 1.7), (31.0, 6.95), 0.2, 6)
+line((33.5, 6.95), (L + 0.8, 1.3), 0.2, 6)
+ids = np.array(big)
+
+# shading: the hull is a cylinder lit from above; tower and gun lighter
+sx = np.arange(W * SS) / (PX * SS) + XMIN
+sy = YMAX - np.arange(H * SS) / (PX * SS)
+X, Y = np.meshgrid(sx, sy)
+topv = np.vectorize(top)(np.clip(X, -0.6, L + 1.6))
+botv = np.vectorize(bot)(np.clip(X, -0.6, L + 1.6))
+c = (topv + botv) / 2
+r = np.maximum((topv - botv) / 2, 0.3)
+u = np.clip((Y - c) / r, -1, 1)               # -1 keel .. 1 casing
+shade = np.zeros_like(X)
+hull = ids == 1
+shade[hull] = (0.16 + 0.78 * (u[hull] * 0.5 + 0.5) ** 1.35)
+# casing side darker band just below the deck (overhang shadow)
+band = hull & (Y > 0.9) & (Y < 1.25)
+shade[band] *= 0.72
+shade[ids == 2] = 0.95
+tw = ids == 3
+shade[tw] = 0.55 + 0.35 * np.clip((Y[tw] - 1.6) / 3.8, 0, 1) - 0.12 * np.clip((X[tw] - 31) / 6, 0, 1)
+shade[ids == 4] = 0.7
+shade[ids == 5] = 0.62
+shade[ids == 6] = 0.0
+shade[ids == 7] = 0.38
+# plate seams: faint horizontal lines on the hull
+for yy in (-0.8, -2.2):
+    m = hull & (np.abs(Y - yy) < 0.05)
+    shade[m] *= 0.85
+# free-flood holes along the casing, the bow caps, the anchor, hatches
+holes = np.zeros_like(hull)
+for k in range(48):
+    hx = 5.2 + k * 1.02
+    if 26.0 < hx < 37.0: continue
+    holes |= ((X - hx) / 0.32) ** 2 + ((Y - 0.62) / 0.15) ** 2 < 1
+for (bx, by) in ((L - 0.9, -0.9), (L - 1.5, -2.2)):
+    holes |= ((X - bx) / 0.55) ** 2 + ((Y - by) / 0.45) ** 2 < 1
+holes |= ((X - (L - 2.6)) / 0.5) ** 2 + ((Y - 0.2) / 0.35) ** 2 < 1
+shade[holes & (ids > 0)] = 0.08
+# light edge along the top of the casing and the tower
+alpha = (ids > 0).astype(float)
+# reduce 4x: average shade over covered subpixels, coverage for the edge
+def reduce(a):
+    return a.reshape(H, SS, W, SS).mean(axis=(1, 3))
+cov = reduce(alpha)
+sh = reduce(shade * alpha) / np.maximum(cov, 1e-6)
+out = np.zeros((H, W), np.uint8)
+m = cov >= 0.5
+wire = reduce((ids == 6).astype(float)) >= 0.22
+m = m | wire
+v = np.clip(np.round(sh * 11) + 1, 1, 12).astype(np.uint8)
+out[m] = v[m]
+out[m & (sh < 0.05)] = 13
+out[wire & (cov < 0.5)] = 13
+# dark outline on the lower edge (keel) for contrast
+for y in range(H - 1):
+    row = out[y]; nxt = out[y + 1]
+    edge = (row > 0) & (nxt == 0)
+    out[y][edge & (row < 13)] = np.maximum(row[edge & (row < 13)], 1) // 2 + 1
+
+hdr = ['/* generated by tools/mkownsub.py: our U-class from the side, whole hull */',
+       '#define OS_W %d' % W, '#define OS_H %d' % H, '#define OS_PX %d' % PX,
+       '#define OS_WL %d' % int(round(YMAX * PX)), '#define OS_X0 %d' % int(round(-XMIN * PX)),
+       'static const unsigned char os_px[OS_W * OS_H] = {']
+flat = out.flatten()
+for i in range(0, len(flat), 40):
+    hdr.append(','.join(str(int(b)) for b in flat[i:i + 40]) + ',')
+hdr.append('};')
+open(os.path.join(ROOT, 'src', 'gen', 'ownsub.h'), 'w').write('\n'.join(hdr) + '\n')
+# preview
+pal = [(0, 0, 0)] + [(int(40 + i * 17), int(46 + i * 17), int(52 + i * 17)) for i in range(12)] + [(0, 0, 0)]
+im = Image.new('RGB', (W, H), (70, 110, 150))
+for y in range(H):
+    for x in range(W):
+        if out[y, x]: im.putpixel((x, y), pal[out[y, x]])
+im.resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(ROOT, 'build', 'ownsub_preview.png'))
+print('own sub', W, 'x', H)

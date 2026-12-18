@@ -10,7 +10,6 @@ void nf_keys(void) {}
 void nf_tick(void) {}
 void radio_key(int k) { (void)k; }
 void radio_tick(void) {}
-void render_ext(void) {}
 void render_radar(void) {}
 void sv_fire(void) {}
 int train_menu(void) { return -1; }

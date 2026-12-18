@@ -10,12 +10,14 @@ src/gen/font.h: tools/mkdata.py tools/mkdata_more.py $(wildcard tools/ep/*.py)
 	python3 tools/mkdata.py
 src/gen/sprites.h: tools/mkships.py tools/ep/shipsvg.py
 	python3 tools/mkships.py
+src/gen/ownsub.h: tools/mkownsub.py
+	python3 tools/mkownsub.py
 src/gen/pics.h: tools/mkpics.py
 	python3 tools/mkpics.py
-build/thedeep_host: $(GAME) src/plat_host.c $(wildcard src/*.h) src/gen/font.h src/gen/sprites.h src/gen/pics.h
+build/thedeep_host: $(GAME) src/plat_host.c $(wildcard src/*.h) src/gen/font.h src/gen/sprites.h src/gen/pics.h src/gen/ownsub.h
 	@mkdir -p build
 	gcc $(CFLAGS) -g -DHOST -o $@ $(GAME) src/plat_host.c -lm
-build/THEDEEP.EXE: $(GAME) src/plat_dos.c $(wildcard src/*.h) src/gen/font.h src/gen/sprites.h src/gen/pics.h
+build/THEDEEP.EXE: $(GAME) src/plat_dos.c $(wildcard src/*.h) src/gen/font.h src/gen/sprites.h src/gen/pics.h src/gen/ownsub.h
 	@mkdir -p build
 	$(DCC) $(CFLAGS) -march=i486 -mtune=i486 -fomit-frame-pointer -o $@ $(GAME) src/plat_dos.c -lm
 smoke:

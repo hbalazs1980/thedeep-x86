@@ -92,6 +92,8 @@ static void set_tod_palette(int idx)
     pal_set(C_SPLASH, 230, 240, 250);
 }
 
+const u8 *view_tod_rgb(void) { return &tod_rgb[0][0]; }
+int view_pal_gen;
 static void set_uw_palette(int lvl)
 {
     int i;
@@ -120,9 +122,10 @@ void view_palette(void)
             return;
         }
     }
-    if (view_mode == 0) {
+    if (view_mode == 0 || (ext_view & 1)) {
         int t = view_tod();
-        if (need_pal || t != cur_tod) { set_tod_palette(t); cur_tod = t; need_pal = 0; pal_apply(); }
+        if (uw_level != 0xFF) { uw_level = 0xFF; need_pal = 1; }
+        if (need_pal || t != cur_tod) { set_tod_palette(t); cur_tod = t; need_pal = 0; pal_apply(); view_pal_gen++; }
     } else {
         int l = (sub_depth >> 8) >> 4;
         if (need_pal || l != uw_level) { set_uw_palette(l); uw_level = l; need_pal = 0; cur_tod = -1; pal_apply(); }
