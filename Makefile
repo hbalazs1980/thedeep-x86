@@ -12,7 +12,7 @@ src/gen/sprites.h: tools/mkships.py tools/ep/shipsvg.py
 	python3 tools/mkships.py
 src/gen/ownsub.h: tools/mkownsub.py
 	python3 tools/mkownsub.py
-src/gen/pics.h: tools/mkpics.py tools/mkofficer.py tools/mkart.py
+src/gen/pics.h: tools/mkpics.py tools/mkofficer.py tools/mkart.py tools/mkuniform.py
 	python3 tools/mkpics.py
 build/thedeep_host: $(GAME) src/plat_host.c $(wildcard src/*.h) src/gen/font.h src/gen/sprites.h src/gen/pics.h src/gen/ownsub.h
 	@mkdir -p build

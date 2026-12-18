@@ -8,7 +8,7 @@ from PIL import Image, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EPT = os.path.join(ROOT, 'tools', 'ep')
 GEN = os.path.join(ROOT, 'src', 'gen')
-PICS = [('splash', 'splashpic.py'), ('train', 'trainpic.py'), ('finale', 'finale.py'), ('officer', None)]
+PICS = [('splash', 'splashpic.py'), ('train', 'trainpic.py'), ('finale', 'finale.py'), ('officer', None), ('uniform', None), ('sunk', None)]
 NCOL, BASE = 220, 32
 
 def grab(fn):
@@ -50,6 +50,33 @@ for name, fn in PICS:
             c.append('static const uint8_t offp%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v) for v in d)))
         c.append('const uint16_t off_patch_box[OFF_NPATCH][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in patches))
         c.append('const uint8_t *const off_patch[OFF_NPATCH] = {%s};' % ','.join('offp%d' % i for i in range(len(patches))))
+    elif name == 'uniform':                    # service record: rank lace + decorations
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import mkuniform
+        im, q, rk, md, gold, step = mkuniform.render_uniform()
+        h.append('#define UNI_GOLD %d' % (BASE + gold))
+        h.append('#define UNI_STEP %d' % step)
+        h.append('extern const uint16_t uni_rank_box[6][4], uni_med_box[5][4];')
+        h.append('extern const uint8_t *const uni_rank[6], *const uni_med[5];')
+        for i, (x, y, w, hh, d) in enumerate(rk):
+            c.append('static const uint8_t unir%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v) for v in d)))
+        for i, (x, y, w, hh, d) in enumerate(md):
+            c.append('static const uint8_t unim%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v - 1 if v else 0) for v in d)))
+        c.append('const uint16_t uni_rank_box[6][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in rk))
+        c.append('const uint16_t uni_med_box[5][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in md))
+        c.append('const uint8_t *const uni_rank[6] = {%s};' % ','.join('unir%d' % i for i in range(6)))
+        c.append('const uint8_t *const uni_med[5] = {%s};' % ','.join('unim%d' % i for i in range(5)))
+    elif name == 'sunk':
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import mkuniform
+        im = mkuniform.sunk_scene()
+        pal = im.quantize(NCOL, method=Image.Quantize.MEDIANCUT)
+        pl = pal.getpalette()[:NCOL * 3]; pl += [0] * (NCOL * 3 - len(pl))
+        pal.putpalette(pl + pl[:(256 - NCOL) * 3])
+        import numpy as np
+        a = np.asarray(im.quantize(palette=pal, dither=Image.Dither.FLOYDSTEINBERG)).copy()
+        a[a >= NCOL] -= NCOL
+        q = Image.fromarray(a.astype(np.uint8), 'P'); q.putpalette(pl)
     elif name in ART.PICS:                       # painted PC version
         im, q = ART.finish(ART.PICS[name]())
         q = im.quantize(palette=q, dither=Image.Dither.FLOYDSTEINBERG) if False else q

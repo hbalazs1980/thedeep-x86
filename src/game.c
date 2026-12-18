@@ -8,7 +8,7 @@ void palette_init(void);
 void alarm_tick(void);
 static const u8 ts_ticks[5] = {1, 4, 8, 16, 32};
 static u16 last_frame, last_rend;
-static u8 in_reset = 1;
+u8 in_reset = 1;
 static u32 t0;
 u32 prof_acc[12], prof_last; int prof_on;
 
@@ -101,7 +101,7 @@ void new_game(void)
     post_msg(S(m_start), 1);
 }
 /* am_entry: apply mis_rec to a fresh game state */
-static void apply_mission(void)
+void apply_mission(void)
 {
     u8 *r = mis_rec;
     u32 w;
@@ -257,26 +257,13 @@ void settings_load(void)
 }
 
 /* ---------------------------------------------------------------- mission flow */
-static void random_mission(void)
+void random_mission(void)
 {
     /* placeholder until rndm is ported: a tonnage patrol at a random hour */
     static const u8 rec[16] = {MT_TONS, 0, 0, 3, 2, 1, 5, 0, 35, 219, 32, 1, 0xFF, 0, 8, 0};
     memcpy(mis_rec, rec, 16);
     mis_rec[MR_HOUR] = 5 + (rnd() % 18);
 }
-static void mission_start(void)
-{
-    if (game_mode == GM_RAND) random_mission();
-    if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
-    title_mode = 0;
-    page_close();
-    new_game();
-    apply_mission();
-    music_play(TUNE_GAME);
-    in_reset = 1;
-    game_loop();
-}
-
 /* THEDEEP_SCENE="hour zoom": test picture - ships of every kind ahead at 1.2..5 km */
 static void scene_test(const char *arg)
 {
@@ -377,6 +364,14 @@ int main(void)
         in_reset = 1; game_loop();
         plat_shutdown(); return 0;
     }
+    if (getenv("THEDEEP_MISSION")) {    /* test: career mission n from its briefing */
+        if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
+        game_mode = GM_CAREER; mis_no = atoi(getenv("THEDEEP_MISSION"));
+        mission_start();
+        plat_shutdown(); return 0;
+    }
+    if (getenv("THEDEEP_UNIFORM")) { void uniform_test(const char *); uniform_test(getenv("THEDEEP_UNIFORM")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_END")) { void end_test(int); game_mode = GM_CAREER; end_test(atoi(getenv("THEDEEP_END"))); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_BRIEF")) {  /* test: the briefing officer for mission n */
         if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
         brief_officer(atoi(getenv("THEDEEP_BRIEF")));

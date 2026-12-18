@@ -1,0 +1,298 @@
+/* THE DEEP x86 - mission flow (mission.asm, brfl.asm, endp.asm): records,
+   briefing officer + operation orders, weather, the hospital ship, the end of
+   a patrol (debriefing / failed / lost / court martial pages), retry. */
+#include <string.h>
+#include <stdlib.h>
+#include "game.h"
+#include "plat.h"
+#include "gen/bins.h"
+#include "gen/pics.h"
+
+#define BR_FREE  NMIS
+#define BR_RAND  (NMIS + 1)
+#define BR_LES   (NMIS + 2)
+
+static u8 retry_f;
+
+/* PC-only texts (HU, EN) */
+static const char *const t_hq[2] = {"10. TENGERALATTJÁRÓ-FLOTTILLA, MÁLTA", "10TH SUBMARINE FLOTILLA, MALTA"};
+static const char *const t_ord[2] = {"HADMŰVELETI PARANCS", "OPERATION ORDERS"};
+static const char *const t_sec[2] = {"TITKOS", "SECRET"};
+static const char *const t_to[2] = {"CÍMZETT: HMS UNDERTOW PARANCSNOKA", "TO: COMMANDING OFFICER, HMS UNDERTOW"};
+static const char *const t_wx[2] = {"IDŐJÁRÁS:", "WEATHER:"};
+static const char *const t_wxs[2][5] = {
+    {"NYUGODT TENGER", "ENYHE HULLÁMZÁS", "ERŐS HULLÁMZÁS", "VIHAR", "VIHAR"},
+    {"CALM SEA", "SLIGHT SEA", "ROUGH SEA", "GALE", "GALE"}};
+static const char *const t_fogs[2][4] = {{"", ", KÖD", ", BORULT ÉG", ", ESŐ"}, {"", ", FOG", ", OVERCAST", ", RAIN"}};
+static const char *const t_torp[2] = {"TORPEDÓK A FEDÉLZETEN:", "TORPEDOES ABOARD:"};
+static const char *const t_sign[2] = {"S. R. HAWKINS, SORHAJÓKAPITÁNY", "CAPTAIN S. R. HAWKINS, R.N."};
+
+/* ---------------------------------------------------------------- records */
+static void load_rec(int n) { memcpy(mis_rec, bin_missions + n * 16, 16); }
+
+/* weather at the start (brfl wx_w) */
+static void weather(void)
+{
+    static const u8 cfg[5][2] = {{0, 0}, {0, 1}, {1, 2}, {1, 3}, {3, 3}};
+    int r, c;
+    sea_state = fog = 0;
+    if (game_mode == GM_TUT) return;
+    if (game_mode == GM_CAREER && mis_no == 0) return;        /* the first live patrol is always calm */
+    c = (mis_rec[MR_CFG] >> 3) & 7;
+    if (game_mode == GM_FREE && c >= 1 && c <= 5) { sea_state = cfg[c - 1][0]; fog = cfg[c - 1][1]; return; }
+    r = rnd() & 255;
+    sea_state = r < 100 ? 0 : r < 180 ? 1 : r < 230 ? 2 : 3;
+    r = rnd() & 255;
+    if (r < 50) fog = 3;
+    else if (r < 90) fog = 2;
+    else if (sea_state < 2 && (rnd() & 255) < 26) fog = 1;
+}
+
+/* sometimes a hospital ship crosses the area (brfl hi_entry) */
+static void hosp_ship(void)
+{
+    u8 *ix = ships[HOSP_SLOT];
+    int c = 128, r;
+    if (game_mode == GM_TUT) return;
+    if (game_mode == GM_CAREER) { if (mis_no < 3) return; c = 100; }
+    if (game_mode == GM_FREE && (mis_rec[MR_CFG] & 0x80)) return;
+    if (!(game_mode == GM_FREE && (mis_rec[MR_CFG] & 0x40)) && (rnd() & 255) >= c) return;
+    if (ix[SH_TYPE]) return;
+    memset(ix, 0, SH_SIZE);
+    ix[SH_TYPE] = T_HOSP;
+    ix[SH_STATE] = ST_CRUISE;
+    ix[SH_HP] = 2;
+    ix[SH_TONS] = 0;
+    W16(ix, SH_SPD) = 12 << 8;
+    W16(ix, 6) = 24000 + (rnd() & 255) * 64;
+    r = rnd();
+    if (r & 1) { W16(ix, 3) = 1200; ix[SH_HEAD] = 64; }
+    else { W16(ix, 3) = 62800; ix[SH_HEAD] = 192; }
+    ix[SH_PING] = rnd() & 31;
+}
+
+/* ---------------------------------------------------------------- orders page */
+static int ord_y;
+static void paper_line(const char *lab, const char *val, int vc)
+{
+    int x = 64;
+    if (lab && *lab) { text(x, ord_y, lab, C_INK, 2); x += text_w(lab, 2) + 10; }
+    if (val && *val) text(x, ord_y, val, vc, 2);
+    ord_y += 21;
+}
+static void desk_paper(void)
+{
+    int x, y;
+    cls(C_BLACK);
+    palette_init();
+    pal_set(C_X3, 70, 42, 24);         /* desk */
+    pal_set(C_X5, 52, 30, 18);
+    for (y = 0; y < 480; y++) {
+        int c = ((y * 7 + (y >> 3) * 13) % 23 < 9) ? C_X5 : C_X3;
+        hline(0, 639, y, c);
+    }
+    rectfill(40, 14, 572, 458, C_BLACK);               /* shadow */
+    rectfill(32, 8, 572, 458, C_PAPER);
+    for (y = 8; y < 466; y++)                          /* a little grain */
+        for (x = 32 + ((y * 37) & 15); x < 604; x += 17 + ((x * y) & 7)) fb[y * SCR_W + x] = C_PAPER2;
+    rect(32, 8, 572, 458, C_PAPER2);
+    gfx_all_dirty();
+}
+static void stamp(int x, int y, const char *s)
+{
+    int w = text_w(s, 2) + 16;
+    rect(x, y, w, 26, C_RED);
+    rect(x + 2, y + 2, w - 4, 22, C_RED);
+    text(x + 8, y + 5, s, C_RED, 2);
+}
+
+/* -> 1 ESC (main menu) */
+static int orders_page(void)
+{
+    char b[96], v[64];
+    int t = mis_rec[MR_TYPE];
+    const char *txt = (const char *)brief_tab[lang][game_mode == GM_CAREER ? mis_no : game_mode == GM_RAND ? BR_RAND : BR_LES + tut_les];
+    const char *title = txt, *date = txt + strlen(txt) + 1;
+    desk_paper();
+    text(64, 26, t_hq[lang], C_INK, 2);
+    text(64, 48, t_ord[lang], C_DRED, 2);
+    if (game_mode == GM_CAREER) {
+        sprintf(b, "%d%s", mis_no + 1, S(s_misn));
+        text(584 - text_w(b, 2), 48, b, C_INK, 2);
+    }
+    hline(56, 584, 72, C_INK);
+    ord_y = 82;
+    text(64, ord_y, title, C_DRED, 2);
+    text(584 - text_w(date, 2), ord_y, date, C_INK, 2);
+    ord_y += 26;
+    paper_line(t_to[lang], "", C_INK);
+    ord_y += 4;
+    if (game_mode == GM_TUT) goto done;
+    paper_line(S(s_obj), "", C_INK);
+    /* objective (brfl ob_entry) */
+    if (t == MT_TONS || t == MT_FLEET) {
+        sprintf(v, "%d%s", mis_rec[MR_GOAL] * 1000, S(o_brt));
+        paper_line(t == MT_FLEET ? S(o_fleet) : S(o_tons), v, C_DRED);
+    } else if (t == MT_TANK || t == MT_DEST || t == MT_SUB) {
+        sprintf(v, "%d", mis_rec[MR_GOAL]);
+        paper_line(t == MT_TANK ? S(o_tank) : t == MT_DEST ? S(o_dest) : S(bo_sub), v, C_DRED);
+    } else paper_line(t == MT_RECON ? S(o_recon) : t == MT_LAND ? S(o_land) : t == MT_RESC ? S(o_resc) : S(o_run), "", C_DRED);
+    if (mis_rec[MR_FLAGS] & 1) paper_line(S(o_ret), "", C_INK);
+    if (mis_rec[MR_FLAGS] & (F_ESUB | F_ESUB2)) paper_line(S(bo_esb), "", C_RED);
+    ord_y += 4;
+    sprintf(v, "%d", mis_rec[MR_LIMIT]);
+    paper_line(S(o_limit), v, C_DRED);
+    sprintf(v, "%d", mis_rec[MR_NE]);
+    paper_line(S(o_esc), v, C_DRED);
+    sprintf(v, "%02d:00%s", mis_rec[MR_HOUR], (mis_rec[MR_HOUR] < 5 || mis_rec[MR_HOUR] >= 20) ? S(s_night) : "");
+    paper_line(S(o_start), v, C_DRED);
+    sprintf(v, "%d", mis_rec[MR_TORP]);
+    paper_line(t_torp[lang], v, C_DRED);
+    sprintf(v, "%s%s", t_wxs[lang][sea_state > 4 ? 4 : sea_state], t_fogs[lang][fog & 3]);
+    paper_line(t_wx[lang], v, C_DRED);
+    if (mis_rec[MR_FLAGS] & (MF_SUBS | MF_FORCEK)) {
+        int n = (mis_rec[MR_FLAGS] & MF_SUBS) >> 1;
+        v[0] = 0;
+        if (n) sprintf(v, "%d%s", n, S(o_asubs));
+        if (mis_rec[MR_FLAGS] & MF_FORCEK) { if (n) strcat(v, " + "); strcat(v, S(o_fk)); }
+        ord_y += 4;
+        paper_line(S(o_ally), v, C_DRED);
+        paper_line(S(o_radio), "", C_INK);
+        paper_line(S(o_radio2), "", C_INK);
+    }
+done:
+    text(584 - text_w(t_sign[lang], 2), 414, t_sign[lang], C_INK, 2);
+    hline(584 - text_w(t_sign[lang], 2), 584, 410, C_INK);
+    stamp(60, 406, t_sec[lang]);
+    text(320 - text_w(S(o_bsp), 2) / 2, 440, S(o_bsp), C_DRED, 2);
+    gfx_all_dirty();
+    return scr_wait();
+}
+
+/* the briefing: the officer, then the orders (none for a free patrol) -> 1 ESC */
+static int briefing(void)
+{
+    int id = game_mode == GM_TUT ? BR_LES + tut_les : game_mode == GM_FREE ? BR_FREE : game_mode == GM_RAND ? BR_RAND : mis_no;
+    if (id >= N_BRIEF) id = BR_FREE;
+    if (brief_officer(id)) return 1;
+    if (game_mode == GM_FREE) return 0;
+    return orders_page();
+}
+
+/* ---------------------------------------------------------------- end pages */
+static void stat_lines(int y)
+{
+    char v[24];
+    int x = 120;
+    text(x, y, S(s_dships), C_WHITE, 2); sprintf(v, "%d", score_n); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
+    y += 24;
+    text(x, y, S(s_dtons), C_WHITE, 2); sprintf(v, "%ld", (long)score_t * 100); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
+    y += 24;
+    text(x, y, S(s_dtime), C_WHITE, 2); sprintf(v, "%d", mis_elapsed / 60); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
+    y += 24;
+    text(x, y, S(o_dair), C_WHITE, 2); sprintf(v, "%d", air_k); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
+}
+
+/* debriefing with the officer: the patrol counts */
+static void debrief_page(void)
+{
+    page_open();
+    pic_show(PIC_OFFICER, 0);
+    {
+        int y;
+        pal_set(C_PAGEBG, 10, 14, 34);
+        for (y = PIC_H; y < 480; y++) hline(0, 639, y, C_PAGEBG);
+        hline(0, 639, PIC_H, C_BRASS + 2);
+        rect(1, 1, 638, 478, C_BRASS + 4);
+    }
+    text_sh(320 - text_w(game_mode == GM_TUT ? S(s_tutok) : S(s_ok), 2) / 2, 312, game_mode == GM_TUT ? S(s_tutok) : S(s_ok), C_YELLOW, C_BLACK, 2);
+    stat_lines(342);
+    text_sh(622 - text_w(S(s_space), 2), 282, S(s_space), C_YELLOW, C_BLACK, 2);
+    scr_wait();
+}
+
+/* failed (out of time), court martial (hospital ship), boat lost -> 0 retry, 1 menu */
+static int fail_page(int kind)
+{
+    if (kind == 3) {
+        int y;
+        music_play(TUNE_FUNERAL);
+        page_open();
+        pic_show(PIC_SUNK, 0);
+        pal_set(C_PAGEBG, 10, 14, 34);
+        for (y = PIC_H; y < 480; y++) hline(0, 639, y, C_PAGEBG);
+        hline(0, 639, PIC_H, C_BRASS + 2);
+        rect(1, 1, 638, 478, C_BRASS + 4);
+        text_sh(320 - text_w(S(s_lost), 2) / 2, 330, S(s_lost), C_RED, C_BLACK, 2);
+        text_sh(320 - text_w(S(s_fail), 2) / 2, 360, S(s_fail), C_WHITE, C_BLACK, 2);
+        text_sh(320 - text_w(S(s_retry), 2) / 2, 440, S(s_retry), C_YELLOW, C_BLACK, 2);
+        return scr_wait();
+    }
+    else {
+        music_play(TUNE_SAD);
+        scr_open(0);
+        if (kind == 4) { scr_ctext(1, 3, S(s_hosp1)); scr_ctext(3, 1, S(s_hosp2)); scr_ctext(4, 1, S(s_hosp3)); }
+        else { scr_ctext(2, 3, S(s_fail)); scr_ctext(4, 1, S(s_tout)); }
+        stat_lines(scr_row_y(6));
+    }
+    scr_ctext(23, 2, S(s_retry));
+    return scr_wait();
+}
+
+/* ---------------------------------------------------------------- the flow */
+static int mission_end(void);
+
+void mission_start(void)
+{
+    retry_f = 0;
+    for (;;) {
+        if (game_mode == GM_CAREER) load_rec(mis_no);
+        else if (game_mode == GM_TUT) load_rec(NMIS);
+        else if (game_mode == GM_RAND && !retry_f) random_mission();
+        if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
+        new_game();
+        weather();
+        hosp_ship();
+        if (briefing()) { scr_close(); return; }      /* ESC: back to the main menu */
+        title_mode = 0;
+        page_close();
+        apply_mission();
+        wx_vis();
+        music_play(TUNE_GAME);
+        in_reset = 1;
+        game_loop();
+        if (!mis_result) { page_close(); return; }      /* M in the pause: main menu */
+        if (mission_end()) return;
+        retry_f = 1;
+    }
+}
+
+/* -> 1 back to the menu, 0 play (again / the next career mission) */
+static int mission_end(void)
+{
+    int i, r = mis_result;
+    engine_vol = 0;
+    for (i = 0; i < 100; i++) { panel_draw(); frame_present(); }
+    log_mission();
+    if (r >= 2) {
+        if (fail_page(r)) { page_close(); return 1; }
+        return 0;
+    }
+    music_play(TUNE_VICTORY);
+    if (game_mode == GM_TUT) { tr_back = 1; debrief_page(); page_close(); return 1; }
+    debrief_page();
+    if (game_mode != GM_CAREER) { page_close(); return 1; }
+    career_award();
+    career_save();
+    hof_update();
+    if (mis_no >= NMIS) { career_done(); page_close(); return 1; }
+    retry_f = 0;
+    return 0;
+}
+
+/* THEDEEP_END=k test: 1 debriefing, 2 failed, 3 lost, 4 court martial */
+void end_test(int k)
+{
+    score_n = 3; score_t = 182; mis_elapsed = 11 * 60 + 20; air_k = 1;
+    if (k == 1) debrief_page(); else fail_page(k);
+}

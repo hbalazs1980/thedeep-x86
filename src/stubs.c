@@ -10,3 +10,7 @@ void tut_go(void) {}
 void echo_show(void) {}
 void help_tut(void) {}
 void dmg_show(void);
+void log_mission(void) {}
+void career_save(void) {}
+void career_done(void) {}
+void hof_update(void) {}
