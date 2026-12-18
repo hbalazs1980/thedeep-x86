@@ -233,7 +233,7 @@ def wall_chart(img, grid):
 
 
 # ---------------------------------------------------------------- the officer
-FX, FY = 640, 262            # face centre (2x pixels)
+FX, FY = 640, 214            # face centre (2x pixels): high enough that the reefer shows above the desk
 FW, FHh = 96, 128            # face half width / half height
 
 
@@ -405,7 +405,7 @@ def uniform(img):
     sy = FY + 150
     body = poly_mask([(cx - 82, sy - 30), (sl + 60, sy - 20), (sl, sy + 50), (sl - 30, H), (sr + 30, H), (sr, sy + 50), (sr - 60, sy - 20), (cx + 82, sy - 30)], 2)
     jl = 0.42 + 0.55 * smoothstep(sl, sr, XS) - 0.18 * smoothstep(sy, H, YS)
-    cloth = col((26, 30, 54)) * (0.55 + 0.75 * jl)[..., None] * (0.9 + 0.14 * fbm(W, H, 4, 91, 3))[..., None]
+    cloth = col((34, 40, 76)) * (0.6 + 0.8 * jl)[..., None] * (0.9 + 0.14 * fbm(W, H, 4, 91, 3))[..., None]
     blend(img, body, cloth, 1)
     # the arms hanging beside the body, folds of the cloth
     for side in (-1, 1):
@@ -426,8 +426,9 @@ def uniform(img):
     for side in (-1, 1):
         lap = poly_mask([(cx + side * 70, sy - 36), (cx + side * 170, sy + 10), (cx + side * 110, sy + 70), (cx + side * 40, sy + 200), (cx + side * 30, sy + 150)], 1.5)
         ll = 0.7 if side < 0 else 1.15
-        blend(img, lap, col((32, 38, 68)) * ll, 1)
-        blend(img, line_mask([(cx + side * 168, sy + 10), (cx + side * 110, sy + 70), (cx + side * 42, sy + 196)], 2.5, 0.8), col((60, 70, 110)) * ll, 0.8)
+        blend(img, lap, col((42, 50, 90)) * ll, 1)
+        blend(img, line_mask([(cx + side * 168, sy + 10), (cx + side * 110, sy + 70), (cx + side * 42, sy + 196)], 3, 0.8), col((96, 108, 160)) * ll, 0.9)
+        blend(img, line_mask([(cx + side * 172, sy + 14), (cx + side * 114, sy + 74), (cx + side * 46, sy + 200)], 3, 1.2), col((10, 12, 26)), 0.6)
     # gilt buttons, two columns
     for row in range(3):
         for side in (-1, 1):
@@ -449,7 +450,7 @@ def uniform(img):
 
 
 def desk(img):
-    top = 520
+    top = 556
     d = (YS > top).astype(float)
     wood = col((92, 50, 30)) * (0.75 + 0.3 * vnoise(W, H, 40, 3) + 0.12 * np.sin(XS / 7 + 6 * vnoise(W, H, 60, 4)))[..., None]
     blend(img, d, wood * (0.8 + 0.3 * smoothstep(0, W, XS))[..., None], 1)
