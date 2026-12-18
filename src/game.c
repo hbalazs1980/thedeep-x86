@@ -126,6 +126,7 @@ void apply_mission(void)
     clock_tod();
     allies_init();
     air_init();
+    if (game_mode == GM_TUT) les_init();
 }
 
 /* ---------------------------------------------------------------- title */
@@ -266,12 +267,29 @@ void settings_load(void)
 }
 
 /* ---------------------------------------------------------------- mission flow */
+/* random mission (rndm.asm): type weighted to tonnage, difficulty 0..3 */
 void random_mission(void)
 {
-    /* placeholder until rndm is ported: a tonnage patrol at a random hour */
-    static const u8 rec[16] = {MT_TONS, 0, 0, 3, 2, 1, 5, 0, 35, 219, 32, 1, 0xFF, 0, 8, 0};
-    memcpy(mis_rec, rec, 16);
-    mis_rec[MR_HOUR] = 5 + (rnd() % 18);
+    static const u8 free_rec[16] = {MT_TONS, 0, 0, 0, 0, 0, 5, 0, 35, 219, 32, 1, 0xFF, 0, 8, 0};
+    int d, t;
+    memcpy(mis_rec, free_rec, 16);
+    d = rnd() & 3;
+    mis_rec[MR_SKILL] = d;
+    t = rnd() & 7;
+    if (t >= 5) t = 0;
+    mis_rec[MR_TYPE] = t;
+    mis_rec[MR_NM] = d + 2;
+    mis_rec[MR_NE] = d + 1;
+    mis_rec[MR_GOAL] = t == MT_TONS ? 6 + 4 * d : t < MT_RECON ? 1 + d / 2 : 0;
+    mis_rec[MR_FLAGS] = 1;
+    if (t == MT_RUN) {
+        mis_rec[MR_NM] = 0; mis_rec[MR_FLAGS] = 0; mis_rec[MR_NE] = d + 2;
+        mis_rec[MR_SX] = 234; mis_rec[MR_SY] = 24; mis_rec[MR_HEAD] = 160;
+        mis_rec[MR_CDIR] = 3; mis_rec[MR_CSPD] = 14;
+    }
+    mis_rec[MR_HOUR] = 2 + (rnd() & 15);
+    mis_rec[MR_LIMIT] = 21;
+    mis_rec[MR_CWAIT] = 30;
 }
 /* THEDEEP_SCENE="hour zoom": test picture - ships of every kind ahead at 1.2..5 km */
 static void scene_test(const char *arg)

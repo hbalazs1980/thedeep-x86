@@ -123,11 +123,12 @@ static int orders_page(void)
     hline(56, 584, 72, C_INK);
     ord_y = 82;
     text(64, ord_y, title, C_DRED, 2);
+    if (text_w(title, 2) + text_w(date, 2) + 24 > 520) ord_y += 21;     /* a long title: the date below it */
     text(584 - text_w(date, 2), ord_y, date, C_INK, 2);
     ord_y += 26;
     paper_line(t_to[lang], "", C_INK);
     ord_y += 4;
-    if (game_mode == GM_TUT) goto done;
+    if (game_mode == GM_TUT) { paper_line(S(s_obj), "", C_INK); paper_line(les_goal(), "", C_DRED); goto done; }
     paper_line(S(s_obj), "", C_INK);
     /* objective (brfl ob_entry) */
     if (t == MT_TONS || t == MT_FLEET) {
@@ -316,7 +317,7 @@ static int mission_end(void)
         return 0;
     }
     music_play(TUNE_VICTORY);
-    if (game_mode == GM_TUT) { tr_back = 1; debrief_page(); page_close(); return 1; }
+    if (game_mode == GM_TUT) { tr_back = 1; train_done(); page_close(); return 1; }
     debrief_page();
     if (game_mode != GM_CAREER) { page_close(); return 1; }
     career_award();

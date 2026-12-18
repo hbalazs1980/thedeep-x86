@@ -21,7 +21,7 @@ static const int msg_cols[4] = {C_WHITE, C_YELLOW, C_RED, C_CYAN};
 /* ---------------------------------------------------------------- messages */
 void post_msg(const char *s, int col)
 {
-    if (msg_timer && col == msg_col && s == pm_last) { msg_timer = 300; return; }
+    if (msg_timer && col == msg_col && s == pm_last && !strcmp(s, msg_buf)) { msg_timer = 300; return; }
     pm_last = s;
     msg_col = col;
     strncpy(msg_buf, s, sizeof msg_buf - 1);

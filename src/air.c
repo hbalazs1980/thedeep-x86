@@ -815,3 +815,5 @@ void air_init_models(void)
     lod = 1; build_models();
     lod = 0;
 }
+
+int air_state(void) { return pa_st; }
