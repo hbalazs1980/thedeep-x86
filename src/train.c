@@ -18,25 +18,32 @@ extern s16 rud_ang;
 extern u8 rad_hit, rq_ok;
 void tour_check(void);
 
-/* text t_N / u_N with the bound keys filled in */
-const char *tut_fmt(int id)
+/* a text with the bound keys filled in: '@' + the EP code 'A' + action; the codes
+   past 'Z' are the accented letters (UTF-8 here) */
+const char *keys_fmt(const char *s)
 {
-    static char buf[160];
-    const char *s = str_tab[lang][S_t_0 + id];
+    static const char *acc[9] = {"\xC3\x81", "\xC3\x89", "\xC3\x8D", "\xC3\x93", "\xC3\x96", "\xC5\x90", "\xC3\x9A", "\xC3\x9C", "\xC5\xB0"};
+    static char buf[200];
     char *o = buf;
     while (*s && o < buf + sizeof buf - 12) {
         if (*s == '@' && s[1]) {
-            int a = s[1] - 'A';
-            const char *k = (a >= 0 && a < N_ACT) ? key_name(key_bind[a]) : "?";
-            while (*k && o < buf + sizeof buf - 12) *o++ = *k++;
-            s += 2;
-            continue;
+            int a = -1, n = 1, j;
+            if ((u8)s[1] < 0x80) a = s[1] - 'A';
+            else for (j = 0; j < 9; j++) if (!strncmp(s + 1, acc[j], 2)) { a = 26 + j; n = 2; break; }
+            if (a >= 0 && a < N_ACT) {
+                const char *k = key_name(key_bind[a]);
+                while (*k && o < buf + sizeof buf - 12) *o++ = *k++;
+                s += 1 + n;
+                continue;
+            }
         }
         *o++ = *s++;
     }
     *o = 0;
     return buf;
 }
+/* text t_N / u_N with the bound keys filled in */
+const char *tut_fmt(int id) { return keys_fmt(str_tab[lang][S_t_0 + id]); }
 
 /* ---------------------------------------------------------------- conditions */
 static int tut_sink(void) { int i; for (i = 0; i < MAX_SHIPS; i++) if (ships[i][SH_SINK]) return 1; return 0; }

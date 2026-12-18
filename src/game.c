@@ -1,5 +1,6 @@
 /* THE DEEP x86 - main, title, game loop (game.asm) */
 #include <string.h>
+#include <math.h>
 #include "game.h"
 #include "plat.h"
 
@@ -417,6 +418,22 @@ int main(void)
         log_view(); plat_shutdown(); return 0;
     }
     if (getenv("THEDEEP_END")) { void end_test(int); game_mode = GM_CAREER; end_test(atoi(getenv("THEDEEP_END"))); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_PAGE")) {   /* test: the keys page (k) or the echo page with a sample trace (e) */
+        void keys_menu(void), echo_show(void);
+        if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
+        if (*getenv("THEDEEP_PAGE") == 'k') keys_menu();
+        else {
+            int i;
+            echo_on = 1; floor_d = 182; sub_depth = 38 << 8;
+            for (i = 0; i < 100; i++) {
+                echo_buf[i * 2] = 120 + (int)(60 * sin(i * 0.07)) + (i & 3);
+                echo_buf[i * 2 + 1] = i < 30 ? 10 + i * 2 : i < 70 ? 70 - (i - 30) / 2 : 50 - (i - 70);
+            }
+            echo_n = 100; echo_pos = 100;
+            echo_show();
+        }
+        plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_BRIEF")) {  /* test: the briefing officer for mission n */
         if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
         brief_officer(atoi(getenv("THEDEEP_BRIEF")));
