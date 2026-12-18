@@ -306,6 +306,12 @@ static void scene_test(const char *arg)
     view_brg = sub_head;
     if (getenv("THEDEEP_SFX") && atoi(getenv("THEDEEP_SFX")) > 1) ships[1][SH_FLASH] = atoi(getenv("THEDEEP_SFX"));
     else if (getenv("THEDEEP_SFX")) { ships[1][SH_FLASH] = 6; ships[2][SH_FLASH] = 8; ships[3][SH_FLASH] = 20; ships[4][SH_FLASH] = 30; ships[0][SH_FLASH] = 40; }
+    if (getenv("THEDEEP_ESUB")) {   /* an Italian boat stalking us, about to fire */
+        u8 *ix = ships[14];
+        memset(ix, 0, SH_SIZE);
+        ix[SH_TYPE] = T_ESUB; ix[SH_HP] = 1; ix[SH_DROPS] = 4; ix[SH_STATE] = 5; ix[SH_LOST] = 1; ix[SH_TIMER] = 60;
+        OX(ix) = sub_x + atoi(getenv("THEDEEP_ESUB")); OY(ix) = sub_y - 1100;
+    }
     if (getenv("THEDEEP_PLANE")) { void air_test(const char *); air_test(getenv("THEDEEP_PLANE")); }
     if (getenv("THEDEEP_SCENEPLAY")) { in_reset = 1; sub_spd = 0x400; telegraph = 3; game_loop(); return; }
     if (getenv("THEDEEP_BENCH")) {   /* render n frames flat out, print the time of each part */

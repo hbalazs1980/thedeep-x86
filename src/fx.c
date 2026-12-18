@@ -278,10 +278,11 @@ void fx_torps_draw(double frac)
                     double w, dens;
                     if (!fx_proj(wx, wy, &qx, &qr, &qd)) continue;
                     if (qr >= VIEW_H) continue;
-                    w = (0.7 + age * 0.06) * fx_pxr() / qd;          /* the track spreads as it ages */
-                    dens = age < 2 ? 0.95 : 1.05 - age / 22.0;
+                    w = (1.8 + age * 0.2) * fx_pxr() / qd;          /* the track spreads as it ages */
+                    dens = age < 2 ? 1.0 : 1.08 - age / 28.0;
                     if (dens <= 0.05) continue;
-                    if (w < 0.6) w = 0.6;
+                    if (w < 1.0) w = 1.0;
+                    if (w > 6) dens *= 6 / w;                       /* near and old: thin bubbles */
                     wake_span(qx, qr, w, dens, (u32)(i * 7777 + (int)(wx * 0.5) * 13 + (int)(wy * 0.5)));
                 }
             }
@@ -297,7 +298,8 @@ void fx_torps_draw(double frac)
                 for (xx = 0; xx <= l; xx++) pp((int)px - dir * xx, VYR(yy), C_SEA + 40);
                 if (k2 > 2) for (xx = 1; xx < l; xx++) pp((int)px - dir * xx, VYR(yy + 1), C_SEA + 34);
             }
-            wake_span(px - (sin(a) > 0 ? 1 : -1) * l, pr, 1.5 * k2 + 1, 1.0, frame_cnt * 31 + i);
+            wake_span(px - (sin(a) > 0 ? 1 : -1) * l, pr, 3 * k2 + 1.5, 1.0, frame_cnt * 31 + i);
+            if (pr > 1) wake_span(px - (sin(a) > 0 ? 1 : -1) * l, pr - 1, 2 * k2 + 1, 0.8, frame_cnt * 17 + i);
         }
     }
 }
