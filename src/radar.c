@@ -58,8 +58,10 @@ static void rad_txt(void)
 }
 
 /* every frame from handle_input: Y radar view, U transmitter, ; echo sounder */
+void rq_tick(void);
 void rad_keys(void)
 {
+    rq_tick();
     if (KH(A_RADAR)) rad_toggle();
     if (map_on) return;
     if (KH(A_RADTX)) {

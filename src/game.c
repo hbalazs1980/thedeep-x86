@@ -365,7 +365,10 @@ int main(void)
         plat_shutdown(); return 0;
     }
     if (getenv("THEDEEP_PLAY")) {   /* test: straight into a patrol */
-        new_game(); title_mode = 0; page_close(); in_reset = 1; game_loop();
+        int fl = atoi(getenv("THEDEEP_PLAY"));
+        new_game(); title_mode = 0; page_close();
+        if (fl > 1) { game_mode = GM_FREE; random_mission(); mis_rec[MR_FLAGS] = fl; mis_rec[MR_CWAIT] = 1; apply_mission(); }
+        in_reset = 1; game_loop();
         plat_shutdown(); return 0;
     }
     opening_screen();
