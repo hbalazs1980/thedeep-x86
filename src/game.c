@@ -326,6 +326,12 @@ static void scene_test(const char *arg)
         ix[SH_TYPE] = T_ESUB; ix[SH_HP] = 1; ix[SH_DROPS] = 4; ix[SH_STATE] = 5; ix[SH_LOST] = 1; ix[SH_TIMER] = 60;
         OX(ix) = sub_x + atoi(getenv("THEDEEP_ESUB")); OY(ix) = sub_y - 1100;
     }
+    if (getenv("THEDEEP_BURN")) {      /* test: burning ships, one sinking */
+        ships[0][SH_GUN] = 1; ships[0][SH_PING] = 90;
+        ships[1][SH_GUN] = 1; ships[1][SH_PING] = 170;
+        ships[2][SH_GUN] = 2;
+        ships[6][SH_GUN] = 1; ships[6][SH_SINK] = atoi(getenv("THEDEEP_BURN"));
+    }
     if (getenv("THEDEEP_PLANE")) { void air_test(const char *); air_test(getenv("THEDEEP_PLANE")); }
     if (getenv("THEDEEP_SCENEPLAY")) { in_reset = 1; sub_spd = 0x400; telegraph = 3; game_loop(); return; }
     if (getenv("THEDEEP_BENCH")) {   /* render n frames flat out, print the time of each part */

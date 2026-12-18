@@ -506,6 +506,164 @@ static void ship_fx(u8 *ix, int xc, int left, int L, int wl, int mir, int h)
     }
 }
 
+/* a hit ship burns (fire.asm): two fires while damaged, three as she sinks;
+   merchants burn round the torpedo's impact point.  Flames flicker on deck
+   and are cut at the waterline as she goes down, black smoke rolls up and
+   drifts off with the wind; once the deck is under, only smoke is left. */
+static void ship_burn(u8 *ix, int left, int L, int wl, int ch, int off)
+{
+    static const u8 sf_k[4] = {0, 12, 52, 32};
+    int n, b, seed, fh, tw, base, idx = (int)(ix - ships[0]) / SH_SIZE;
+    double k = fx_pxr() / (W16(ix, SH_DIST) > 150 ? W16(ix, SH_DIST) : 150);
+    if (ix[SH_SINK]) n = 3; else if (ix[SH_GUN] && ix[SH_TYPE] != T_HOSP) n = 2; else return;
+    if (ix[SH_TYPE] < T_DESTROYER) { int f = ix[SH_PING] ? ix[SH_PING] : 128; seed = (f >> 1) + (f >> 2); }
+    else seed = (idx & 31) + 64;
+    fh = ch / 4 + 2;
+    tw = 1 + ch / 24;
+    base = wl - 1 - ch / 4 + off;           /* on deck; sinking, the deck goes down with her */
+    for (b = 1; b <= n; b++) {
+        int x = left + L * ((sf_k[b] + seed) & 255) / 256, a;
+        u32 sd = idx * 131 + b * 977;
+        /* smoke first, the flames in front of it */
+        for (a = 0; a < 10; a++) {
+            int age = (int)((frame_cnt / 2 + a * 14 + b * 5) % 140);
+            int r = (int)((2.5 + age * 0.13) * k) + 1;
+            int sx = x + (int)(age * (0.14 + 0.06 * sea_state) * k), sy = base - fh / 2 - (int)((2 + age * 0.42) * k);
+            if (sy < 4) continue;
+            fx_puff(sx, VYR(sy), r, C_FIRE + 5 + (age > 70), 3, age * 2 > 230 ? 230 : age * 2, sd + age / 9);
+        }
+        if (base < wl - 1) {
+            int y0 = clip_y1;
+            clip_y1 = VYR(wl - 1);             /* nothing burns under water */
+            if (clip_y1 > y0) clip_y1 = y0;
+            fx_flames(x, VYR(base), tw * 2, fh, sd);
+            clip_y1 = y0;
+        }
+    }
+}
+
+/* the near coast (coast.asm): every land cell within 2.6 km is drawn on the
+   horizon as two mounds, as wide as the cell looks from here and taller the
+   closer it is, so a coast ahead is seen before the boat runs onto it; and
+   Grand Harbour from the sea within 4 km: breakwater, lighthouse, Fort
+   St Elmo, the houses of Valletta, the dome, a spire, the dockyard cranes */
+static int coast_at(int32_t dx, int32_t dy, u32 range, int *xc, int *d8)
+{
+    u32 d = approx_dist(dx, dy);
+    u16 brg;
+    if (d > range) return 0;
+    brg = atan2_16(dx, dy);
+    if (abs((s16)(brg - view_brg)) > 0x3000) return 0;
+    *xc = brg_x(brg);
+    *d8 = d / 8 < 30 ? 30 : d / 8;
+    return 1;
+}
+static short hbuf[SCR_W];
+static void mound(int xc, int w, int hh, int c, int seed)
+{
+    /* a rounded hill into the height buffer: smooth shoulders, a rugged crest
+       fixed to the land cell */
+    int W = w + hh, x;
+    (void)c;
+    for (x = xc - W; x <= xc + W; x++) {
+        double u = (double)(x - xc) / W, au = fabs(u), e, n;
+        int ht;
+        if (x < clip_x0 || x >= clip_x1 || au >= 1) continue;
+        e = 1 - au * au;
+        e = e * e * (3 - 2 * e);
+        n = 0.08 * sin(u * 6.3 + seed) + 0.05 * sin(u * 15.1 + seed * 2.7) + 0.03 * sin(u * 37.0 + seed * 1.3)
+          + 0.015 * sin(u * 90.0 + seed * 0.7);
+        ht = (int)(hh * e * (0.9 + n));
+        if (ht > hbuf[x]) hbuf[x] = ht;
+    }
+}
+static void mound_paint(int c)
+{
+    /* one pass over the buffer: faces turned west are sunlit, east faces in shadow,
+       steep sunny faces brightest; scrub and terraces in rows */
+    int x;
+    for (x = clip_x0; x < clip_x1; x++) {
+        int ht = hbuf[x], yy, sl, base;
+        if (ht <= 0) continue;
+        sl = (x + 2 < clip_x1 ? hbuf[x + 2] : ht) - (x - 2 >= clip_x0 ? hbuf[x - 2] : ht);
+        base = sl > 2 ? C_LAND + c - 1 : sl >= 0 ? C_LAND + c : sl > -3 ? C_LAND + 8 + c - 1 : C_LAND + 8 + c;
+        for (yy = 0; yy < ht; yy++) {
+            int y = VYR(HORIZON - 1 - yy), col = base;
+            if (y < clip_y0 || y >= clip_y1) continue;
+            if (((x * 7 + yy * 13) ^ (x >> 3) * 5) % 23 == 0 || sin(x * 0.19 + yy * 0.37) + sin(x * 0.061 - yy * 0.21) > 1.5)
+                col = base + (col < C_LAND + 8 ? 8 : -1);                                    /* scrub */
+            if (yy >= ht - 1 && sl >= 0) col = C_LAND + c - 2;                             /* sunlit crest */
+            if (yy < 1 + (zoom ? 2 : 0)) col = C_LAND + 8 + c - 1;                         /* the shore line */
+            fb[y * SCR_W + x] = col;
+            dirty[y] = 1;
+        }
+    }
+}
+static void coast_draw(void)
+{
+    static const u16 kt[4] = {0, 1200, 2250, 3750};
+    int i, j, zm = zoom ? 4 : 1, cx0 = (sub_x >> 10) - 2, cy0 = (sub_y >> 10) - 2;
+    if ((sub_depth >> 8) >= 15) return;
+    memset(hbuf, 0, sizeof hbuf);
+    for (j = 0; j < 5; j++)
+        for (i = 0; i < 5; i++) {
+            int cx = cx0 + i, cy = cy0 + j, t, xc, d8, w, hh, c;
+            if (cx < 0 || cy < 0 || cx > 63 || cy > 63) continue;
+            t = (L_land_map[cy * 16 + (cx >> 2)] >> ((cx & 3) * 2)) & 3;
+            if (!t) continue;
+            if (!coast_at((int32_t)cx * 1024 + 512 - sub_x, (int32_t)cy * 1024 + 512 - sub_y, 2600, &xc, &d8)) continue;
+            w = 20862 / d8 * zm;                 /* half width (PC pixels) */
+            hh = kt[t] / d8 * zm * 2;
+            if (hh > 68) hh = 68;
+            if (hh < 2) hh = 2;
+            c = 7;
+            {   /* a near cell is wide: a row of hills, never one flat-topped block */
+                int hw = hh * 2 + 6, n = w * 2 / hw + 1, k;
+                if (n > 6) n = 6;
+                for (k = 0; k < n; k++) {
+                    int sd = cx * 7 + cy * 13 + k * 5, x = xc - w + (2 * w * k + w) / n;
+                    int h2 = hh * (70 + (sd * 37 % 31)) / 100;
+                    mound(x, (w / n > hw ? hw : w / n) + 2, h2, c, sd);
+                }
+            }
+        }
+    mound_paint(7);
+    {   /* Grand Harbour */
+        static const u8 hb[][2] = {{6, 1}, {1, 4}, {5, 0}, {8, 2}, {5, 4}, {2, 6}, {4, 4}, {1, 9}, {6, 3}, {2, 0}, {1, 7}, {3, 2}, {1, 7}, {3, 2}};
+        int xc, d8, u, x, k, night = is_night();
+        if (!coast_at((int32_t)PORT_X - sub_x, (int32_t)PORT_Y - sub_y, 4000, &xc, &d8)) return;
+        u = 666 * 2 * zm / d8;
+        if (u < 1) u = 1;
+        x = xc - 24 * u;
+        for (k = 0; k < (int)(sizeof hb / sizeof hb[0]); k++) {
+            int w = hb[k][0] * u, hh = hb[k][1] * u, xx, yy;
+            if (hh > 120) hh = 120;
+            for (yy = 0; yy < hh; yy++) {
+                int y = VYR(HORIZON - 1 - yy);
+                if (y < clip_y0 || y >= clip_y1) continue;
+                for (xx = 0; xx < w; xx++) {
+                    int px = x + xx, col;
+                    if (px < clip_x0 || px >= clip_x1) continue;
+                    if (night) col = C_LAND + 15;
+                    else {
+                        col = C_LAND + 4 + (xx > w * 2 / 3 ? 8 : 0);                    /* sunlit limestone */
+                        if (u >= 2 && hb[k][1] >= 2 && yy > u / 2 && yy < hh - u / 2 &&
+                            (yy % (u + 1)) < (u + 1) / 2 && (xx % (u + 1)) >= u / 3 && (xx % (u + 1)) < u / 3 + (u + 2) / 3)
+                            col = C_LAND + 15;                                             /* windows */
+                        if (yy >= hh - 1 - u / 4) col = C_LAND + 12;                       /* cornice shadow */
+                        if (xx == 0 || xx == w - 1) col = C_LAND + 12;
+                        if (k == 1 && yy > hh - u) col = C_LAND + 0;                   /* the lighthouse lantern */
+                    }
+                    fb[y * SCR_W + px] = col;
+                }
+                dirty[y] = 1;
+            }
+            if (k == 5 && !night) disc(x + w / 2, VYR(HORIZON - hh), w / 2, C_LAND + 5);      /* the dome */
+            x += w;
+        }
+    }
+}
+
 static u8 spr_top[SPR_N][SPR_W], spr_top_ok[SPR_N];
 static void render_ship(u8 *ix)
 {
@@ -591,6 +749,7 @@ static void render_ship(u8 *ix)
         int wx = mir ? left + L : left;
         hline(wx - 3, wx + 3, VYR(wl - 1), C_FOAM);
     }
+    if (!title_mode) ship_burn(ix, left, L, wl, h * 3 * spr_h[spr] / (2 * SPR_H), off);
     ship_fx(ix, xc, left, L, wl, mir, h);
 }
 
@@ -995,6 +1154,7 @@ static void draw_periscope(void)
     draw_sky_objs();
     PM(2);
     draw_land();
+    coast_draw();
     PM(3);
     draw_ships();
     draw_torp_wakes();
