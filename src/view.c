@@ -436,18 +436,25 @@ static void render_ship(u8 *ix)
         off = ix[SH_SINK] * ch >> 8;
         if (ch < 4) { hline(left, left + L, VYR(wl - 1), C_HULL + 1); return; }
         y0 = wl - ch + off;
-        for (j = 0; j < ch; j++) {
-            int yy = y0 + j, sy, i, x0 = left < 0 ? -left : 0, x1 = left + L > 640 ? 640 - left : L;
-            const u8 *row;
-            if (yy >= wl) break;
-            if (yy < 0) continue;
-            sy = SPR_H - spr_h[spr] + j * spr_h[spr] / ch;
-            row = spr_data[spr] + sy * SPR_W;
-            for (i = x0; i < x1; i++) {
-                int sx = i * spr_w[spr] / L, c;
-                if (mir) sx = spr_w[spr] - 1 - sx;
-                c = row[sx];
-                if (c) pset(left + i, VYR(yy), c);
+        {   /* the sea moves the ship: it pitches and sinks into the swell (never lifts clear) */
+            static const double sa[4] = {0.0, 0.03, 0.07, 0.13};
+            int idx = (int)(ix - ships[0]) / SH_SIZE;
+            double t = frame_cnt / 50.0, ph = idx * 1.7;
+            double pitch = sa[sea_state & 3] * 0.35 * sin(0.9 * t + ph) * ch / (L + 1);
+            double bob = sa[sea_state & 3] * ch * (0.6 + 0.4 * sin(1.3 * t + ph * 1.3)) + fabs(pitch) * L / 2;
+            if (mir) pitch = -pitch;
+            for (j = 0; j < ch; j++) {
+                int yy = y0 + j, sy, i, x0 = left < 0 ? -left : 0, x1 = left + L > 640 ? 640 - left : L;
+                const u8 *row;
+                sy = SPR_H - spr_h[spr] + j * spr_h[spr] / ch;
+                row = spr_data[spr] + sy * SPR_W;
+                for (i = x0; i < x1; i++) {
+                    int sx = i * spr_w[spr] / L, c, ty = yy + (int)(bob + pitch * (i - L / 2));
+                    if (ty >= wl || ty < 0) continue;
+                    if (mir) sx = spr_w[spr] - 1 - sx;
+                    c = row[sx];
+                    if (c) pset(left + i, VYR(ty), c);
+                }
             }
         }
     }
@@ -561,15 +568,17 @@ static void sky_sea(void)
 {
     int y, x;
     u32 t = frame_cnt * (6 + sea_state * 3);
-    int amp0 = 12 + sea_state * 8;
+    static const u8 amp_t[4] = {12, 20, 34, 52};
+    int amp0 = amp_t[sea_state & 3];
     wave_init();
     for (y = 0; y < HORIZON; y++) hline(0, 639, VYR(y), C_SKY + y * N_SKY / HORIZON);
     for (y = HORIZON; y < VIEW_H; y++) {
-        int r = y - HORIZON + 1, base = C_SEA + (y - HORIZON) * N_SEA / (VIEW_H - HORIZON);
-        u32 z = 49152 / (r + 2) * (zoom ? 1 : 4);               /* distance of this row (16.8 tex units) */
+        int r = y - HORIZON + 1, base = C_SEA + (zoom ? (y - HORIZON) / 4 : (y - HORIZON)) * N_SEA / (VIEW_H - HORIZON);
+        int zf = zoom ? 4 : 1;                                   /* X4: row r looks like X1 row r/4 */
+        u32 z = 196608u * zf / (r + 2 * zf);                     /* distance of this row (16.8 tex units) */
         u32 v = ((z >> 2) + t) >> 4 & 255;
-        u32 du = z >> 6, u = (u32)((view_brg >> 2) << 8) - du * 320;
-        int amp = amp0 * (r < 60 ? r : 60) / 60 + 1, foam = sea_state >= 2 ? 250 - sea_state * 12 : 999;
+        u32 du = z / (64 * zf), u = (u32)((view_brg >> 2) << 8) / zf * zf - du * 320;
+        int amp = amp0 * (r < 60 ? r : 60) / 60 + 1, foam = sea_state >= 2 ? 246 - sea_state * 14 : 999;
         int gl = sun_glit ? (8 + r * 3) : 0;
         const u8 *row = wave_tex + (v << 8);
         u8 *p = fb + VYR(y) * SCR_W;
@@ -578,7 +587,8 @@ static void sky_sea(void)
             int w = row[(u >> 8) & 255], c = base - ((w - 128) * amp >> 7);
             if (c < C_SEA) c = C_SEA;
             if (c > C_SEA + N_SEA - 1) c = C_SEA + N_SEA - 1;
-            if (w > foam) c = C_FOAM;
+            if (w > foam && wave_tex[((v * 7 + 91) & 255) * 256 + ((u >> 6) & 255)] > 150) c = C_FOAM;
+            else if (w > foam - 14 && sea_state >= 2) c = C_SEA + 2 + (w & 1);
             if (gl && w > 200 - r / 2 && x > sun_x - gl && x < sun_x + gl) c = w > 228 ? C_SUN : C_FOAM;
             p[x] = c;
         }
@@ -600,13 +610,66 @@ static void bridge_front(void)
 }
 
 /* ---------------------------------------------------------------- periscope picture */
+/* sea motion: our boat heaves and rolls with the sea state (more on the surface) */
+static int heave_px;
+static double roll_k;
+static void motion_calc(void)
+{
+    static const u8 ha[4] = {0, 2, 6, 13};
+    static const double ra[4] = {0, 0.008, 0.026, 0.055};
+    double t = frame_cnt / 50.0, k = (sub_depth >> 8) < 6 ? 1.3 : 1.0;
+    int ss = sea_state & 3;
+    heave_px = (int)(ha[ss] * k * (0.62 * sin(1.07 * t) + 0.38 * sin(1.93 * t + 1.0)) * (zoom ? 1.6 : 1));
+    roll_k = ra[ss] * k * (sin(0.71 * t) + 0.3 * sin(1.63 * t + 0.4));
+}
+/* shift each column of the view by the heave and the roll (the eyepiece stays still) */
+static void view_motion(void)
+{
+    static u8 col[VIEW_H + 64];
+    int x, y;
+    if (!heave_px && roll_k == 0) return;
+    for (x = 0; x < 640; x++) {
+        int dy = heave_px + (int)(roll_k * (x - 320));
+        u8 *p = fb + VYR(0) * SCR_W + x;
+        if (!dy) continue;
+        if (dy > 60) dy = 60;
+        if (dy < -60) dy = -60;
+        for (y = 0; y < VIEW_H; y++) col[y] = p[y * SCR_W];
+        for (y = 0; y < VIEW_H; y++) {
+            int sy = y - dy;
+            if (sy < 0) sy = 0;
+            if (sy >= VIEW_H) sy = VIEW_H - 1;
+            p[y * SCR_W] = col[sy];
+        }
+    }
+}
+/* in a gale a wave sometimes washes over the periscope head */
+static void wave_wash(void)
+{
+    int lvl, x;
+    if (sea_state < 2 || (sub_depth >> 8) < 6 || zoom > 1) return;
+    lvl = heave_px - (sea_state == 3 ? 8 : 4);
+    if (lvl <= 0) return;
+    lvl = lvl * 14;
+    for (x = 0; x < 640; x++) {
+        int top = VIEW_H - lvl + (int)(5 * sin(x / 23.0 + frame_cnt * 0.2) + 3 * sin(x / 7.0 - frame_cnt * 0.3)), y;
+        if (top < 0) top = 0;
+        for (y = top; y < VIEW_H; y++) {
+            int k = wave_tex[((y * 3 + frame_cnt * 4) & 255) * 256 + ((x * 2) & 255)];
+            fb[VYR(y) * SCR_W + x] = y < top + 2 ? C_FOAM : k > 200 ? C_FOAM : C_SEA + 6 + (y - top) / 4 + (k >> 6) > C_SEA + N_SEA - 1 ? C_SEA + N_SEA - 1 : C_SEA + 6 + (y - top) / 4 + (k >> 6);
+        }
+    }
+}
 static void draw_periscope(void)
 {
+    motion_calc();
     sky_sea();
     draw_sky_objs();
     draw_land();
     draw_ships();
     draw_torp_wakes();
+    view_motion();
+    wave_wash();
     if (title_mode) return;
     draw_reticle();
 }

@@ -210,8 +210,37 @@ int glyph_code(const char **sp)
 }
 int text_len(const char *s) { int n = 0; while (*s) { glyph_code(&s); n++; } return n; }
 
+#include "gen/font16.h"
+static void draw_glyph16(int x, int y, int g, int c, int bg, int k)
+{
+    int r, b, yy;
+    x -= (16 - font16_adv[g]) / 2 * k;   /* glyphs sit centred in their 16 px cell */
+    if (bg >= 0) rectfill(x + (16 - font16_adv[g]) / 2 * k, y, font16_adv[g] * k, 16 * k, bg);
+    for (r = 0; r < 16; r++) {
+        unsigned v = font16[g][r];
+        for (b = 0; b < 16; b++) {
+            int on = v & (0x8000 >> b);
+            if (on)
+                for (yy = 0; yy < k; yy++) hline(x + b * k, x + b * k + k - 1, y + r * k + yy, c);
+        }
+    }
+}
+void logo_draw(int cx, int y)
+{
+    int i, j, x0 = cx - LOGO_W / 2;
+    for (j = 0; j < LOGO_H; j++) {
+        if (y + j < clip_y0 || y + j >= clip_y1) continue;
+        for (i = 0; i < LOGO_W; i++) {
+            int c = logo_px[j * LOGO_W + i];
+            if (c && x0 + i >= clip_x0 && x0 + i < clip_x1) fb[(y + j) * SCR_W + x0 + i] = c;
+        }
+        dirty[y + j] = 1;
+    }
+}
 static void draw_glyph(int x, int y, int g, int c, int bg, int scale)
 {
+    if (scale == 2 || scale == 4) { draw_glyph16(x, y, g, c, bg, scale / 2); return; }
+    {
     int r, b;
     const uint8_t *gl = font8[g];
     for (r = 0; r < 8; r++) {
@@ -228,6 +257,8 @@ static void draw_glyph(int x, int y, int g, int c, int bg, int scale)
         }
     }
 }
+}
+
 static void text_any(int x, int y, const char *s, int c, int bg, int scale)
 {
     while (*s) {
@@ -235,7 +266,7 @@ static void text_any(int x, int y, const char *s, int c, int bg, int scale)
         if (*s == '\n') { s++; continue; }
         g = glyph_code(&s);
         draw_glyph(x, y, g, c, bg, scale);
-        x += 8 * scale;
+        x += (scale == 2 || scale == 4) ? font16_adv[g] * scale / 2 : 8 * scale;
     }
 }
 void text(int x, int y, const char *s, int c, int scale) { text_any(x, y, s, c, -1, scale); }
@@ -245,8 +276,19 @@ void text_sh(int x, int y, const char *s, int c, int sh, int scale)
     text_any(x + scale, y + scale, s, sh, -1, scale);
     text_any(x, y, s, c, -1, scale);
 }
-void text_c(int y, const char *s, int c, int scale) { text(320 - text_len(s) * 4 * scale, y, s, c, scale); }
-void text_ctr(int cx, int y, const char *s, int c, int scale) { text(cx - text_len(s) * 4 * scale, y, s, c, scale); }
+int text_w(const char *s, int scale)
+{
+    int w = 0;
+    while (*s) {
+        int g;
+        if (*s == '\n') { s++; continue; }
+        g = glyph_code(&s);
+        w += (scale == 2 || scale == 4) ? font16_adv[g] * scale / 2 : 8 * scale;
+    }
+    return w;
+}
+void text_c(int y, const char *s, int c, int scale) { text(320 - text_w(s, scale) / 2, y, s, c, scale); }
+void text_ctr(int cx, int y, const char *s, int c, int scale) { text(cx - text_w(s, scale) / 2, y, s, c, scale); }
 
 int text_wrap(int x, int y, int w, const char *s, int c, int scale, int lh)
 {

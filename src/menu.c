@@ -46,13 +46,13 @@ void page_close(void)
 void opening_screen(void)
 {
     int i;
-    static const short ys[4] = {0, 392, 416, 448};
+    static const short ys[4] = {0, 404, 424, 456};
     static const u8 cols[4] = {C_YELLOW, C_CREAM, C_CREAM, C_YELLOW};
     page_open();
     pic_show(PIC_SPLASH, 16);
     for (i = 0; i < 4; i++) {
         const char *s = inc_str(inc_splash, L_spl_tab, i * 2 + lang);
-        if (i == 0) text_sh(320 - text_len(s) * 16, 330, s, C_RED, C_DRED, 4);
+        if (i == 0) logo_draw(320, 322);
         else text_c(ys[i], s, cols[i], 2);
     }
     music_title();
@@ -94,22 +94,28 @@ static int item_y(int c, int n)
 static u8 menu_on;
 void menu_draw(void)
 {
-    int c, y0 = box_y(mn_n), h = MSG_Y - y0;
+    int c, y0 = box_y(mn_n), h = MSG_Y - y0, y;
     char buf[64];
-    rectfill(0, y0, 640, h, C_PANEL + 1);
-    rect(2, y0 + 2, 636, h - 4, C_BRASS + 4);
-    rect(3, y0 + 3, 634, h - 6, C_BRASS + 1);
-    text_c(y0 + 8, SI(mn_title), C_YELLOW, 2);
+    pal_ramp(C_CHART, 8, 3, 6, 16, 24, 36, 70);   /* menu navy (the chart colours are not on screen here) */
+    for (y = y0; y < y0 + h; y++)            /* deep navy, darker towards the bottom */
+        hline(0, 639, y, C_CHART + 7 - (y - y0) * 7 / h);
+    hline(0, 639, y0, C_BRASS + 6);
+    hline(0, 639, y0 + 1, C_BRASS + 3);
+    hline(0, 639, y0 + 2, C_BRASS);
+    text_c(y0 + 8, SI(mn_title), C_BRASS + 7, 2);
+    hline(160, 479, y0 + 27, C_BRASS + 3);
     for (c = 0; c < mn_n; c++) {
         const char *s = item_str(mn_def[c], buf);
-        int y = item_y(c, mn_n);
+        int yy = item_y(c, mn_n), w = text_w(s, 2);
         if (c == mn_sel) {
-            int w = text_len(s) * 16 + 16;
-            rectfill(320 - w / 2, y - 3, w, 22, C_BRASS + 2);
-            text_c(y, s, C_WHITE, 2);
-        } else text_c(y, s, C_CREAM, 2);
+            int x0 = 320 - w / 2 - 28, x1 = 320 + w / 2 + 28, k;
+            for (k = 0; k < 20; k++) hline(x0, x1, yy - 2 + k, C_BRASS + (k < 10 ? 2 + k / 3 : 7 - (k - 10) / 3));
+            text(x0 + 6, yy, "\x69", C_BLACK, 2);
+            text(x1 - 22, yy, "\x68", C_BLACK, 2);
+            text_c(yy, s, C_BLACK, 2);
+        } else text_c(yy, s, C_LGREY, 2);
     }
-    text_c(MSG_Y - 16, S(s_mhint), C_YELLOW, 1);
+    text_c(MSG_Y - 14, S(s_mhint), C_BRASS + 4, 1);
 }
 /* one frame of the title demo behind the menu */
 void title_frame(void)

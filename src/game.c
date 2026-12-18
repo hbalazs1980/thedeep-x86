@@ -154,11 +154,11 @@ void title_screen(void)
 void draw_title_overlay(void)
 {
     if (title_mode == 2) {
-        text_sh(320 - text_len(S(s_over1)) * 8, VIEW_Y + 60, S(s_over1), C_RED, C_BLACK, 2);
+        text_sh(320 - text_w(S(s_over1), 2) / 2, VIEW_Y + 60, S(s_over1), C_RED, C_BLACK, 2);
         return;
     }
-    text_sh(320 - text_len(S(s_name)) * 16, VIEW_Y + 34, S(s_name), C_RED, C_BLACK, 4);
-    text_sh(320 - text_len(S(s_title_sub)) * 8, VIEW_Y + 76, S(s_title_sub), C_CREAM, C_BLACK, 2);
+    logo_draw(320, VIEW_Y + 22);
+    text_sh(320 - text_w(S(s_title_sub), 2) / 2, VIEW_Y + 106, S(s_title_sub), C_CREAM, C_BLACK, 2);
     text_sh(320 - 12 * 8, VIEW_Y + 192, "PC 486 \x6D VGA", C_YELLOW, C_BLACK, 2);
 }
 
@@ -192,6 +192,7 @@ int game_loop(void)
             in_reset = 1;
             continue;
         }
+        if (page_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
         if (in_reset) { in_reset = 0; input_reset(); }
         handle_input();
         d = frame_cnt - last_frame;
@@ -270,14 +271,14 @@ static void mission_start(void)
 /* THEDEEP_SCENE="hour zoom": test picture - ships of every kind ahead at 1.2..5 km */
 static void scene_test(const char *arg)
 {
-    int hr = 10, zm = 0, i, ss = 0, px = 32000, py = 40000, hd = 0;
+    int hr = 10, zm = 0, i, ss = 0, px = 32000, py = 40000, hd = 0, dp = 10;
     static const u8 kinds[8] = {T_FREIGHTER, T_TANKER, T_DESTROYER, T_TORPBOAT, T_CRUISER, T_HOSP, T_FREIGHTER, T_DESTROYER};
-    sscanf(arg, "%d %d %d %d %d %d", &hr, &zm, &ss, &px, &py, &hd);
+    sscanf(arg, "%d %d %d %d %d %d %d", &hr, &zm, &ss, &px, &py, &hd, &dp);
     new_game_state();
     clk_hour = hr; clk_min = 0;
     clock_tod();
     sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
-    sub_depth = 10 << 8; peri_up = 1; zoom = zm; sea_state = ss;
+    sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
     memset(ships, 0, sizeof ships);
     for (i = 0; i < 8; i++) {
         u8 *ix = ships[i];

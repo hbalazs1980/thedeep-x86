@@ -36,6 +36,8 @@ void pal_set(int i, int r, int g, int b);
 void pal_ramp(int i0, int n, int r0, int g0, int b0, int r1, int g1, int b1);
 void pal_apply(void);
 int gfx_bmp(const char *fn);
+void logo_draw(int cx, int y);
+int text_w(const char *s, int scale);
 void pal_fade(int level);   /* 0..256 brightness for the whole screen palette (upload only) */
 
 /* text: UTF-8 strings, upper case glyphs of the original 8x8 font */

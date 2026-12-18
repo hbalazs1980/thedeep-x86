@@ -222,6 +222,28 @@ void keys_menu(void);
 void rnd_seed(u32 s);
 void shot_key(void);
 
+/* page.c */
+#define PIC_Y0 8
+extern u8 pic_on;
+extern int scr_xk;
+int scr_row_y(int row);
+void scr_open(int n_pic);
+void scr_close(void);
+void scr_text(int row, int col, int c, const char *s);
+void scr_ctext(int row, int c, const char *s);
+void scr_text1(int row, int col8, int c, const char *s);
+int scr_wait(void);
+/* help.c */
+int mis_phase(void);
+int hunted(void);
+int page_keys(void);
+void help_show(int pg);
+void wx_msg(void);
+void help_tut(void);
+void map_close(void);
+void dmg_show(void);
+void echo_show(void);
+
 /* text helpers (EP-coded strings) */
 #define CH_DEG ((char)EQ_CH_DEG)
 #endif
