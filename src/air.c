@@ -796,6 +796,7 @@ void air_test(const char *arg)
     if (st == 9) {      /* test: bomb columns ahead at several ages */
         int i;
         pa_st = 0;
+        memset(spl, 0, sizeof spl);
         for (i = 0; i < 4; i++) {
             wsplash(sub_x + (i - 2) * 60 + 30, sub_y - dd - i * 70, 1);
             spl[i].t = 8 + i * 18;
