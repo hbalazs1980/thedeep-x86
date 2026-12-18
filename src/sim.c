@@ -98,6 +98,7 @@ void handle_input(void)
     if (KH(A_AHEAD)) peri_rel = 0;
     if (KH(A_ZOOM) && !map_on) zoom ^= 1;
     gs_keys();
+    rad_keys();
     if (KH(A_EXT)) {
         ext_view ^= 1;
         need_pal = 1;

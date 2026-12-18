@@ -242,6 +242,7 @@ void wx_msg(void);
 void help_tut(void);
 void map_close(void);
 void map_open(void);
+void rad_keys(void);
 int map_keys(void);
 void map_frame(void);
 int mine_field_on(int first);
