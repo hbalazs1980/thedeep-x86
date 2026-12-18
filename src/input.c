@@ -22,7 +22,8 @@ void kbd_edges(void)
     while ((k = plat_getkey()) != 0) kpress[k & 255] = 1;
     /* joystick (game port, unless the controls are keyboard only): the stick
        steers and dives like the cursor keys (the bound keys of those actions),
-       fire = torpedo; fire held + stick down / up = flood / blow the tanks */
+       fire (a short press, on release) = torpedo; fire held + stick down / up = flood / blow the tanks */
+    static u8 fdir;
     j = ctrl_mode ? plat_joy() : 0;
     if (j != jprev) {
         static const u8 act[4] = {A_UP, A_DOWN, A_LEFT, A_RIGHT};
@@ -36,7 +37,8 @@ void kbd_edges(void)
                 if (b < 2) key_down[key_bind[b == 0 ? A_BLOW : A_FLOOD]] = 0, key_down[key_bind[act[b]]] = 0;
             }
         }
-        if (f && !(jprev & 16) && !(j & 15)) kpress[key_bind[A_FIRE]] = kpress[SC_SPACE] = 1;
+        if (f && (j & 3)) fdir = 1;                  /* fire held for the ballast: no torpedo */
+        if (!f && (jprev & 16)) { if (!fdir) kpress[key_bind[A_FIRE]] = kpress[SC_SPACE] = 1; fdir = 0; }   /* torpedo on release */
     }
     jprev = j;
     if (kpress[SC_F3]) music_toggle();

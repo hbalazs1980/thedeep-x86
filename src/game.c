@@ -315,6 +315,15 @@ static void scene_test(const char *arg)
         ix[SH_HEAD] = (i & 1) ? 64 : 192 - 20 * (i & 2);
         ix[SH_HP] = 100;
     }
+    if (getenv("THEDEEP_KIND")) {      /* test: one ship of a kind straight ahead: "type dist head" */
+        int t = T_FREIGHTER, d = 2000, h = 64;
+        sscanf(getenv("THEDEEP_KIND"), "%d %d %d", &t, &d, &h);
+        memset(ships, 0, sizeof ships);
+        if (t == 10) { t = T_CRUISER; mis_no = 24; }     /* the Dido class from 1943 */
+        ships[0][SH_TYPE] = t; ships[0][SH_HP] = 100; ships[0][SH_HEAD] = h;
+        W16(ships[0], 3) = sub_x + (int)(d * sin(sub_head * 6.2831853 / 65536));
+        W16(ships[0], 6) = sub_y - (int)(d * cos(sub_head * 6.2831853 / 65536));
+    }
     title_mode = 0;
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }

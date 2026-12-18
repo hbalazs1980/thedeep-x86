@@ -3,3 +3,6 @@ tools/__pycache__/
 THEDEEP.SND
 /THEDEEP.*
 THEDEEP.SEA
+docs/out/
+docs/shots/
+docs/__pycache__/

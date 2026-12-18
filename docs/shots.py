@@ -6,6 +6,9 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/..'
 OUT = ROOT + '/docs/shots'
 SC = '10 0 0 32000 40000 0 10 8'          # scene: hour zoom sea x y head depth ships
+def still(s=SC, **kw):
+    d = {'THEDEEP_SCENE': s}
+    d.update(kw); return d
 def scene(s=SC, **kw):
     d = {'THEDEEP_SCENE': s, 'THEDEEP_SCENEPLAY': '1'}
     d.update(kw); return d
@@ -13,6 +16,69 @@ SHOTS = {
   # name: (env, script)  'shot' marks the picture
   'splash':   ({}, 'wait 60;shot'),
   'menu':     ({}, 'wait 40;press SPACE;wait 40;shot'),
+  'settings': ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 7 + ';press ENTER;wait 30;shot'),
+  'modes':    ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 30;shot'),
+  'fpmenu':   ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20;press DOWN;wait 4;press ENTER;wait 30;shot'),
+  'trainmenu':({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20;press ENTER;wait 30;shot'),
+  'name':     ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 20;press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Y;wait 3;press S;wait 10;shot'),
+  'slots':    ({}, 'wait 40;press SPACE;wait 30;press DOWN;wait 4;press ENTER;wait 30;shot'),
+  'keys':     ({'THEDEEP_PAGE': 'k'}, 'wait 30;press DOWN;wait 4;press ENTER;wait 10;shot'),
+  'echo':     ({'THEDEEP_PAGE': 'e'}, 'wait 30;shot'),
+  'officer':  ({'THEDEEP_BRIEF': '1'}, 'wait 160;shot'),
+  'officer2': ({'THEDEEP_BRIEF': '1'}, 'wait 40;press SPACE;wait 20;shot'),
+  'orders':   ({'THEDEEP_MISSION': '11'}, 'wait 30;press SPACE;wait 10;press SPACE;wait 30;shot'),
+  'uniform':  ({'THEDEEP_UNIFORM': '3 21'}, 'wait 40;shot'),
+  'uniform5': ({'THEDEEP_UNIFORM': '5 255'}, 'wait 40;shot'),
+  'debrief':  ({'THEDEEP_END': '1'}, 'wait 60;shot'),
+  'lost':     ({'THEDEEP_END': '3'}, 'wait 60;shot'),
+  'court':    ({'THEDEEP_END': '4'}, 'wait 60;shot'),
+  'log':      ({'THEDEEP_LOG': '1'}, 'wait 40;shot'),
+  # in the game: a scene of every kind of ship ahead, the game running
+  'bridge':   (scene('10 1 1 32000 40000 0 0 8'), 'wait 30;shot'),
+  'bridge1':  (scene('10 0 1 32000 40000 0 0 8'), 'wait 30;shot'),
+  'bino':     (scene('10 0 1 32000 40000 0 0 8'), 'wait 20;press B;wait 30;shot'),
+  'peri':     (scene('10 0 1 32000 40000 0 12 8'), 'wait 30;shot'),
+  'peri4':    (scene('10 1 1 32000 40000 0 12 8'), 'wait 30;shot'),
+  'hydro':    (scene('10 0 1 32000 40000 0 42 8'), 'wait 60;shot'),
+  'ext':      (scene('10 0 1 32000 40000 0 0 8'), 'wait 20;press V;wait 30;shot'),
+  'extdeep':  (scene('10 0 1 32000 40000 0 28 8'), 'wait 20;press V;wait 30;shot'),
+  'radar':    (scene('10 0 1 32000 40000 0 0 8'), 'wait 20;press Y;wait 10;press U;wait 80;shot'),
+  'chart':    (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press TAB;wait 30;shot'),
+  'chart2':   (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press TAB;wait 20;press N;wait 30;shot'),
+  'chart4':   (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press TAB;wait 20;press N;wait 10;press N;wait 30;shot'),
+  'help':     (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press H;wait 30;shot'),
+  'kpage':    (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press K;wait 30;shot'),
+  'dmg':      (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press D;wait 30;shot'),
+  'gsight':   (scene('10 0 1 32000 40000 0 0 8'), 'wait 20;press G;wait 30;shot'),
+  'msight':   (scene('10 0 1 32000 40000 0 0 8', THEDEEP_PLANE='2 900 0 300 1 180'), 'wait 20;press J;wait 30;shot'),
+  'aim':      (scene('10 0 1 32000 40000 0 12 8'), 'wait 30;shot'),
+  'coast':    (scene('10 0 0 6000 58600 225 0 0'), 'wait 30;shot'),
+  'harbour':  (scene('10 0 0 6000 58600 225 0 0'), 'wait 20;press B;wait 30;shot'),
+  'fire':     (scene('16 1 1 32000 40000 0 12 8', THEDEEP_BURN='60'), 'wait 30;shot'),
+  'storm':    (scene('15 0 3 32000 40000 0 12 8'), 'wait 30;shot'),
+  'sunset':   (scene('19 0 1 32000 40000 270 12 8'), 'wait 30;shot'),
+  'night':    (scene('23 1 1 32000 40000 0 12 8'), 'wait 30;shot'),
+  'torphit':  (still('10 0 1 32000 40000 0 12 8', THEDEEP_SFX='30', THEDEEP_BENCH='6'), ''),
+  'planes':   (still('10 1 1 32000 40000 0 12 8', THEDEEP_PLANE='1 1500 2 90 1 90', THEDEEP_BENCH='3'), ''),
+  'mfall':    (still('10 1 1 32000 40000 0 12 8', THEDEEP_PLANE='2 1100 1 80 3 90', THEDEEP_BENCH='20'), ''),
+  'k_freighter': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='1 1900 64', THEDEEP_BENCH='2'), ''),
+  'k_tanker': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='2 2300 64', THEDEEP_BENCH='2'), ''),
+  'k_destroyer': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='3 2000 64', THEDEEP_BENCH='2'), ''),
+  'k_torpboat': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='4 1600 64', THEDEEP_BENCH='2'), ''),
+  'k_allysub': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='5 900 64', THEDEEP_BENCH='2'), ''),
+  'k_cruiser': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='6 3300 64', THEDEEP_BENCH='2'), ''),
+  'k_dido': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='10 3300 64', THEDEEP_BENCH='2'), ''),
+  'k_allydd': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='7 2000 64', THEDEEP_BENCH='2'), ''),
+  'k_hosp': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='8 3000 64', THEDEEP_BENCH='2'), ''),
+  'k_esub': (still('10 1 0 32000 40000 0 12 0', THEDEEP_KIND='9 1300 64', THEDEEP_BENCH='2'), ''),
+  'k_hospn': (still('23 1 0 32000 40000 0 12 0', THEDEEP_KIND='8 3000 64', THEDEEP_BENCH='2'), ''),
+  'u_r0': ({'THEDEEP_UNIFORM': '0 0'}, 'wait 30;shot'),
+  'u_r1': ({'THEDEEP_UNIFORM': '1 0'}, 'wait 30;shot'),
+  'u_r2': ({'THEDEEP_UNIFORM': '2 0'}, 'wait 30;shot'),
+  'u_r3': ({'THEDEEP_UNIFORM': '3 0'}, 'wait 30;shot'),
+  'u_r4': ({'THEDEEP_UNIFORM': '4 0'}, 'wait 30;shot'),
+  'u_r5': ({'THEDEEP_UNIFORM': '5 0'}, 'wait 30;shot'),
+  'hof':      ({'THEDEEP_LOG': '1'}, 'wait 40;press SPACE;wait 30;shot'),
 }
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
@@ -22,10 +88,19 @@ def run(name, env, script, lang):
     e = dict(os.environ, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy', THEDEEP_SCRIPT=scr, THEDEEP_LANG=str(lang))
     e.update(env)
     if os.path.exists(ppm): os.remove(ppm)
+    if 'THEDEEP_BENCH' in env:
+        del e['THEDEEP_SCRIPT']
+        if os.path.exists(ROOT + '/build/BENCH.BMP'): os.remove(ROOT + '/build/BENCH.BMP')
     subprocess.run(['./thedeep_host'], cwd=ROOT + '/build', env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+    if 'THEDEEP_BENCH' in env:                     # a still scene rendered n frames: BENCH.BMP
+        Image.open(ROOT + '/build/BENCH.BMP').convert('RGB').save(ppm, 'PPM')
     if not os.path.exists(ppm): print('FAIL', name, lang); return
     Image.open(ppm).save('%s/%s_%s.png' % (OUT, name, 'hu' if lang == 0 else 'en'))
     os.remove(ppm); os.remove(scr)
+    for f in ('BENCH.BMP', 'BENCH.TXT'):
+        if os.path.exists(ROOT + '/build/' + f): os.remove(ROOT + '/build/' + f)
+    for f in ('THEDEEP.CAR', 'THEDEEP.HOF', 'THEDEEP.LOG', 'THEDEEP.KEY', 'THEDEEP.CFG') + tuple('THEDEEP%d.SAV' % i for i in range(1, 6)):
+        if os.path.exists(ROOT + '/build/' + f): os.remove(ROOT + '/build/' + f)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     names = sys.argv[1:] or list(SHOTS)
