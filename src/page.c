@@ -16,9 +16,9 @@ int scr_row_y(int row)
 }
 static void page_bg(int y0)
 {
-    int y;
-    for (y = y0; y < 480; y++) hline(0, 639, y, C_PANEL + (y < 240 ? 0 : 0));
-    for (y = y0; y < 480; y += 2) hline(0, 639, y, C_PANEL);
+    int y, c = y0 ? C_PAGEBG : C_PANEL;    /* under a picture: colours the picture does not use */
+    if (y0) { pal_set(C_PAGEBG, 10, 14, 34); pal_set(C_PAGEBG + 1, 16, 22, 48); }
+    for (y = y0; y < 480; y++) hline(0, 639, y, c);
 }
 /* n_pic: 0 text page, else a picture (PIC_*) + 1 on top */
 void scr_open(int n_pic)

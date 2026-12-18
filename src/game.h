@@ -26,6 +26,7 @@ enum {
     C_SUN = 240, C_MOON, C_STAR, C_FOAM, C_SPLASH, C_FLASH, C_LAMPR, C_LAMPY, C_LAMPG, C_LAMPOFF,
     C_PAPER = 250, C_INK, C_PAPER2, C_X3, C_X4, C_X5
 };
+#define C_PAGEBG 252   /* 252, 253: page background under a picture (pictures use 32..251) */
 #define COL_RED C_RED
 #define COL_ORANGE C_ORANGE
 #define COL_WHITE C_WHITE
@@ -204,6 +205,8 @@ enum { TUNE_TITLE, TUNE_GAME, TUNE_VICTORY, TUNE_FUNERAL, TUNE_BRIEF, TUNE_FINAL
 extern char menu_raw[10][48];
 const char *inc_str(const u8 *blob, const u8 *tab, int i);
 void pic_show(int id, int y0);
+void pic_show_rows(int id, int y0, int r0, int r1);
+int brief_officer(int id);
 void page_open(void);
 void page_close(void);
 void opening_screen(void);

@@ -377,6 +377,11 @@ int main(void)
         in_reset = 1; game_loop();
         plat_shutdown(); return 0;
     }
+    if (getenv("THEDEEP_BRIEF")) {  /* test: the briefing officer for mission n */
+        if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
+        brief_officer(atoi(getenv("THEDEEP_BRIEF")));
+        plat_shutdown(); return 0;
+    }
     opening_screen();
     for (;;) {
         int r;

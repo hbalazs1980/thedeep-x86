@@ -21,9 +21,22 @@ void pic_show(int id, int y0)
     u8 *p = fb + y0 * SCR_W, *e = p + PIC_W * PIC_H;
     int i;
     while (p < e) { memset(p, r[1], r[0]); p += r[0]; r += 2; }
-    for (i = 0; i < 224; i++) pal_set(PIC_BASE + i, pic_pal[id][i * 3], pic_pal[id][i * 3 + 1], pic_pal[id][i * 3 + 2]);
+    for (i = 0; i < PIC_NCOL; i++) pal_set(PIC_BASE + i, pic_pal[id][i * 3], pic_pal[id][i * 3 + 1], pic_pal[id][i * 3 + 2]);
     gfx_dirty(y0, y0 + PIC_H);
     pic_cur = id;
+}
+/* rows r0..r1-1 of a picture again (no palette change) */
+void pic_show_rows(int id, int y0, int r0, int r1)
+{
+    const u8 *r = pic_rle[id];
+    int pos = 0, a = r0 * PIC_W, b = r1 * PIC_W;
+    while (pos < b) {
+        int n = r[0], s = pos > a ? pos : a, e = pos + n < b ? pos + n : b;
+        if (e > s) memset(fb + y0 * SCR_W + s, r[1], e - s);
+        pos += n;
+        r += 2;
+    }
+    gfx_dirty(y0 + r0, y0 + r1);
 }
 /* picture pages: palette 0..31 for text, black page */
 void page_open(void)

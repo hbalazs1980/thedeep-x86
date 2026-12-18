@@ -272,8 +272,15 @@ def splashpic():
 
 def finish(im):
     im = im.resize((640, 304), Image.LANCZOS)
-    pal = im.quantize(224, method=Image.Quantize.MEDIANCUT)
+    pal = im.quantize(220, method=Image.Quantize.MEDIANCUT)
+    pl = pal.getpalette()[:220 * 3]
+    pl += [0] * (220 * 3 - len(pl))
+    pal.putpalette(pl + pl[:32 * 3])            # 256 entries, or dark colours dither into 220..255
     q = im.quantize(palette=pal, dither=Image.Dither.FLOYDSTEINBERG)
+    a = np.asarray(q).copy()
+    a[a >= 220] -= 220
+    q = Image.fromarray(a.astype(np.uint8), 'P')
+    q.putpalette(pl)
     return im, q
 
 PICS = {'splash': splashpic}

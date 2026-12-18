@@ -167,11 +167,14 @@ def main(G, LAND, write, cstr, EP):
     export_strings(G, write)
     files = sorted(f for f in os.listdir(os.path.join(EP, 'src', 'gen')) if f.endswith('.inc'))
     export_incs(EP, write, files)
+    global CHARS
+    CHARS = G['CHARS']
     export_bins(EP, write)
     export_land(LAND, write)
     pass  # ships: tools/mkships.py (detailed VGA sprites)
     export_tod(G, write)
 
+CHARS = ''
 def export_bins(EP, write):
     d = os.path.join(EP, 'build', 'dat')
     h = ['#include <stdint.h>']
@@ -180,6 +183,8 @@ def export_bins(EP, write):
     for fn in names:
         b = open(os.path.join(d, fn), 'rb').read()
         nm = fn.replace('.bin', '')
+        if nm.startswith('br_'):                # briefings: EP font codes -> UTF-8
+            b = b''.join(bytes([x]) if x < 32 or x == 0xFF else CHARS[x - 32].encode('utf-8') for x in b)
         h.append('extern const uint8_t bin_%s[%d];' % (nm, max(1, len(b))))
         rows = [','.join(str(x) for x in b[i:i + 32]) for i in range(0, len(b), 32)]
         c.append('const uint8_t bin_%s[%d] = {\n%s\n};' % (nm, max(1, len(b)), ',\n'.join(rows) or '0'))
