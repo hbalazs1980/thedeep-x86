@@ -272,6 +272,16 @@ void render_radar(void)
             rad_plot[i] = clk_min + 1;                   /* a fix for the chart */
             if (h > rad_bh) { rad_bh = h; rad_best = W16(ix, SH_DIST); }
         }
+        {   /* a plane in the beam: a weaker, flickering echo */
+            u16 air_radar(void); u8 air_rbrg(void);
+            u16 r = air_radar();
+            int f;
+            if (r && r < 15000 && (f = rad_beam(air_rbrg()))) {
+                int h = (15000 - r) / 160 * f / 8 + (rnd() & 7) + 2;
+                peak(r, h);
+                if (h > rad_bh) { rad_bh = h; rad_best = r; }
+            }
+        }
     }
     /* phosphor: fade the old picture, draw the new trace bright */
     for (y = 0; y < VIEW_H; y++) {

@@ -87,6 +87,7 @@ void new_game_state(void)
     mg_ay = 30;
     rud_hold = -1;
     rud_ang = 0;
+    air_init();
     last_frame = frame_cnt;
     clock_tod();
 }
@@ -124,6 +125,7 @@ static void apply_mission(void)
     echo_n = echo_pos = 0;
     clock_tod();
     allies_init();
+    air_init();
 }
 
 /* ---------------------------------------------------------------- title */
@@ -301,6 +303,10 @@ static void scene_test(const char *arg)
     title_mode = 0;
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }
+    view_brg = sub_head;
+    if (getenv("THEDEEP_SFX") && atoi(getenv("THEDEEP_SFX")) > 1) ships[1][SH_FLASH] = atoi(getenv("THEDEEP_SFX"));
+    else if (getenv("THEDEEP_SFX")) { ships[1][SH_FLASH] = 6; ships[2][SH_FLASH] = 8; ships[3][SH_FLASH] = 20; ships[4][SH_FLASH] = 30; ships[0][SH_FLASH] = 40; }
+    if (getenv("THEDEEP_PLANE")) { void air_test(const char *); air_test(getenv("THEDEEP_PLANE")); }
     if (getenv("THEDEEP_SCENEPLAY")) { in_reset = 1; sub_spd = 0x400; telegraph = 3; game_loop(); return; }
     if (getenv("THEDEEP_BENCH")) {   /* render n frames flat out, print the time of each part */
         static const char *nm[12] = {"motion", "sky+sea", "clouds/sun", "land", "ships", "roll/wash", "overlay", "panel+status", "present", "panel copy", "dials", "chart"};

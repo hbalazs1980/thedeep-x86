@@ -9,6 +9,7 @@
    short or over, and the water column shows which. */
 #include <math.h>
 #include "game.h"
+#include "fx.h"
 
 #define GUN_RANGE 5500
 #define MG_BURST 5
@@ -19,6 +20,7 @@ static u8 sh_t, sh_n = 1, sh_hit, sh_spl, gs_sb, sh_lf, gd_lf;
 static u8 *sh_tgt, *gs_last;
 static u16 sh_tb, sh_d;
 static int gs_mz;
+static u8 gd_sm;
 
 /* ---------------------------------------------------------------- Lewis timer */
 static void gun_tick(void)
@@ -36,7 +38,7 @@ void gs_keys(void)
     gun_tick();
     if (map_on) goto done;
     if (gs_on) {
-        if (zoom != 1 || ext_view || bino || view_mode || (sub_depth >> 8) >= 6) goto close;
+        if (zoom != (gs_on == 1) || ext_view || bino || view_mode || (sub_depth >> 8) >= 6) goto close;
         if (gs_on == 2) {               /* Lewis: raise / lower the ring sight */
             if (KT(A_UP) && mg_ay >= 14) mg_ay--;
             if (KT(A_DOWN) && mg_ay < HORIZON / 2 - 3) mg_ay++;
@@ -55,7 +57,7 @@ void gs_keys(void)
     if (gs_on == c) goto close;
     if ((sub_depth >> 8) >= 6) { post_msg(S(m_gsurf), 3); goto done; }
     gs_on = c;
-    zoom = 1;
+    zoom = c == 1;   /* the Lewis ring sight is not magnified */
     bino = 0;
     ext_view = 0;
     force_full = 2;
@@ -103,6 +105,13 @@ static void sh_land(void)
     }
     snd_play(FX_SPLASH, PAN_C);
     sh_spl = 40;
+    {   /* the column where the shell fell: at the set range on the line of fire,
+           or beside her when the range was right but the round missed */
+        u16 d = iy && iy[SH_TYPE] && !gs_res ? W16(iy, SH_DIST) + (s8)rnd() / 3 : sh_d;
+        u8 b = sh_tb >> 8;
+        if (iy && iy[SH_TYPE] && !gs_res) b += (rnd() & 1) ? 1 : -1;
+        wsplash(sub_x + mulsin(d, sin_a(b)), sub_y - mulsin(d, cos_a(b)), 0);
+    }
     if (!gs_res) { gs_sb = HORIZON + 4; post_msg(S(m_gmiss), 3); }
     else if (gs_res == 1) { gs_sb = HORIZON + 4; post_msg(S(y_gsho), 3); }
     else { gs_sb = zoom ? HORIZON - 20 : HORIZON - 6; post_msg(S(y_gove), 3); }
@@ -118,6 +127,7 @@ void fire_gun(void)
     snd_play(FX_GUN, PAN_C);
     fired_t = 40;                       /* gunfire is heard by the escorts */
     gd_fl = 6;
+    gd_sm = 60;
     if (sh_t) sh_land();
     iy = sight_target();
     sh_hit = 0;
@@ -165,21 +175,7 @@ static int rel_x(u16 brg) { return 320 + ((s16)(brg - view_brg) >> (zoom ? 2 : 4
 static void sh_draw(void)
 {
     if (title_mode || cur_shape != VS_RECT) return;
-    if (!sh_t) {                        /* the water column, falling back */
-        int h = sh_spl, x, y, k;
-        if (!h) return;
-        x = rel_x(sh_tb);
-        h = h * (zoom ? 3 : 1);
-        for (y = 0; y < h; y++) {       /* a column of spray, wider at the top as it falls */
-            int w = 2 + (zoom ? 3 : 1) + (sh_spl < 24 ? (h - y) * (24 - sh_spl) / 60 : 0);
-            int yy = gs_sb - y;
-            if (yy < 0) break;
-            for (k = -w; k <= w; k++)
-                if (((k * 7 + y * 3 + sh_spl) & 3) || abs(k) < w - 1)
-                    pset(x + k, VYR(yy), abs(k) < 2 ? C_SPLASH : C_FOAM);
-        }
-        return;
-    }
+    if (!sh_t) return;                  /* the column is drawn on the sea (air.c wsplash) */
     {   /* the shell: a bright dot on an arc from the gun to the target */
         int p = (sh_n - sh_t) * 256 / sh_n, tx, x, y, arc;
         u16 tb = sh_tgt && sh_tgt[SH_TYPE] ? W16(sh_tgt, SH_BRG) : sh_tb;
@@ -190,8 +186,24 @@ static void sh_draw(void)
         arc = (24 + sh_d / 64) * 4 * p * (256 - p) / 65536;
         y -= arc;
         if (y < 4) y = 4;
-        rectfill(x - 1, VYR(y - 1), 3, 3, C_YELLOW);
-        pset(x, VYR(y), C_WHITE);
+        {   /* the shell's glowing base and a short fading trail back along the arc */
+            int q, px0 = x, py0 = y;
+            for (q = 1; q <= 4; q++) {
+                int p2 = p - q * 256 / (sh_n * 3 + 1), x2, y2, a2;
+                if (p2 < 0) break;
+                x2 = 320 + tx * p2 / 256;
+                y2 = (gs_on == 1 ? gs_mz : 208);
+                y2 = y2 - (y2 - HORIZON) * p2 / 256;
+                a2 = (24 + sh_d / 64) * 4 * p2 * (256 - p2) / 65536;
+                y2 -= a2;
+                if (y2 < 4) y2 = 4;
+                line(px0, VYR(py0), x2, VYR(y2), q < 2 ? C_FIRE + 1 : q < 3 ? C_FIRE + 2 : C_FIRE + 4);
+                px0 = x2; py0 = y2;
+            }
+            rectfill(x - 1, VYR(y), 3, 1, C_FIRE + 1);
+            pset(x, VYR(y - 1), C_FIRE + 1);
+            pset(x, VYR(y), C_FLASH);
+        }
     }
 }
 
@@ -241,8 +253,11 @@ static void gs_draw(void)
                 double an = a * 6.2831853 / 64;
                 pset(320 + (int)(24 * cos(an)), VYR(ry + (int)(22 * sin(an))), C_YELLOW);
             }
-            hline(296, 344, VYR(ry), C_YELLOW);
-            vline(320, VYR(ry - 22), VYR(ry + 22), C_YELLOW);
+            for (a = -24; a <= 24; a++) {       /* cross wires: a plane in the ring stays in front */
+                u8 *q = fb + VYR(ry) * SCR_W + 320 + a;
+                if (*q < C_HYD || *q >= C_HYD + 16) *q = C_YELLOW;
+                if (a >= -22 && a <= 22) { q = fb + VYR(ry + a) * SCR_W + 320; if (*q < C_HYD || *q >= C_HYD + 16) *q = C_YELLOW; }
+            }
             rectfill(319, VYR(ry - 1), 3, 3, C_RED);
         }
     }
@@ -251,14 +266,25 @@ static void gs_draw(void)
         if (*fl) {
             int k;
             (*fl)--;
-            for (k = 0; k < 14; k++) {
-                int w = 14 - k;
-                hline(320 - w, 320 + w, VYR(gs_mz - 4 - k), k < 4 ? C_WHITE : k < 9 ? C_YELLOW : C_ORANGE);
-            }
+            if (gs_on == 1) {               /* a ball of fire out of the muzzle, a star of flame */
+                int r = 4 + (6 - *fl) * 3;
+                fx_puff(320, VYR(gs_mz - 6 - r), r, C_FIRE, 4, 0, frame_cnt);
+                line(320, VYR(gs_mz - 4), 320, VYR(gs_mz - 8 - r * 2), C_FLASH);
+                line(320 - r, VYR(gs_mz - 6 - r), 320 + r, VYR(gs_mz - 6 - r), C_FIRE + 1);
+            } else
+                for (k = 0; k < 8; k++) {
+                    int w = 6 - k * 3 / 4;
+                    hline(320 - w, 320 + w, VYR(gs_mz - 4 - k), k < 3 ? C_FLASH : k < 6 ? C_FIRE + 1 : C_FIRE + 2);
+                }
             if (gs_on == 2) {
                 for (y = ry - 20 + ((~frame_cnt) & 7); y < gs_mz - 18; y += 10) rectfill(318, VYR(y), 4, 4, C_YELLOW);
             }
         }
+    }
+    if (gs_on == 1 && gd_sm) {          /* cordite smoke drifting off the muzzle */
+        int a = 60 - gd_sm;
+        fx_puff(320 + a / 2, VYR(gs_mz - 14 - a / 3), 6 + a / 4, C_CLOUD + 2, 5, a * 4 > 220 ? 220 : a * 4, 777);
+        if (!paused) gd_sm--;
     }
     /* sight texts */
     if (gs_on == 1) {

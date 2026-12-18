@@ -1,6 +1,7 @@
 /* THE DEEP x86 - ships: convoys, escorts, torpedoes, depth charges, enemy guns
  * (port of ships.asm, torp.asm and the gun parts of weapons.asm) */
 #include "game.h"
+#include "fx.h"
 
 u8 ships[MAX_SHIPS][SH_SIZE];
 u8 torps[MAX_TORP][TP_SIZE];
@@ -523,6 +524,7 @@ void torps_tick(void)
 {
     int i;
     for (i = 0; i < MAX_TORP; i++) if (torps[i][0]) torp_one(torps[i]);
+    torp_trail_tick();
 }
 
 void fire_torpedo(void)
@@ -572,10 +574,15 @@ void enemy_gun(u8 *ix)
     ix[SH_FLASH] = 6;
     if (rnd() < c) {
         add_damage_z(b, 1);
-        flash_col = COL_ORANGE;
-        flash_t = 4;
+        shake = 1;                      /* no full-screen flash (his realism rule): the boat shudders */
+        wsplash(sub_x + (s8)rnd() / 8, sub_y + (s8)rnd() / 8, 0);
         post_msg(S(m_shelled), 2);
-    } else post_msg(S(m_splash), 3);
+    } else {                            /* short or over: a column beside the boat */
+        u8 a = rnd();
+        u16 d = 40 + (rnd() & 255);
+        wsplash(sub_x + mulsin(d, sin_a(a)), sub_y - mulsin(d, cos_a(a)), 0);
+        post_msg(S(m_splash), 3);
+    }
 }
 
 void set_ping(u8 *iy, u8 a)

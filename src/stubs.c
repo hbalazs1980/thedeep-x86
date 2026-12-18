@@ -1,7 +1,5 @@
 /* THE DEEP x86 - modules not ported yet */
 #include "game.h"
-void air_tick(void) {}
-void air_init(void) {}
 void allies_init(void) {}
 void ally_tick(u8 *ix, int slot) { (void)ix; (void)slot; }
 void esub_tick(u8 *ix, int slot) { (void)ix; (void)slot; }
@@ -18,4 +16,3 @@ void tut_go(void) {}
 void echo_show(void) {}
 void help_tut(void) {}
 void dmg_show(void);
-void air_mg_burst(void) {}

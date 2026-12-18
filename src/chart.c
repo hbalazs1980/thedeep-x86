@@ -271,16 +271,67 @@ static void markers(void)
             text_sh(sx + 10 > CX0 + CW - 120 ? CX0 + CW - 120 : sx + 10, sy - 4, t, C_BLACK, K_PAPER, 1);
         }
     }
-    /* minefields: red checker dots */
+    /* minefields: a red-hatched area in a dashed border, moored-mine
+       symbols scattered over it and its name with the depth of the mines */
     {
         const u8 *m = L_mine_tab;
-        int st = 2048 >> map_zs;
         for (i = 0; i < EQ_MINE_N; i++, m += 6) {
-            int x, y, odd = 0;
+            int x0, y0, x1, y1, x, y, cx0 = CX0, cy0 = CY0, cx1 = CX0 + CW - 1, cy1 = CY0 + CW - 1, sp;
             if (!mine_field_on(m[5])) continue;
-            for (y = m[1] * 1024; y < (m[3] + 1) * 1024 && y < 64000; y += st / 2, odd ^= 1)
-                for (x = m[0] * 1024 + (odd ? st / 2 : 0); x < (m[2] + 1) * 1024 && x < 64000; x += st)
-                    if (map_xy(x, y, &sx, &sy)) rectfill(sx, sy, 2, 2, C_RED);
+            map_xy(m[0] * 1024, m[1] * 1024, &x0, &y0);
+            map_xy((m[2] + 1) * 1024 > 65535 ? 65535 : (m[2] + 1) * 1024, (m[3] + 1) * 1024 > 65535 ? 65535 : (m[3] + 1) * 1024, &x1, &y1);
+            if (x1 < cx0 || x0 > cx1 || y1 < cy0 || y0 > cy1) continue;
+            for (y = y0 < cy0 ? cy0 : y0; y <= y1 && y <= cy1; y++)          /* hatching, 45 degrees */
+                for (x = x0 < cx0 ? cx0 : x0; x <= x1 && x <= cx1; x++) {
+                    int d = (x + y) % 7;
+                    if (d == 0) pset(x, y, C_RED);
+                    else if (d == 1 && ((x ^ y) & 1)) pset(x, y, C_DRED);
+                }
+            for (x = x0; x <= x1; x++) {                                        /* dashed border */
+                int on = ((x - x0) / 5) & 1 ? C_RED : C_DRED;
+                if (x < cx0 || x > cx1) continue;
+                if (y0 >= cy0 && y0 <= cy1) { pset(x, y0, on); if (y0 + 1 <= cy1) pset(x, y0 + 1, on); }
+                if (y1 >= cy0 && y1 <= cy1) { pset(x, y1, on); if (y1 - 1 >= cy0) pset(x, y1 - 1, on); }
+            }
+            for (y = y0; y <= y1; y++) {
+                int on = ((y - y0) / 5) & 1 ? C_RED : C_DRED;
+                if (y < cy0 || y > cy1) continue;
+                if (x0 >= cx0 && x0 <= cx1) { pset(x0, y, on); if (x0 + 1 <= cx1) pset(x0 + 1, y, on); }
+                if (x1 >= cx0 && x1 <= cx1) { pset(x1, y, on); if (x1 - 1 >= cx0) pset(x1 - 1, y, on); }
+            }
+            sp = (x1 - x0) / 3;                                                 /* moored mines */
+            if (sp > 34) sp = 34;
+            if (sp < 12) sp = 12;
+            for (y = y0 + sp / 2; y < y1 - 3; y += sp)
+                for (x = x0 + sp / 2 + (((y - y0) / sp) & 1) * sp / 2; x < x1 - 3; x += sp) {
+                    int k;
+                    if (x < cx0 + 4 || x > cx1 - 4 || y < cy0 + 4 || y > cy1 - 4) continue;
+                    vline(x, y + 3, y + 6, C_BLACK);                            /* the mooring cable */
+                    disc(x, y, 3, C_BLACK);
+                    for (k = 0; k < 4; k++) {                                   /* the horns */
+                        static const s8 hx[4] = {0, 4, 0, -4}, hy[4] = {-4, 0, 4, 0};
+                        if (k == 2) continue;
+                        pset(x + hx[k], y + hy[k], C_BLACK);
+                        pset(x + hx[k] * 3 / 4, y + hy[k] * 3 / 4, C_BLACK);
+                    }
+                    pset(x - 1, y - 1, C_GREY);
+                }
+            {
+                char t[32];
+                {   /* the name from the message "AKNAZÁR! ..." (the font's own letter codes) */
+                    const char *nm = S(m_minein);
+                    int n = 0;
+                    while (nm[n] && nm[n] != '!' && n < 16) { t[n] = nm[n]; n++; }
+                    sprintf(t + n, " 0-%d M", m[4]);
+                }
+                {
+                    int tx = x0 + 6 < cx0 + 2 ? cx0 + 2 : x0 + 6, ty = y0 + 5 < cy0 + 2 ? cy0 + 2 : y0 + 5;
+                    if (x1 - x0 > text_w(t, 1) + 10 && tx + text_w(t, 1) < cx1 && ty + 10 < cy1) {
+                        rectfill(tx - 2, ty - 1, text_w(t, 1) + 4, 11, K_PAPER);
+                        text(tx, ty, t, C_DRED, 1);
+                    }
+                }
+            }
         }
     }
     /* patrol point: a white ring */
@@ -309,6 +360,18 @@ static void markers(void)
         if (is_target(ix)) rect(sx - 9, sy - 9, 19, 19, C_WHITE);
         ship_sym(sx, sy, ix[SH_HEAD], esc ? 7 : 5, esc ? 2 : 3, C_BLACK);
         ship_sym(sx, sy, ix[SH_HEAD], esc ? 6 : 4, esc ? 1 : 2, C_RED);
+    }
+    {   /* the plane, once spotted (aids on): a red aircraft cross along its course */
+        int px, py;
+        u8 ph;
+        int air_pos(int *x, int *y, u8 *head);
+        if (air_pos(&px, &py, &ph) && map_xy(px, py, &sx, &sy)) {
+            double a = ph * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
+            line(sx - (int)(fx * 7) + 1, sy - (int)(fy * 7) + 1, sx + (int)(fx * 7) + 1, sy + (int)(fy * 7) + 1, C_BLACK);
+            line(sx - (int)(fx * 6), sy - (int)(fy * 6), sx + (int)(fx * 6), sy + (int)(fy * 6), C_RED);
+            line(sx - (int)(fy * 8) + (int)(fx * 2), sy + (int)(fx * 8) + (int)(fy * 2), sx + (int)(fy * 8) + (int)(fx * 2), sy - (int)(fx * 8) + (int)(fy * 2), C_RED);
+            line(sx - (int)(fy * 3) - (int)(fx * 5), sy + (int)(fx * 3) - (int)(fy * 5), sx + (int)(fy * 3) - (int)(fx * 5), sy - (int)(fx * 3) - (int)(fy * 5), C_RED);
+        }
     }
     for (i = 0; i < MAX_TORP; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) rectfill(sx - 1, sy - 1, 3, 3, C_RED);
     /* own boat: white, with a heading line */

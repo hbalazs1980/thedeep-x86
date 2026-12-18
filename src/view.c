@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include "game.h"
+#include "fx.h"
 #include "gen/tod.h"
 #include "gen/sprites.h"
 
@@ -458,6 +459,53 @@ static void draw_land(void)
 }
 
 /* ---------------------------------------------------------------- ships */
+/* what happens on a ship: its guns firing (SH_FLASH 6), our shell bursting
+   (8, merchants 40: she burns), a bomb (20) or a torpedo (30) striking -
+   a column of water, a ball of fire, smoke drifting off */
+static struct { u8 kind, t, last; s8 ofs; } sfx[MAX_SHIPS];
+static void ship_fx(u8 *ix, int xc, int left, int L, int wl, int mir, int h)
+{
+    int i = (int)(ix - ships[0]) / SH_SIZE, f = ix[SH_FLASH];
+    double k = fx_pxr() / (W16(ix, SH_DIST) > 150 ? W16(ix, SH_DIST) : 150);
+    if (f && f >= sfx[i].last && (f == 6 || f == 8 || f == 20 || f == 30 || f == 40)) {
+        sfx[i].kind = f; sfx[i].t = 0; sfx[i].ofs = (s8)(rnd() % 61) - 30;
+    }
+    sfx[i].last = f;
+    if (f && !title_mode) ix[SH_FLASH]--;
+    if (!sfx[i].kind) return;
+    {
+        int kd = sfx[i].kind, t = sfx[i].t, life = kd == 6 ? 50 : kd == 30 ? 130 : kd == 20 ? 110 : 80;
+        int ex = xc + sfx[i].ofs * L / 100, gy = wl - 1;
+        u32 sd = i * 7919 + kd;
+        if (kd == 6) {                      /* muzzle flash forward / aft, then a puff of smoke */
+            int mx = ix[SH_TYPE] >= T_DESTROYER ? (mir ? left + L * 3 / 4 : left + L / 4) : xc;
+            int my = wl - h / 3 - 2;
+            if (t < 4) {
+                int r = (int)(3 * k) + 2;
+                fx_puff(mx, VYR(my), r, C_FIRE, 3, 0, sd + t);
+                hline(mx - r * 2, mx + r * 2, VYR(my), C_FLASH);
+            } else fx_puff(mx + (t - 4) / 4, VYR(my - (t - 4) / 5), (int)((2 + t * 0.12) * k) + 1, C_CLOUD + 2, 5, t * 5 > 230 ? 230 : t * 5, sd);
+        } else {
+            if (kd == 20 || kd == 30)       /* the column of water at her side */
+                fx_column(ex, gy, (int)((kd == 30 ? 60 : 40) * k) + 3, (int)((kd == 30 ? 5 : 3.5) * k) + 1, t, life, sd);
+            if (t < 14) {                   /* the burst: a ball of fire on the hull */
+                int r = (int)((2 + t * (kd == 8 ? 0.5 : 0.9)) * k) + 1;
+                fx_puff(ex, VYR(gy - r - (int)(2 * k)), r, C_FIRE + (t > 8 ? 1 : 0), 4, t > 9 ? (t - 9) * 40 : 0, sd + t);
+            }
+            if (t > 6) {                    /* black smoke rolling up */
+                int a = t - 6, n;
+                for (n = 0; n < 3; n++) {
+                    int age = a - n * 8;
+                    if (age < 0) continue;
+                    fx_puff(ex + (int)(age * 0.25 * k), VYR(gy - (int)((4 + age * 0.45) * k)), (int)((2.5 + age * 0.12) * k) + 1,
+                            C_FIRE + 5, 3, age * 3 > 230 ? 230 : age * 3, sd + n * 17);
+                }
+            }
+        }
+        if (!title_mode && !paused && ++sfx[i].t >= life) sfx[i].kind = 0;
+    }
+}
+
 static u8 spr_top[SPR_N][SPR_W], spr_top_ok[SPR_N];
 static void render_ship(u8 *ix)
 {
@@ -543,12 +591,7 @@ static void render_ship(u8 *ix)
         int wx = mir ? left + L : left;
         hline(wx - 3, wx + 3, VYR(wl - 1), C_FOAM);
     }
-    if (ix[SH_FLASH]) {     /* gun flash / torpedo water column */
-        int fx = ix[SH_TYPE] >= T_DESTROYER ? (mir ? left + L * 3 / 4 : left + L / 4) : xc;
-        int fh = ix[SH_FLASH] >= 20 ? h : h / 3 + 2;
-        rectfill(fx - 2, VYR(wl - fh), 5, fh, ix[SH_FLASH] >= 20 ? C_SPLASH : C_YELLOW);
-        if (!title_mode) ix[SH_FLASH]--;
-    }
+    ship_fx(ix, xc, left, L, wl, mir, h);
 }
 
 static int vis_list[MAX_SHIPS], vis_n;
@@ -574,24 +617,9 @@ static void draw_ships(void)
 
 static void draw_torp_wakes(void)
 {
-    int i;
-    for (i = 0; i < MAX_TORP; i++) {
-        u8 *ix = torps[i];
-        s16 dx, dy, rel;
-        u16 d;
-        int x, y;
-        if (!ix[0] || (ix[11] & 0x80)) continue;
-        obj_delta(ix, &dx, &dy);
-        d = approx_dist(dx, dy);
-        rel = (s16)(atan2_16(dx, dy) - view_brg);
-        if (abs16(rel) >= 0x2800) continue;
-        x = 320 + (rel >> bshift());
-        if (d < 40) d = 40;
-        y = HORIZON + 1 + 4800 / d;
-        if (y > VIEW_H - 1) y = VIEW_H - 1;
-        hline(x, x + 12, VYR(y), C_FOAM);
-        hline(x + 2, x + 9, VYR(y + 1), C_FOAM);
-    }
+    static const u8 tsk2[5] = {1, 4, 8, 16, 32};
+    double f = title_mode ? 0 : tick_acc * tsk2[time_scale % 5] / 24.0;
+    fx_torps_draw(f > 1 ? 1 : f);
 }
 
 /* ---------------------------------------------------------------- reticle, labels */
@@ -957,6 +985,7 @@ static void wave_wash(void)
         if (py > 0 && py < VIEW_H - 1) rectfill(px, VYR(py), 2, 2, C_SPLASH);
     }
 }
+void air_draw(void);
 static void draw_periscope(void)
 {
     motion_calc();
@@ -969,6 +998,7 @@ static void draw_periscope(void)
     PM(3);
     draw_ships();
     draw_torp_wakes();
+    air_draw();
     PM(4);
     view_motion();
     wave_wash();
