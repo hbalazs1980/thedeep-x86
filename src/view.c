@@ -571,8 +571,8 @@ static void ship_burn(u8 *ix, int left, int L, int wl, int ch, int off)
         int x = left + L * ((sf_k[b] + seed) & 255) / 256, a;
         u32 sd = idx * 131 + b * 977;
         /* smoke first, the flames in front of it */
-        for (a = 0; a < 10; a++) {
-            int age = (int)((frame_cnt / 2 + a * 14 + b * 5) % 140);
+        for (a = 0; a < 7; a++) {
+            int age = (int)((frame_cnt / 2 + a * 20 + b * 5) % 140);
             int r = (int)((2.5 + age * 0.13) * k) + 1;
             int sx = x + (int)(age * (0.14 + 0.06 * sea_state) * k), sy = base - fh / 2 - (int)((2 + age * 0.42) * k);
             if (sy < 4) continue;

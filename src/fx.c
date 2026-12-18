@@ -141,50 +141,62 @@ void fx_column(int x, int yb, int H, int W, int t, int life, u32 seed)
 
 /* a soft, lit smoke (or flame) puff: radius r, colours c0 (lit) .. c0+n-1 (shadow) */
 #define PUFF_RMAX 48
-static u8 *puff_sh[PUFF_RMAX + 1], *puff_q[PUFF_RMAX + 1];
-/* a puff of radius r computed once: per pixel its light (0..254, 255 = outside)
-   and a random byte for the thinning; afterwards a puff is two table reads a pixel */
-static void puff_make(int r)
+#define PUFF_TL 6
+static u8 *puff_sh[PUFF_TL][PUFF_RMAX + 1];
+static short *puff_sp[PUFF_TL][PUFF_RMAX + 1];
+/* a puff of radius r and thinning level tl computed once: per pixel its light
+   (0..254, 255 = not drawn) and per row the span of drawn pixels; a puff is
+   then one table read a pixel */
+static void puff_make(int r, int tl)
 {
-    int i, j, d = 2 * r + 1, r2 = r * r;
+    int i, j, d = 2 * r + 1, r2 = r * r, thin = tl * 40;
     int32_t ir2 = 65536 / r2, ia = (int32_t)(65536 / (2.8 * r));
-    u8 *sh = malloc(d * d), *qq = malloc(d * d);
-    for (j = -r; j <= r; j++)
+    u8 *sh = malloc(d * d);
+    short *sp = malloc(d * 2 * sizeof(short));
+    for (j = -r; j <= r; j++) {
+        int a = d, b = -1;
         for (i = -r; i <= r; i++) {
             int d2 = i * i + j * j, o = (j + r) * d + i + r, v;
             u32 q = hq(r * 7919u + i * 0x9E3779B1u + j * 0x85EBCA77u);
             int32_t e2 = d2 * ir2;
-            qq[o] = (q >> 8) & 255;
-            if (d2 > r2 || (e2 > 23593 && (int)(q & 255) < ((e2 - 23593) * 400 >> 16))) { sh[o] = 255; continue; }
+            if (d2 > r2 || (e2 > 23593 && (int)(q & 255) < ((e2 - 23593) * 400 >> 16)) || (int)((q >> 8) & 255) < thin) { sh[o] = 255; continue; }
             v = (32768 + (i + j) * ia + (e2 >> 2)) >> 8;       /* lit from the upper left */
             sh[o] = v < 0 ? 0 : v > 254 ? 254 : v;
+            if (i + r < a) a = i + r;
+            b = i + r;
         }
-    puff_sh[r] = sh; puff_q[r] = qq;
+        sp[(j + r) * 2] = a - r; sp[(j + r) * 2 + 1] = b - r;
+    }
+    puff_sh[tl][r] = sh; puff_sp[tl][r] = sp;
 }
 /* a soft, lit smoke (or flame) puff: radius r, colours c0 (lit) .. c0+n-1 (shadow) */
 void fx_puff(int x, int y, int r, int c0, int n, int thin, u32 seed)
 {
-    int i, j, d, xa, xb, ya, yb;
-    u8 lut[256], tq;
-    const u8 *sh, *qq;
+    int i, j, d, tl, xa, xb, ya, yb;
+    const u8 *lut, *sh;
+    const short *sp;
+    (void)seed;
     if (r < 1) { pp(x, y, c0 + n / 2); return; }
     if (r > PUFF_RMAX) r = PUFF_RMAX;
-    if (!puff_sh[r]) puff_make(r);
-    sh = puff_sh[r]; qq = puff_q[r]; d = 2 * r + 1;
-    for (i = 0; i < 255; i++) lut[i] = c0 + (i * n >> 8);
-    tq = (u8)(seed * 37);                                   /* a different thinning per puff */
+    tl = (thin + 20) / 40; if (tl >= PUFF_TL) tl = PUFF_TL - 1;
+    if (!puff_sh[tl][r]) puff_make(r, tl);
+    sh = puff_sh[tl][r]; sp = puff_sp[tl][r]; d = 2 * r + 1;
+    {   /* the colour table of the last (c0, n): rebuilt only when they change */
+        static u8 lc0 = 0, ln = 0, lt[256];
+        if (lc0 != c0 || ln != n) { for (i = 0; i < 255; i++) lt[i] = c0 + (i * n >> 8); lc0 = c0; ln = n; }
+        lut = lt;
+    }
     ya = y - r < clip_y0 ? clip_y0 - y : -r;
     yb = y + r >= clip_y1 ? clip_y1 - 1 - y : r;
-    xa = x - r < clip_x0 ? clip_x0 - x : -r;
-    xb = x + r >= clip_x1 ? clip_x1 - 1 - x : r;
     for (j = ya; j <= yb; j++) {
         u8 *row = fb + (y + j) * SCR_W + x;
-        const u8 *s1 = sh + (j + r) * d + r, *q1 = qq + (j + r) * d + r;
+        const u8 *s1 = sh + (j + r) * d + r;
+        xa = sp[(j + r) * 2]; xb = sp[(j + r) * 2 + 1];
+        if (x + xa < clip_x0) xa = clip_x0 - x;
+        if (x + xb >= clip_x1) xb = clip_x1 - 1 - x;
         for (i = xa; i <= xb; i++) {
             u8 v = s1[i];
-            if (v == 255) continue;
-            if (thin && (u8)(q1[i] ^ tq) < thin) continue;
-            row[i] = lut[v];
+            if (v != 255) row[i] = lut[v];
         }
         dirty[y + j] = 1;
     }
@@ -198,10 +210,10 @@ void fx_flames(int x, int y, int w, int h, u32 seed)
     for (k = -w; k <= w; k++) {
         u32 q = hsh(seed + k * 37 + (frame_cnt / 3) * 911);
         int th = h * (40 + (int)(q & 63)) / 100 * (w - abs(k) / 2 + 1) / (w + 1);
+        int j1 = (th + 1) / 4, j2 = (th + 1) / 2, j3 = (th + 1) * 4 / 5, j7 = (th + 1) * 7 / 10;
         for (j = 0; j < th; j++) {
-            double f = (double)j / (th + 1);
-            int c = f < 0.25 ? C_FIRE + 0 : f < 0.5 ? C_FIRE + 1 : f < 0.8 ? C_FIRE + 2 : C_FIRE + 3;
-            if (f > 0.7 && (hsh(q + j) & 3) == 0) continue;
+            int c = j < j1 ? C_FIRE + 0 : j < j2 ? C_FIRE + 1 : j < j3 ? C_FIRE + 2 : C_FIRE + 3;
+            if (j > j7 && ((q >> (j & 15)) & 3) == 0) continue;
             pp(x + k, y - j, c);
         }
         if (y >= clip_y0 && y < clip_y1) dirty[y] = 1;
