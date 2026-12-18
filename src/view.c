@@ -52,7 +52,13 @@ static void set_tod_palette(int idx)
     pal_set(C_SLIGHT, k[6][0], k[6][1], k[6][2]);
     {   /* hospital ship: white hull, lit at night, green band, red crosses */
         int night = idx < 10 || idx >= 41 || idx == 49 || idx == 51;
-        pal_set(C_SWHITE, night ? 235 : (k[5][0] + 255) / 2, night ? 235 : (k[5][1] + 255) / 2, night ? 225 : (k[5][2] + 255) / 2);
+        pal_set(C_SWHITE, night ? 235 : (k[5][0] + 255 * 3) / 4, night ? 235 : (k[5][1] + 255 * 3) / 4, night ? 225 : (k[5][2] + 255 * 3) / 4);
+        {   /* its mid and shadow whites and dark window panes (lit at night) in the free entries 253..255 */
+            u8 wr = palette[C_SWHITE * 3], wg = palette[C_SWHITE * 3 + 1], wb = palette[C_SWHITE * 3 + 2];
+            pal_set(253, wr * 70 / 100, wg * 72 / 100, wb * 80 / 100);
+            pal_set(254, wr * 87 / 100, wg * 88 / 100, wb * 92 / 100);
+            if (night) pal_set(255, 250, 220, 140); else pal_set(255, wr * 30 / 100, wg * 33 / 100, wb * 40 / 100);
+        }
         pal_set(C_SGREEN, 30, night ? 120 : 100, 40);
         pal_set(C_SCROSS, 220, 20, 20);
     }
