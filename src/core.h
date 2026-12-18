@@ -76,7 +76,7 @@ enum { PAN_C, PAN_L, PAN_R };
 extern u8 lang, difficulty, ctrl_mode, music_on, mus_game, sky_on, aid_aim, aid_map, son_on;
 extern u8 game_mode, mis_no, mis_rec[16], car_rank, car_medals;   /* [S] */
 extern u16 car_tons, car_ships, car_id;                              /* [S] */
-extern char car_cap[11];                                             /* [S] */
+extern char car_cap[24];                                             /* [S] */
 extern u8 car_log[64 * 4];                                           /* [S] */
 extern u8 game_over, tick_acc, time_scale, paused;
 extern u8 clk_sec, clk_min, clk_hour, clk_day, tod_idx;

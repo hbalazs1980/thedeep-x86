@@ -259,7 +259,10 @@ int main_menu(void)
             c = 0;
             break;
         case 1:
-            if (slot_pick(1)) return 2;
+            g = slot_pick(1);
+            if (g && game_load(g)) return 2;
+            if (g) post_msg(S(m_loaderr), 2);
+            title_screen(); page_close();
             break;
         case 2: log_view(); title_screen(); page_close(); break;
         case 3: ctrl_mode = (ctrl_mode + 1) % 3; settings_save(); break;

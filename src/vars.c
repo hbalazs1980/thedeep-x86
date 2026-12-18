@@ -4,7 +4,7 @@
 u8 lang = 0, difficulty = 1, ctrl_mode = 1, music_on = 1, mus_game = 1, sky_on = 1, aid_aim = 1, aid_map = 1, son_on = 1;
 u8 game_mode = GM_FREE, mis_no, mis_rec[16], car_rank, car_medals;
 u16 car_tons, car_ships, car_id;
-char car_cap[11];
+char car_cap[24];
 u8 car_log[64 * 4];
 u8 game_over, tick_acc, time_scale, paused;
 u8 clk_sec, clk_min, clk_hour, clk_day, tod_idx = 12;

@@ -201,6 +201,15 @@ int game_loop(void)
         if (!map_on && KH(A_MAP)) { map_open(); }
         else if (map_on && map_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
         if (!map_on && page_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
+        if (!map_on && (kpress[SC_F1] || kpress[SC_F2]) && game_mode != GM_TUT) {   /* save / load (slots.asm) */
+            int n, ld = kpress[SC_F2];
+            n = slot_pick(ld);
+            page_close();
+            if (n && !ld) post_msg(game_save(n) ? S(m_saved) : S(m_loaderr), 3);
+            else if (n) post_msg(game_load(n) ? S(m_loaded) : S(m_loaderr), 3);
+            last_frame = frame_cnt; in_reset = 1;
+            continue;
+        }
         if (in_reset) { in_reset = 0; input_reset(); }
         handle_input();
         d = frame_cnt - last_frame;
@@ -371,6 +380,18 @@ int main(void)
         plat_shutdown(); return 0;
     }
     if (getenv("THEDEEP_UNIFORM")) { void uniform_test(const char *); uniform_test(getenv("THEDEEP_UNIFORM")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_LOG")) {    /* test: a patrol log with five patrols, then the hall of fame */
+        int i;
+        strcpy(car_cap, "KOVÁCS P."); car_id = 77; mis_no = 5; car_rank = 1; car_tons = 0; car_ships = 0;
+        for (i = 0; i < 5; i++) {
+            u8 *e = car_log + i * 4; int t = 40 + i * 37;
+            e[0] = t & 255; e[1] = t >> 8; e[2] = (1 + i % 3) | ((i == 3) << 5); e[3] = 1 + (i == 2);
+            car_tons += t; car_ships += 1 + i % 3;
+        }
+        car_log[5 * 4 + 3] = 1;
+        career_save(); hof_update();
+        log_view(); plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_END")) { void end_test(int); game_mode = GM_CAREER; end_test(atoi(getenv("THEDEEP_END"))); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_BRIEF")) {  /* test: the briefing officer for mission n */
         if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
@@ -385,7 +406,7 @@ int main(void)
         r = main_menu();
         if (r == 0) break;
         if (r == 1) mission_start();
-        else { title_mode = 0; page_close(); in_reset = 1; game_loop(); }
+        else mission_resume();
     }
     plat_shutdown();
     printf("THE DEEP x86 - %s\n", plat_info);

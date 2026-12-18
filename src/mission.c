@@ -242,22 +242,26 @@ static int fail_page(int kind)
 /* ---------------------------------------------------------------- the flow */
 static int mission_end(void);
 
-void mission_start(void)
+/* the game, then its end; resume = a loaded game goes on where it was */
+static void mission_run(int resume)
 {
     retry_f = 0;
     for (;;) {
-        if (game_mode == GM_CAREER) load_rec(mis_no);
-        else if (game_mode == GM_TUT) load_rec(NMIS);
-        else if (game_mode == GM_RAND && !retry_f) random_mission();
-        if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
-        new_game();
-        weather();
-        hosp_ship();
-        if (briefing()) { scr_close(); return; }      /* ESC: back to the main menu */
-        title_mode = 0;
-        page_close();
-        apply_mission();
-        wx_vis();
+        if (!resume) {
+            if (game_mode == GM_CAREER) load_rec(mis_no);
+            else if (game_mode == GM_TUT) load_rec(NMIS);
+            else if (game_mode == GM_RAND && !retry_f) random_mission();
+            if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
+            new_game();
+            weather();
+            hosp_ship();
+            if (briefing()) { scr_close(); return; }      /* ESC: back to the main menu */
+            title_mode = 0;
+            page_close();
+            apply_mission();
+            wx_vis();
+        } else { title_mode = 0; page_close(); panel_init(); }
+        resume = 0;
         music_play(TUNE_GAME);
         in_reset = 1;
         game_loop();
@@ -265,6 +269,39 @@ void mission_start(void)
         if (mission_end()) return;
         retry_f = 1;
     }
+}
+void mission_start(void) { mission_run(0); }
+void mission_resume(void) { mission_run(1); }
+
+/* the date of career mission i (log page): the briefing's date line up to the comma */
+const char *mis_date(int i)
+{
+    static char b[40];
+    const char *t = (const char *)brief_tab[lang][i];
+    int n;
+    t += strlen(t) + 1;
+    for (n = 0; t[n] && t[n] != ',' && n < 38; n++) b[n] = t[n];
+    b[n] = 0;
+    return b;
+}
+
+/* the career is complete: the finale picture and the march, then the hall of fame */
+void career_done(void)
+{
+    int y;
+    music_play(TUNE_FINALE);
+    page_open();
+    pic_show(PIC_FINALE, 0);
+    pal_set(C_PAGEBG, 10, 14, 34);
+    for (y = PIC_H; y < 480; y++) hline(0, 639, y, C_PAGEBG);
+    hline(0, 639, PIC_H, C_BRASS + 2);
+    rect(1, 1, 638, 478, C_BRASS + 4);
+    text_sh(320 - text_w(S(s_carend), 2) / 2, 330, S(s_carend), C_YELLOW, C_BLACK, 2);
+    text_sh(320 - text_w(str_tab[lang][S_r_0 + (car_rank > 5 ? 5 : car_rank)], 2) / 2, 366, str_tab[lang][S_r_0 + (car_rank > 5 ? 5 : car_rank)], C_CREAM, C_BLACK, 2);
+    text_sh(320 - text_w(car_cap, 2) / 2, 392, car_cap, C_CREAM, C_BLACK, 2);
+    text_sh(320 - text_w(S(s_space), 2) / 2, 446, S(s_space), C_YELLOW, C_BLACK, 2);
+    scr_wait();
+    hof_show();
 }
 
 /* -> 1 back to the menu, 0 play (again / the next career mission) */
