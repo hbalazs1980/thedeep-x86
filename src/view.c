@@ -661,8 +661,8 @@ static void sea_luts(void)
     if (lut_ss == sea_state && lut_zm == zoom) return;
     lut_ss = sea_state; lut_zm = zoom;
     for (r = 0; r < VIEW_H - HORIZON; r++) {
-        int re = sea_reff(r + 1), base = re * N_SEA / (VIEW_H - HORIZON);
-        int amp = amp_t[sea_state & 3] * (re < 50 ? 20 + re : 70) / 70, ft = foam_t[sea_state & 3];
+        int re = sea_reff(r + 1), base = re * N_SEA / (VIEW_H - HORIZON), ra = zoom ? r + 1 : re;
+        int amp = amp_t[sea_state & 3] * (ra < 50 ? 20 + ra : 70) / 70, ft = foam_t[sea_state & 3];
         for (v = 0; v < 256; v++) {
             int c;
             if (v >= 192) {
@@ -917,7 +917,7 @@ static void wave_wash(void)
     int lvl, x, i;
     const u8 *m3 = sea_mip[3];
     if (sea_state < 2 || (sub_depth >> 8) < 6 || zoom > 1) return;
-    lvl = heave_px - (sea_state == 3 ? 8 : 4);
+    lvl = (zoom ? heave_px * 5 / 8 : heave_px) - (sea_state == 3 ? 8 : 4);
     if (getenv("THEDEEP_WASH")) lvl = atoi(getenv("THEDEEP_WASH"));
     if (lvl <= 0) return;
     lvl = lvl * 14;
