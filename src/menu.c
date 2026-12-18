@@ -68,6 +68,9 @@ void opening_screen(void)
         if (i == 0) logo_draw(320, 322);
         else text_c(ys[i], s, cols[i], 2);
     }
+#ifdef BUILD_ID
+    text_sh(632 - text_w(BUILD_ID, 1), 22, BUILD_ID, C_CREAM, C_BLACK, 1);    /* in the picture, top right */
+#endif
     music_title();
     for (;;) {
         frame_present();
@@ -265,7 +268,7 @@ int main_menu(void)
             title_screen(); page_close();
             break;
         case 2: log_view(); title_screen(); page_close(); break;
-        case 3: ctrl_mode = (ctrl_mode + 1) % 3; settings_save(); break;
+        case 3: ctrl_mode = !ctrl_mode; settings_save(); break;
         case 4: difficulty = (difficulty + 1) % 3; settings_save(); break;
         case 5: lang ^= 1; settings_save(); break;
         case 6: keys_menu(); title_screen(); page_close(); break;

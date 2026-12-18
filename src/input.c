@@ -20,9 +20,24 @@ void kbd_edges(void)
     u8 j;
     memset(kpress, 0, sizeof kpress);
     while ((k = plat_getkey()) != 0) kpress[k & 255] = 1;
-    /* joystick: fire = SPACE, stick = cursor keys */
-    j = plat_joy();
-    if ((j & 16) && !(jprev & 16)) kpress[SC_SPACE] = 1;
+    /* joystick (game port, unless the controls are keyboard only): the stick
+       steers and dives like the cursor keys (the bound keys of those actions),
+       fire = torpedo; fire held + stick down / up = flood / blow the tanks */
+    j = ctrl_mode ? plat_joy() : 0;
+    if (j != jprev) {
+        static const u8 act[4] = {A_UP, A_DOWN, A_LEFT, A_RIGHT};
+        int b, f = j & 16;
+        for (b = 0; b < 4; b++) {
+            int a = act[b], on = (j >> b) & 1, was = (jprev >> b) & 1;
+            if (f && b < 2) a = b == 0 ? A_BLOW : A_FLOOD;
+            if (on && !was) { key_down[key_bind[a]] = 1; kpress[key_bind[a]] = 1; }
+            if (!on && was) {
+                key_down[key_bind[a]] = 0;
+                if (b < 2) key_down[key_bind[b == 0 ? A_BLOW : A_FLOOD]] = 0, key_down[key_bind[act[b]]] = 0;
+            }
+        }
+        if (f && !(jprev & 16) && !(j & 15)) kpress[key_bind[A_FIRE]] = kpress[SC_SPACE] = 1;
+    }
     jprev = j;
     if (kpress[SC_F3]) music_toggle();
 }

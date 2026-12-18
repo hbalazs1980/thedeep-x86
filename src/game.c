@@ -260,7 +260,7 @@ void settings_load(void)
     u8 b[12];
     if (!f) return;
     if (fread(b, 1, 12, f) == 12 && !memcmp(b, "TDC1", 4)) {
-        lang = b[4] & 1; difficulty = b[5] % 3; ctrl_mode = b[6] % 3; music_on = b[7] & 1;
+        lang = b[4] & 1; difficulty = b[5] % 3; ctrl_mode = b[6] ? 1 : 0; music_on = b[7] & 1;
         mus_game = b[8] & 1; sky_on = b[9] & 1; aid_aim = b[9] >> 1 & 1; aid_map = b[9] >> 2 & 1;
         son_on = b[9] >> 3 & 1; kb_hu = b[10] & 1;
     }
@@ -373,6 +373,7 @@ int main(void)
     t0 = plat_ms();
     if (getenv("THEDEEP_AUTO")) auto_n = atoi(getenv("THEDEEP_AUTO"));
     settings_load();
+    if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));   /* test: language for every hook */
     key_load();
     snd_init();
     if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }

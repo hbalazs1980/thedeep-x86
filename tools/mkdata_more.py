@@ -22,6 +22,9 @@ def export_strings(G, write):
         groups += ov
     groups += [('bo_sub', 'SÜLLYESSZ EL TENGERALATTJÁRÓT:', 'SINK SUBMARINES:'),
                ('bo_esb', 'OLASZ TENGERALATTJÁRÓ A KÖRZETBEN!', 'ITALIAN SUBMARINE IN THE AREA!')]
+    pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
+          's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK')}
+    groups = [(lab,) + pc[lab] if lab in pc else (lab, hu, en) for lab, hu, en in groups]
     for i, (hu, en) in enumerate(G['KEY_ACTS']):
         groups.append(('ka_%d' % i, hu, en))
     seen, items = set(), []

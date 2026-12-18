@@ -1,7 +1,9 @@
 # THE DEEP x86 - build: make (DOS exe + host test runner)
 DJGPP ?= /opt/djgpp
 DCC = $(DJGPP)/bin/i586-pc-msdosdjgpp-gcc
-CFLAGS = -O2 -Wall -Wno-unused-function -Isrc
+CFLAGS = -O2 -Wall -Wno-unused-function -Isrc -DBUILD_ID='"$(BUILD_ID)"'
+# BUILD <commit count> <hash>, '+' when the tree has changes: commit first, then build
+BUILD_ID := BUILD $(shell git rev-list --count HEAD 2>/dev/null) $(shell git rev-parse --short=7 HEAD 2>/dev/null | tr a-f A-F)$(shell git diff --quiet HEAD 2>/dev/null || echo +)
 GAME = $(filter-out src/plat_dos.c src/plat_host.c src/smoke.c,$(wildcard src/*.c)) $(wildcard src/gen/*.c)
 all: build/THEDEEP.EXE build/thedeep_host data/THEDEEP.SEA
 data/THEDEEP.SEA: tools/mksea.py
