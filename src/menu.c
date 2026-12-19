@@ -229,15 +229,63 @@ int fp_air(int k) { return fp_cfg[5 + k]; }   /* scouts (0) / bombers (1) per ho
 /* ---------------------------------------------------------------- main menu */
 static void set_menu(void)
 {
-    static const int def[7] = {MS_MUS, MS_AIM, MS_MAP, MS_SKY, MS_SON, MS_GMUS, S_s_mback};
-    static u8 *const vars[6] = {&music_on, &aid_aim, &aid_map, &sky_on, &son_on, &mus_game};
-    int c = 0;
+    /* three pages; ELŐZŐ / KÖVETKEZŐ OLDAL switch between them */
+    static const int p1[6] = {MS_DIFF, S_s_mlang, MS_CTRL, S_s_mkeys, S_s_mnext, S_s_mback};
+    static const int p2[7] = {MS_MUS, MS_GMUS, MS_SKY, MS_SON, S_s_mprev, S_s_mnext, S_s_mback};
+    static const int p3[4] = {MS_AIM, MS_MAP, S_s_mprev, S_s_mback};
+    static const int *const pd[3] = {p1, p2, p3};
+    static const int pn[3] = {6, 7, 4}, pt[3] = {S_s_set1, S_s_set2, S_s_set3};
+    int pg = 0, c = 0, it;
     for (;;) {
-        c = menu_run(def, 7, S_y_mset, c);
-        if (c < 0 || c >= 6) return;
-        *vars[c] ^= 1;
-        if (c == 0) { if (music_on) music_title(); else music_stop(); }
+        c = menu_run(pd[pg], pn[pg], pt[pg], c);
+        if (c < 0) return;
+        it = pd[pg][c];
+        switch (it) {
+        case S_s_mback: return;
+        case S_s_mnext: pg++; c = 0; continue;
+        case S_s_mprev: pg--; c = 0; continue;
+        case MS_DIFF: difficulty = (difficulty + 1) % 3; break;
+        case S_s_mlang: lang ^= 1; break;
+        case MS_CTRL: ctrl_mode = !ctrl_mode; break;
+        case S_s_mkeys: keys_menu(); title_screen(); page_close(); continue;
+        case MS_MUS: music_on ^= 1; if (music_on) music_title(); else music_stop(); break;
+        case MS_GMUS: mus_game ^= 1; break;
+        case MS_SKY: sky_on ^= 1; break;
+        case MS_SON: son_on ^= 1; break;
+        case MS_AIM: aid_aim ^= 1; break;
+        case MS_MAP: aid_map ^= 1; break;
+        }
         settings_save();
+    }
+}
+
+/* JÁTÉKÁLLÁS / KARRIER: -> 2 a game was loaded, 0 back */
+static int save_menu(void)
+{
+    static const int sm[4] = {S_s_mload, S_s_mcsav, S_s_mcld, S_s_mback};
+    int c = 0, g;
+    for (;;) {
+        c = menu_run(sm, 4, S_s_msav, c);
+        switch (c) {
+        case 0:
+            g = slot_pick(1);
+            if (g && game_load(g)) return 2;
+            title_screen(); page_close();
+            if (g) post_msg(S(m_loaderr), 2);
+            break;
+        case 1:
+            g = career_save_slot();
+            title_screen(); page_close();
+            if (g) post_msg(S(s_csaved), 2);
+            break;
+        case 2:   /* the career becomes current; back in the main menu */
+            g = career_load_slot();
+            title_screen(); page_close();
+            if (g > 0) { post_msg(S(s_cldd), 2); return 0; }
+            if (g < 0) post_msg(S(m_loaderr), 2);
+            break;
+        default: return 0;
+        }
     }
 }
 
@@ -268,7 +316,7 @@ static int mode_menu(void)
 /* the title loop: -> 1 start a mission (game_mode set), 2 a game was loaded, 0 exit */
 int main_menu(void)
 {
-    static const int mm[10] = {S_s_mnew, S_s_mload, S_s_mlog, S_s_muni, MS_CTRL, MS_DIFF, S_s_mlang, S_s_mkeys, S_y_mset, S_s_mexit};
+    static const int mm[6] = {S_s_mnew, S_s_msav, S_s_mlog, S_s_muni, S_y_mset, S_s_mexit};
     int c = 0, g;
     engine_vol = 0;
     if (tr_back) {   /* after a lesson: straight back to KIKÉPZÉS */
@@ -276,7 +324,7 @@ int main_menu(void)
         if (train_menu() >= 0) { game_mode = GM_TUT; return 1; }
     }
     for (;;) {
-        c = menu_run(mm, 10, S_s_mmain, c < 0 ? 0 : c);
+        c = menu_run(mm, 6, S_s_mmain, c < 0 ? 0 : c);
         switch (c) {
         case 0:
             g = mode_menu();
@@ -284,10 +332,7 @@ int main_menu(void)
             c = 0;
             break;
         case 1:
-            g = slot_pick(1);
-            if (g && game_load(g)) return 2;
-            if (g) post_msg(S(m_loaderr), 2);
-            title_screen(); page_close();
+            if (save_menu() == 2) return 2;
             break;
         case 2: log_view(); title_screen(); page_close(); break;
         case 3:   /* the jacket of the saved career, any time, with the march */
@@ -297,12 +342,8 @@ int main_menu(void)
             music_title();
             title_screen(); page_close();
             break;
-        case 4: ctrl_mode = !ctrl_mode; settings_save(); break;
-        case 5: difficulty = (difficulty + 1) % 3; settings_save(); break;
-        case 6: lang ^= 1; settings_save(); break;
-        case 7: keys_menu(); title_screen(); page_close(); break;
-        case 8: set_menu(); break;
-        case 9: return 0;
+        case 4: set_menu(); break;
+        case 5: return 0;
         }
     }
 }

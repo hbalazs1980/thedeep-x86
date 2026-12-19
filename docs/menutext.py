@@ -1,0 +1,61 @@
+# PC main menu (6 items), the paged SETTINGS menu and the SAVED GAMES / CAREER submenu (BUILD 40)
+import re
+
+HU_MAIN = '''<table><tr><th style="width:32%%">Főmenü</th><th>Funkció</th></tr>
+<tr><td>ÚJ JÁTÉK</td><td>A játékmód választása (4. fejezet).</td></tr>
+<tr><td>JÁTÉKÁLLÁS / KARRIER</td><td>Almenü: <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> (egy elmentett játék folytatása az öt mentési hely egyikéről), <b>KARRIER MENTÉSE</b> és <b>KARRIER BETÖLTÉSE</b> (lásd lent, Mentés és betöltés).</td></tr>
+<tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>
+<tr><td>ZUBBONYOM</td><td>A mentett karrier egyenruhája bármikor, a rangjelzéssel és a kitüntetésekkel, induló zenével. Karrier nélkül a „CSAK KARRIER ESETÉN ELÉRHETŐ” üzenet jelenik meg. SPACE vagy ESC: vissza.</td></tr>
+<tr><td>BEÁLLÍTÁSOK</td><td>Három oldalas almenü: nehézség, nyelv, irányítás, billentyűk átdefiniálása, zene, játékzene, égbolt, szonárcsippanás, célzási segéd, térképjelölések (lásd lent).</td></tr>
+<tr><td>KILÉPÉS A JÁTÉKBÓL</td><td>Vissza a DOS-ba.</td></tr>
+</table>
+<h3>Beállítások: kényelmi segítségek és valósághű játék</h3>
+<p>A főmenü <b>BEÁLLÍTÁSOK</b> pontja egy <b>három oldalas</b> almenüt nyit; a fejléc mutatja, hányadik oldalon vagy („BEÁLLÍTÁSOK 1/3”). A <kbd>↑</kbd> <kbd>↓</kbd> választ, a <kbd>SPACE</kbd>/<kbd>ENTER</kbd> átkapcsolja a kijelölt pontot (BE ↔ KI, illetve a következő értékre), a <b>KÖVETKEZŐ OLDAL</b> és az <b>ELŐZŐ OLDAL</b> lapoz, a <b>VISSZA</b> vagy az <kbd>ESC</kbd> bármelyik oldalról visszavisz a főmenübe. A beállítás azonnal érvényes, egy elkezdett küldetésre is, és a játék megjegyzi (THEDEEP.CFG).</p>
+<table><tr><th style="width:32%%">Pont</th><th>Mit kapcsol</th></tr>
+<tr><td colspan="2"><b>1. oldal: játékmenet</b></td></tr>
+<tr><td>NEHÉZSÉG</td><td>Könnyű / normál / nehéz (lásd lent).</td></tr>
+<tr><td>NYELV</td><td>Magyar / angol. Minden szöveg, a küldetések és az eligazítások is átváltanak.</td></tr>
+<tr><td>IRÁNYÍTÁS</td><td>Csak billentyűzet / billentyűzet + joystick (game port).</td></tr>
+<tr><td>BILLENTYŰK ÁTDEFINIÁLÁSA</td><td>Bármelyik játékbeli funkció tetszőleges billentyűre tehető (lásd lent).</td></tr>
+<tr><td colspan="2"><b>2. oldal: hang és kép</b></td></tr>
+'''
+EN_MAIN = '''<table><tr><th style="width:32%%">Main menu</th><th>Function</th></tr>
+<tr><td>NEW GAME</td><td>Choose a game mode (chapter 4).</td></tr>
+<tr><td>SAVED GAMES / CAREER</td><td>Submenu: <b>LOAD SAVED GAME</b> (continue a saved game from one of the five save slots), <b>SAVE CAREER</b> and <b>LOAD CAREER</b> (see below, Saving and loading).</td></tr>
+<tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>
+<tr><td>MY UNIFORM</td><td>The uniform of the saved career at any time, with the rank lace and the decorations, to a march. Without a career it shows ONLY AVAILABLE IN A CAREER. SPACE or ESC: back.</td></tr>
+<tr><td>SETTINGS</td><td>A three-page submenu: difficulty, language, controls, redefine keys, music, game music, sky, sonar ping, aiming aid, chart contacts (see below).</td></tr>
+<tr><td>EXIT GAME</td><td>Back to DOS.</td></tr>
+</table>
+<h3>Settings: convenience aids and realistic play</h3>
+<p>The <b>SETTINGS</b> item of the main menu opens a <b>three-page</b> submenu; the heading shows the page ("SETTINGS 1/3"). <kbd>↑</kbd> <kbd>↓</kbd> select, <kbd>SPACE</kbd>/<kbd>ENTER</kbd> toggles the selected item (ON ↔ OFF, or the next value), <b>NEXT PAGE</b> and <b>PREVIOUS PAGE</b> turn the pages, <b>BACK</b> or <kbd>ESC</kbd> returns to the main menu from any page. A change takes effect at once, also in a mission already started, and the game remembers it (THEDEEP.CFG).</p>
+<table><tr><th style="width:32%%">Item</th><th>What it switches</th></tr>
+<tr><td colspan="2"><b>Page 1: gameplay</b></td></tr>
+<tr><td>DIFFICULTY</td><td>Easy / normal / hard (see below).</td></tr>
+<tr><td>LANGUAGE</td><td>English / Hungarian. All texts switch, including missions and briefings.</td></tr>
+<tr><td>CONTROLS</td><td>Keyboard only / keyboard + joystick (game port).</td></tr>
+<tr><td>REDEFINE KEYS</td><td>Put any game function on any key (see below).</td></tr>
+<tr><td colspan="2"><b>Page 2: sound and picture</b></td></tr>
+'''
+HU_CAR = ('''<p><b>Karrier mentése és betöltése a főmenüből.</b> A főmenü <b>JÁTÉKÁLLÁS / KARRIER</b> almenüjében a <b>KARRIER MENTÉSE</b> az aktuális karriert (a kapitány nevét, a küldetést, a rangot, a kitüntetéseket, az összes BRT-t és hajót, valamint a hadinaplót) menti el, küldetés nélkül. A hely ugyanúgy választható az öt mentési hely közül, mint a játékállásnál; a felülírt helyen lévő régi mentés elveszik. Az ilyen hely felirata „KARRIER (MENTÉS A FŐMENÜBŐL)  KÜLDETÉS: n”, alatta „KARRIER: név”. Ha nincs mentett karrier, a „NINCS MENTETT KARRIER” üzenet jelenik meg.
+A <b>KARRIER BETÖLTÉSE</b> egy így mentett karriert (vagy egy karrier közben készült játékállás karrierjét) teszi az aktuálissá: felülírja vele a THEDEEP.CAR fájlt, és <b>a főmenüben maradsz</b> („KARRIER BETÖLTVE”); innen az ÚJ JÁTÉK → KARRIER → KARRIER FOLYTATÁSA viszi tovább, a NAPLÓ és a ZUBBONYOM is ezt a kapitányt mutatja. Más játékmód mentésénél a „EZ A HELY NEM TARTALMAZ KARRIERT” üzenet jelenik meg. A JÁTÉKÁLLÁS BETÖLTÉSE (és játék közben az <kbd>F2</kbd>) a csak karriert tartalmazó helyet nem tölti be.</p>
+''')
+EN_CAR = ('''<p><b>Saving and loading a career from the main menu.</b> In the <b>SAVED GAMES / CAREER</b> submenu of the main menu, <b>SAVE CAREER</b> saves the current career (the captain's name, mission, rank, decorations, total GRT and ships, and the patrol log) without a mission. You choose the slot from the five save slots just like for a saved game; the old save in that slot is lost. Such a slot reads "CAREER (SAVED FROM THE MENU)  MISSION: n" and below it "CAREER: name". With no saved career the message NO SAVED CAREER appears.
+<b>LOAD CAREER</b> makes a career saved this way (or the career of a game saved during a career) the current one: it writes it over THEDEEP.CAR and <b>you stay in the main menu</b> ("CAREER LOADED"); from there NEW GAME → CAREER → CONTINUE CAREER goes on, and the LOG and MY UNIFORM show this captain too. A slot of another game mode gives THIS SLOT HOLDS NO CAREER. LOAD SAVED GAME (and <kbd>F2</kbd> in the game) does not load a career-only slot.</p>
+''')
+
+def apply(s, hu, sub):
+    if hu:
+        s = sub(s, r'<table><tr><th style="width:32%%">Főmenü</th>.*?<tr><td>ZENE: BE / KI</td>', HU_MAIN + '<tr><td>ZENE: BE / KI</td>', True)
+        s = sub(s, '<tr><td>CÉLZÁSI SEGÉD: BE / KI</td>', '<tr><td colspan="2"><b>3. oldal: kényelmi segítségek</b></td></tr>\n<tr><td>CÉLZÁSI SEGÉD: BE / KI</td>')
+        s = sub(s, 'Csak a küldetés közbeni zenét a lenti JÁTÉKZENE pont', 'Csak a küldetés közbeni zenét a JÁTÉKZENE pont')
+        s = sub(s, '<p>A főmenü <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> pontja ugyanezt az oldalt nyitja meg.', '<p>A főmenü <b>JÁTÉKÁLLÁS / KARRIER → JÁTÉKÁLLÁS BETÖLTÉSE</b> pontja ugyanezt az oldalt nyitja meg.')
+        s = sub(s, 'felülírja vele a THEDEEP.CAR és a THEDEEP.LOG fájlt', 'felülírja vele a THEDEEP.CAR fájlt (a PC-n ez a hadinaplót is tartalmazza)')
+        s = sub(s, r'(A küldetések száma 35-re nőtt.*?hadinaplót is újrakezdi\)\.</p>\n)', r'\1' + HU_CAR.replace('\\', '\\\\'), True)
+    else:
+        s = sub(s, r'<table><tr><th style="width:32%%">Main menu</th>.*?<tr><td>MUSIC: ON / OFF</td>', EN_MAIN + '<tr><td>MUSIC: ON / OFF</td>', True)
+        s = sub(s, '<tr><td>AIMING AID: ON / OFF</td>', '<tr><td colspan="2"><b>Page 3: convenience aids</b></td></tr>\n<tr><td>AIMING AID: ON / OFF</td>')
+        s = sub(s, '<p>The <b>LOAD SAVED GAME</b> item of the main menu opens the same page.', '<p>The <b>SAVED GAMES / CAREER → LOAD SAVED GAME</b> item of the main menu opens the same page.')
+        s = sub(s, 'it writes it over THEDEEP.CAR and THEDEEP.LOG', 'it writes it over THEDEEP.CAR (on the PC this also holds the patrol log)')
+        s = sub(s, r'(There are now 35 missions in a new order.*?restarts the patrol log\)\.</p>\n)', r'\1' + EN_CAR.replace('\\', '\\\\'), True)
+    return s

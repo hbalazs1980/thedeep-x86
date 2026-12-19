@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The PC manual (HU/EN) from the Enterprise manual (docs/ep): PC chapters and texts (pctext.py),
 PC screenshots (docs/shots, figs.py).  Writes docs/out/manual_<lang>.html + img/, then PDF with Chrome."""
-import os, re, shutil, subprocess, sys
+import menutext, os, re, shutil, subprocess, sys
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
@@ -92,12 +92,10 @@ def build(lang):
                '<h1>THE DEEP</h1><div class="sub">%s</div><div class="small">PC 486 · VGA 640×480 · Sound Blaster<br>MS-DOS 6 / DR-DOS 5</div></div>'
                % (lang, 'Használati útmutató' if hu else 'Manual'), s, count=1, flags=re.S)
     s = sub(s, '<title>THE DEEP', '<title>THE DEEP PC')
+    s = menutext.apply(s, hu, sub)
     if hu:
         s = sub(s, 'valós idejű tengeralattjáró-szimulátor Enterprise-ra.', 'valós idejű tengeralattjáró-szimulátor 486-os PC-re (MS-DOS), az Enterprise 128-as eredeti teljes átirata.')
         s = sub(s, r'<p class="note"><b>Gyors kezdés:</b>.*?</p>', '<p class="note"><b>Gyors kezdés:</b> a főmenü ÚJ JÁTÉK → KIKÉPZÉS pontjában tíz lecke vezet végig a hajó kezelésén, a merüléstől a torpedótámadásig. Játék közben a <kbd>H</kbd> mindig megmondja a következő lépést, a <kbd>K</kbd> a billentyűket.</p>', True)
-        s = sub(s, 'Csak billentyűzet / billentyűzet + belső joystick / billentyűzet + külső joystick.', 'Csak billentyűzet / billentyűzet + joystick (game port).')
-        s = sub(s, '<tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>', '<tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>\n<tr><td>ZUBBONYOM</td><td>A mentett karrier egyenruhája bármikor, a rangjelzéssel és a kitüntetésekkel, induló zenével. Karrier nélkül a „CSAK KARRIER ESETÉN ELÉRHETŐ” üzenet jelenik meg. SPACE vagy ESC: vissza.</td></tr>')
-        s = sub(s, '<td>Vissza az IS-BASIC-be.</td>', '<td>Vissza a DOS-ba.</td>')
         s = sub(s, '<kbd>ESC</kbd> vagy <kbd>STOP</kbd>', '<kbd>ESC</kbd>')
         s = sub(s, 'az <kbd>ESC</kbd> vagy a <kbd>STOP</kbd> megállítja', 'az <kbd>ESC</kbd> megállítja')
         s = sub(s, '= vissza az IS-BASIC-be.', '= vissza a DOS-ba.')
@@ -109,10 +107,7 @@ def build(lang):
         s = sub(s, 'oda, ahonnan a játékot betöltötted (SD-kártyán ugyanabba a könyvtárba)', 'a játék könyvtárába')
     else:
         s = sub(s, 'real-time submarine simulator for the Enterprise.', 'real-time submarine simulator for the 486 PC (MS-DOS), a complete port of the Enterprise 128 original.')
-        s = sub(s, '<tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>', '<tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>\n<tr><td>MY UNIFORM</td><td>The uniform of the saved career at any time, with the rank lace and the decorations, to a march. Without a career it shows ONLY AVAILABLE IN A CAREER. SPACE or ESC: back.</td></tr>')
         s = sub(s, r'<p class="note"><b>Quick start:</b>.*?</p>', '<p class="note"><b>Quick start:</b> NEW GAME → TRAINING in the main menu has ten lessons that take you through handling the boat, from diving to a torpedo attack. In the game <kbd>H</kbd> always tells you the next step, <kbd>K</kbd> shows the keys.</p>', True)
-        s = sub(s, 'Keyboard only / keyboard + internal joystick / keyboard + external joystick.', 'Keyboard only / keyboard + joystick (game port).')
-        s = sub(s, '<td>Back to IS-BASIC.</td>', '<td>Back to DOS.</td>')
         s = sub(s, '<kbd>ESC</kbd> or <kbd>STOP</kbd>', '<kbd>ESC</kbd>')
         s = sub(s, '= back to IS-BASIC.', '= back to DOS.')
         s = sub(s, 'While saving, the game briefly hands the machine back to EXOS, so the picture may stop for a moment.', '')

@@ -301,22 +301,33 @@ static int state_io(FILE *f, int wr)
     return 1;
 }
 
-/* the slot page: load = 1 -> chosen slot 1..5, 0 = cancelled */
-int slot_pick(int load)
+#define SM_CAR 0x80                          /* slot mode: a career saved from the menu */
+/* the slot page: kind 0 save game, 1 load game, 2 save career, 3 load career
+   -> chosen slot 1..5, 0 = cancelled */
+static int slot_last;                        /* the page starts on the slot used last */
+static int slot_page(int kind)
 {
+    int load = kind & 1;
     slot_hdr h[NSLOT + 1];
-    int ok[NSLOT + 1], sel = 0, i;
+    int ok[NSLOT + 1], sel = slot_last, i;
     static const int modes[4] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar};
     for (i = 1; i <= NSLOT; i++) ok[i] = slot_head(i, &h[i]);
     for (;;) {
         char b[96];
         scr_open(0);
-        scr_ctext(1, 2, load ? S(y_tload) : S(y_tsave));
+        scr_ctext(1, 2, SI(kind == 0 ? S_y_tsave : kind == 1 ? S_y_tload : kind == 2 ? S_y_tcsav : S_y_tcld));
         for (i = 1; i <= NSLOT; i++) {
             int row = 2 + i * 3, c = (i - 1 == sel) ? 2 : 1;
             sprintf(b, "%s %d", i - 1 == sel ? S(y_mark) : " ", i);
             scr_text(row, 2, c, b);
             if (!ok[i]) { scr_text(row, 6, 1, S(y_empty)); continue; }
+            if (h[i].mode & SM_CAR) {
+                sprintf(b, "%s  %s %d", S(y_cslot), S(y_mis), h[i].mis + 1);
+                scr_text(row, 6, c, b);
+                sprintf(b, "%s%s", S(y_car), h[i].name);
+                scr_text(row + 1, 6, 1, b);
+                continue;
+            }
             sprintf(b, "%s", str_tab[lang][modes[h[i].mode & 3]]);
             if (h[i].mode == GM_CAREER) sprintf(b + strlen(b), "  %s %d", S(y_mis), h[i].mis + 1);
             scr_text(row, 6, c, b);
@@ -334,6 +345,12 @@ int slot_pick(int load)
             if (kpress[SC_DOWN]) { sel = (sel + 1) % NSLOT; break; }
             if (kpress[SC_ENTER] || kpress[SC_SPACE] || kpress[SC_KPENTER]) {
                 if (load && !ok[sel + 1]) continue;
+                if (kind == 1 && (h[sel + 1].mode & SM_CAR)) continue;   /* a career only: KARRIER BETÖLTÉSE */
+                if (kind == 3 && !(h[sel + 1].mode & SM_CAR) && h[sel + 1].mode != GM_CAREER) {
+                    post_msg(S(s_nocsl), 2);
+                    continue;
+                }
+                slot_last = sel;
                 return sel + 1;
             }
             if (kpress[SC_1 + 0] || kpress[SC_2] || kpress[SC_3] || kpress[SC_4] || kpress[SC_5]) {
@@ -342,6 +359,47 @@ int slot_pick(int load)
             }
         }
     }
+}
+
+int slot_pick(int load) { return slot_page(load ? 1 : 0); }
+
+/* KARRIER MENTÉSE: the current career (THEDEEP.CAR) into a slot; 0 = no career / cancelled */
+int career_save_slot(void)
+{
+    char fn[16];
+    slot_hdr h;
+    FILE *f;
+    int n;
+    if (!career_load() || !car_cap[0]) { post_msg(S(s_nocar), 3); return 0; }
+    if (!(n = slot_page(2))) return 0;
+    slot_name(n, fn);
+    if (!(f = fopen(fn, "wb"))) return 0;
+    memset(&h, 0, sizeof h);
+    h.mode = SM_CAR; h.mis = mis_no;
+    memcpy(h.name, car_cap, sizeof h.name);
+    fwrite(sav_magic, 4, 1, f);
+    fwrite(&h, sizeof h, 1, f);
+    car_io(f, 1);
+    fclose(f);
+    return n;
+}
+/* KARRIER BETÖLTÉSE: the career of a slot (career save or career game save) becomes
+   the current career; the player stays in the main menu */
+int career_load_slot(void)
+{
+    char fn[16], m[4];
+    slot_hdr h;
+    FILE *f;
+    int n, ok = 0;
+    if (!(n = slot_page(3))) return 0;
+    slot_name(n, fn);
+    if (!(f = fopen(fn, "rb"))) return -1;
+    if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = car_io(f, 0);
+    fclose(f);
+    car_cap[sizeof car_cap - 1] = 0;
+    if (!ok) return -1;
+    career_save();
+    return n;
 }
 
 int game_save(int n)
