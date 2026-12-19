@@ -553,7 +553,8 @@ void torps_tick(void)
 void fire_torpedo(void)
 {
     int i;
-    u8 *tube = NULL, *ix = NULL, c, b;
+    u8 *tube = NULL, *ix = NULL, c;
+    int b;
     u16 dir;
     if ((sub_depth >> 8) >= 21) { post_msg(S(m_toodeep), 3); return; }
     for (i = 0; i < 4; i++) if (tubes[i] == 255) { tube = &tubes[i]; break; }
@@ -572,6 +573,7 @@ void fire_torpedo(void)
     b = 8;
     if (tdepth) c |= 4;
     else b = sea_state * 8 + 8;
+    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 77 / 100;   /* a damaged torpedo room: up to +30 % erratic runs */
     if (rnd() < b) c |= 2;
     ix[11] = c;
     fired_t = 60;

@@ -66,6 +66,7 @@ def apply(s, hu, sub):
     # the panel label is BALLASZT / BALLAST (his wish, BUILD 43)
     if hu:
         s = sub(s, 'akku–levegő–oxigén, olaj–tank–sérülés', 'akku–levegő–oxigén, olaj–ballaszt–sérülés')
+        s = sub(s, 'Sekély beállításnál viharos tengeren gyakoribb: tengerállapotonként további kb. 3%.</li>', 'Sekély beállításnál viharos tengeren gyakoribb: tengerállapotonként további kb. 3%. A <b>sérült torpedótér</b> (D lap, ORR – TORPEDÓTÉR, CSÖVEK) is növeli az esélyét: minden hiányzó 10% kb. +3%, így 50%-on kb. +15%, teljesen tönkrement torpedótérrel kb. +30%. A dokkban javíttasd ki.</li>')
         s = sub(s, 'Apró piros pont: torpedó.', 'Rövid fekete vonás: saját futó torpedó (csak a TÉRKÉPJELÖLÉSEK segítséggel).')
         s = sub(s, 'A térképen piros pontként követheted.', 'Ha a TÉRKÉPJELÖLÉSEK segítség be van kapcsolva (alapból igen), a térképen is követheted: a teljes térképen (<kbd>TAB</kbd>) sárga test fehér nyomsávval, a kis térképasztalon rövid fekete vonás; így a rendellenesen futó torpedó kanyargását is látod.')
         s = sub(s, 'bárhol jár éppen a hajó; ez az irány a hajódtól számít.', 'bárhol jár éppen a hajó; ez az irány a hajódtól számít. '
@@ -78,6 +79,7 @@ def apply(s, hu, sub):
         s = sub(s, '<b>TANK</b>: a ballaszttartályok', '<b>BALLASZT</b>: a ballaszttartályok')
     else:
         s = sub(s, 'fuel–tanks–damage', 'fuel–ballast–damage')
+        s = sub(s, 'Set shallow in a rough sea it happens more often: about 3% more for each sea state.</li>', 'Set shallow in a rough sea it happens more often: about 3% more for each sea state. A <b>damaged torpedo room</b> (D page, BOW – TORPEDO ROOM, TUBES) raises the chance too: about 3% more for every 10% missing, so about 15% more at 50% and about 30% more with the room wrecked. Have it repaired in dock.</li>')
         s = sub(s, 'Tiny red dot: torpedo.', 'Short black stroke: your own running torpedo (only with the CHART CONTACTS aid).')
         s = sub(s, 'You can follow them on the chart as red dots.', 'With the CHART CONTACTS aid on (the default) you can follow them on the chart too: on the full chart (<kbd>TAB</kbd>) a yellow body with a white wake, on the small chart table a short black stroke; so you also see an erratic runner weave.')
         s = sub(s, 'wherever the boat is at that moment; the bearing is from your boat.', 'wherever the boat is at that moment; the bearing is from your boat. '
