@@ -15,11 +15,32 @@ static u8 pic_cur = 0xFF;
 const char *inc_str(const u8 *blob, const u8 *tab, int i) { return (const char *)blob + W16(tab, 2 * i); }
 
 /* ---------------------------------------------------------------- pictures */
+/* the RLE pictures live in THEDEEP.PIC (tools/mkpics.py); the one shown last stays in memory */
+const uint8_t *pic_rle_get(int id)
+{
+    static u8 *buf;
+    static int cur = -1, cap;
+    FILE *f;
+    u32 tab[2];
+    char hd[6];
+    if (id == cur && buf) return buf;
+    f = fopen("THEDEEP.PIC", "rb");
+    if (!f) f = fopen("../data/THEDEEP.PIC", "rb");
+    if (!f) return NULL;
+    if (fread(hd, 1, 6, f) == 6 && !memcmp(hd, "TDPIC1", 6) && !fseek(f, 8 + 8 * id, SEEK_SET) && fread(tab, 4, 2, f) == 2) {
+        if ((int)tab[1] > cap) { free(buf); buf = malloc(tab[1]); cap = buf ? (int)tab[1] : 0; }
+        if (buf && !fseek(f, tab[0], SEEK_SET) && fread(buf, 1, tab[1], f) == tab[1]) cur = id;
+        else cur = -1;
+    }
+    fclose(f);
+    return cur == id ? buf : NULL;
+}
 void pic_show(int id, int y0)
 {
-    const u8 *r = pic_rle[id];
+    const u8 *r = pic_rle_get(id);
     u8 *p = fb + y0 * SCR_W, *e = p + PIC_W * PIC_H;
     int i;
+    if (!r) { memset(p, 0, PIC_W * PIC_H); r = (const u8 *)"\0\0"; e = p; }
     while (p < e) { memset(p, r[1], r[0]); p += r[0]; r += 2; }
     for (i = 0; i < PIC_NCOL; i++) pal_set(PIC_BASE + i, pic_pal[id][i * 3], pic_pal[id][i * 3 + 1], pic_pal[id][i * 3 + 2]);
     gfx_dirty(y0, y0 + PIC_H);
@@ -28,8 +49,9 @@ void pic_show(int id, int y0)
 /* rows r0..r1-1 of a picture again (no palette change) */
 void pic_show_rows(int id, int y0, int r0, int r1)
 {
-    const u8 *r = pic_rle[id];
+    const u8 *r = pic_rle_get(id);
     int pos = 0, a = r0 * PIC_W, b = r1 * PIC_W;
+    if (!r) return;
     while (pos < b) {
         int n = r[0], s = pos > a ? pos : a, e = pos + n < b ? pos + n : b;
         if (e > s) memset(fb + y0 * SCR_W + s, r[1], e - s);

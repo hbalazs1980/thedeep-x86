@@ -209,12 +209,12 @@ static int cld_count(void)
 /* soft cloud: the EP outline (rows of x0..x1) filled with overlapping puffs, lit from above */
 #define CB_W 1024
 #define CB_H 200
-static u8 cbuf[CB_W * CB_H];
-/* the sky all round (gradient + clouds) for X1 (4096 wide) and X4 (16384):
-   built when the cloud cover changes, then each frame copies 640 columns */
+static u8 *cbuf;                 /* only while a panorama is built (200 KB) */
+/* the sky all round (gradient + clouds) for X1 (4096 wide) and X4 (16384 columns, stored at half width:
+   8192, each column shown twice; 0.9 MB instead of 1.8): built when the cloud cover changes */
 static u8 *pano, *pano_buf[2];
 static void row_span(int y, int *x0, int *x1);
-static int pano_w, pano_key[2] = {-1, -1}, cld_seed;
+static int pano_w, pano_hs, pano_key[2] = {-1, -1}, cld_seed;
 static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int zm)
 {
     int rows = 0, i, x, y, sx = 2 * zm, rh = 2 * zm, xmin = 999, xmax = -999, h, ox, oy;
@@ -256,7 +256,7 @@ static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int
         }
         /* shade: distance below the top of each column; flat darker base */
         for (x = 0; x < w; x++) {
-            int sxp = (ox + x) & (pano_w - 1), t0 = -1;
+            int sxp = ((ox + x) >> pano_hs) & (pano_w - 1), t0 = -1;
             for (y = 0; y < h; y++) {
                 int c, d, yy = oy + y;
                 if (!cbuf[y * CB_W + x]) { t0 = -1; continue; }
@@ -271,13 +271,18 @@ static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int
     }
 }
 
+static void pano_build(int zi, int n);
+void sea_test(void);
+int pano_test(void) { sea_test(); pano_build(0, 16); pano_build(1, 16); return (pano_buf[0] != NULL) + 2 * (pano_buf[1] != NULL); }
 static void pano_build(int zi, int n)
 {
     int i, y, zm = zi ? 4 : 1, sh = zi ? 2 : 4;
-    pano_w = 65536 >> sh;
+    pano_hs = zi ? 1 : 0;
+    pano_w = 65536 >> sh >> pano_hs;
     if (!pano_buf[zi]) pano_buf[zi] = malloc(pano_w * HORIZON);
     pano = pano_buf[zi];
     if (!pano) return;
+    cbuf = malloc(CB_W * CB_H);
     for (y = 0; y < HORIZON; y++) memset(pano + y * pano_w, C_SKY + y * N_SKY / HORIZON, pano_w);
     for (i = 0; i < n && i < EQ_CLD_N; i++) {
         const u8 *e = L_cld_tab + i * 4;
@@ -289,8 +294,9 @@ static void pano_build(int zi, int n)
         }
         if (y > HORIZON - 4) y = HORIZON - 4 - (y - (HORIZON - 4)) / 4;
         cld_seed = i * 131;
-        sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
+        if (cbuf) sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
     }
+    free(cbuf); cbuf = NULL;
 }
 /* the sky rows: clouds (if any) from the panorama, else the plain gradient */
 static int sky_clouds;
@@ -303,7 +309,8 @@ static void draw_sky(void)
         key = n;
         if (pano_key[zi] != key || !pano_buf[zi]) { pano_build(zi, n); pano_key[zi] = key; }
         pano = pano_buf[zi];
-        pano_w = 65536 >> (zi ? 2 : 4);
+        pano_hs = zi ? 1 : 0;
+        pano_w = 65536 >> (zi ? 2 : 4) >> pano_hs;
         if (pano) sky_clouds = 1;
     }
     cld_drift = (u16)(clk_hour * 60 + clk_min) * 2 * 60 / 60 + clk_sec / 30;
@@ -317,11 +324,16 @@ static void draw_sky(void)
         else {
             const u8 *src = pano + y * pano_w;
             int x = x0;
-            while (x < x1) {
+            if (!pano_hs) while (x < x1) {
                 int sx = (off + x) & (pano_w - 1), n2 = pano_w - sx;
                 if (n2 > x1 - x) n2 = x1 - x;
                 memcpy(p + x, src + sx, n2);
                 x += n2;
+            } else {   /* half-width X4 panorama: every stored column twice */
+                int w2 = pano_w * 2 - 1, sx = (off + x) & w2;
+                if ((sx & 1) && x < x1) { p[x++] = src[sx >> 1]; sx = (sx + 1) & w2; }
+                for (; x + 1 < x1; x += 2, sx = (sx + 2) & w2) { u8 c = src[sx >> 1]; p[x] = c; p[x + 1] = c; }
+                if (x < x1) p[x] = src[sx >> 1];
             }
         }
         dirty[VYR(y)] = 1;
@@ -892,6 +904,8 @@ static u8 *sea_mip[4];
 static u8 sea_lut[VIEW_H - HORIZON][256];
 static int lut_ss = -1, lut_zm = -1;
 static u8 sea_fallback[64 * 64];
+static void sea_load(void);
+void sea_test(void) { sea_load(); }
 static void sea_load(void)
 {
     static int done;

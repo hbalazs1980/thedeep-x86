@@ -8,6 +8,7 @@
  *   shot FILE     write the screen as PPM
  *   quit
  * Sound is mixed into THEDEEP_WAV (if set) at 22050 Hz stereo. */
+unsigned long plat_free(void) { return 0; }
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

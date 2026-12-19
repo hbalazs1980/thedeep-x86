@@ -5,7 +5,9 @@ CFLAGS = -O2 -Wall -Wno-unused-function -Isrc -DBUILD_ID='"$(BUILD_ID)"'
 # BUILD <commit count> <hash>, '+' when the tree has changes: commit first, then build
 BUILD_ID := BUILD $(shell git rev-list --count HEAD 2>/dev/null) $(shell git rev-parse --short=7 HEAD 2>/dev/null | tr a-f A-F)$(shell git diff --quiet HEAD 2>/dev/null || echo +)
 GAME = $(filter-out src/plat_dos.c src/plat_host.c src/smoke.c,$(wildcard src/*.c)) $(wildcard src/gen/*.c)
-all: build/THEDEEP.EXE build/thedeep_host data/THEDEEP.SEA data/THEDEEP.SND data/THEDEEP.MAP
+all: build/THEDEEP.EXE build/thedeep_host data/THEDEEP.SEA data/THEDEEP.SND data/THEDEEP.MAP data/THEDEEP.PIC
+data/THEDEEP.PIC: src/gen/pics.h
+	@test -f $@ -a $@ -nt tools/mkpics.py || python3 tools/mkpics.py
 data/THEDEEP.MAP: tools/mkmap.c src/chartgen.h src/gen/font.h
 	@mkdir -p build data
 	gcc -O2 -Isrc -o build/mkmap tools/mkmap.c src/gen/incdata.c -lm

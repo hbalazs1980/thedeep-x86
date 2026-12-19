@@ -376,8 +376,11 @@ static void scene_test(const char *arg)
     }
 }
 
+static unsigned long mem0, mem1;
 int main(void)
 {
+    unsigned long plat_free(void);
+    mem0 = plat_free();
     if (plat_init()) return 1;
     t0 = plat_ms();
     if (getenv("THEDEEP_AUTO")) auto_n = atoi(getenv("THEDEEP_AUTO"));
@@ -385,7 +388,22 @@ int main(void)
     if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));   /* test: language for every hook */
     key_load();
     snd_init();
+    mem1 = plat_free();
     if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_MEMTEST")) {   /* test: every big buffer at once, then the free DPMI memory */
+        void map_bench(void); int pano_test(void), pt; unsigned long plat_free(void);
+        FILE *f; unsigned long a = plat_free();
+        { u32 t = plat_us(); pt = pano_test(); t = plat_us() - t; f = fopen("PANO.TXT", "w"); if (f) { fprintf(f, "pano X1+X4 build %lu ms\n", (unsigned long)t / 1000); fclose(f); } }
+        {   /* the worst moment: sky X1 + X4, sea, chart X1 + one zoom, radar afterglow, tour snapshot */
+            void *b[4]; unsigned long lo = 0, hi = 4096;
+            b[0] = malloc(440 * 440); b[1] = malloc(440 * 440); b[2] = malloc(232 * 500); b[3] = malloc(640 * 480);
+            while (lo < hi) { unsigned long mid = (lo + hi + 1) / 2; void *q = malloc(mid << 10); if (q) { free(q); lo = mid; } else hi = mid - 1; }
+            f = fopen("MEM.TXT", "w");
+            if (f) { fprintf(f, "free at main %lu KB, after sound %lu KB, start %lu KB; pano bits %d, peak buffers %s; then still allocatable: %lu KB\n",
+                             mem0 >> 10, mem1 >> 10, a >> 10, pt, b[0] && b[1] && b[2] && b[3] ? "ok" : "FAIL", lo); fclose(f); }
+        }
+        plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_MAPBENCH")) { void map_bench(void); map_bench(); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_SNDONE")) {    /* tools/hangok.sh: one tune ("t k"), effect ("f k sec") or engine ("e 1|0 sec") into THEDEEP_WAV */
         char c = 0; int k = 0, sec = 4, f, n;

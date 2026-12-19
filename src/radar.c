@@ -19,7 +19,8 @@
 void fire_torpedo(void);
 int hunted(void);
 
-static u8 glow[VIEW_H][RAD_X1 - RAD_X0 + 16];
+#define GLOW_W (RAD_X1 - RAD_X0 + 16)
+static u8 (*glow)[GLOW_W];      /* afterglow, only while the radar shows (118 KB) */
 static int rad_best, rad_bh;
 u8 rad_hit;
 
@@ -48,7 +49,8 @@ static void rad_toggle(void)
     force_full = 2;
     need_pal = 1;
     rad_hit = 0;
-    memset(glow, 0, sizeof glow);
+    if (!(ext_view & 2)) { free(glow); glow = NULL; }
+    else if (glow) memset(glow, 0, VIEW_H * GLOW_W);
 }
 
 static void rad_txt(void)
@@ -226,6 +228,8 @@ void render_radar(void)
     int x, y, i, live, W = RAD_X1 - RAD_X0;
     char t[48];
     const char *msg = NULL;
+    if (!glow) glow = calloc(VIEW_H, GLOW_W);
+    if (!glow) return;
     if (palette[(C_HYD + 15) * 3 + 1] != 244 || palette[(C_HYD + 15) * 3] != 128) rad_palette();
     /* CRT face: dark, a little lighter in the middle */
     for (y = 0; y < VIEW_H; y++) {

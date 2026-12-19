@@ -56,24 +56,46 @@ static void chart_palette(void)
 #include "chartgen.h"
 static int depth_band(double d) { return d < 20 ? 0 : d < 50 ? 1 : d < 100 ? 2 : d < 150 ? 3 : 4; }
 
-/* the chart raster (data/THEDEEP.MAP, tools/mkmap.c): 1024 x 1024 samples 64 m apart, height and depth planes.
-   Without the file it is computed here once (slow on a 486: some seconds). */
-static u8 *mraster;
-static void raster_load(void)
+/* the chart raster (data/THEDEEP.MAP, tools/mkmap.c): 1024 x 1024 samples 64 m apart, height plane then depth
+   plane. It is not kept in memory (2 MB): the chart reads the two rows it needs from the file while it draws.
+   Without the file the rows are computed (slow on a 486: some seconds per picture). */
+static FILE *mfile;
+static int mfile_tried;
+static u8 mrow[2][2048];             /* per plane: rows r and r + 1 */
+static int mrow_r[2] = {-9, -9};
+static void raster_open(void)
 {
-    FILE *f;
-    if (mraster) return;
-    mraster = malloc(2 << 20);
-    if (!mraster) return;
-    f = fopen("THEDEEP.MAP", "rb");
-    if (!f) f = fopen("../data/THEDEEP.MAP", "rb");
-    if (f && fread(mraster, 1, 2 << 20, f) == 2 << 20) { fclose(f); return; }
-    if (f) fclose(f);
+    static char vb[16384];
+    if (mfile || mfile_tried) return;
+    mfile_tried = 1;
+    mfile = fopen("THEDEEP.MAP", "rb");
+    if (!mfile) mfile = fopen("../data/THEDEEP.MAP", "rb");
+    if (mfile) setvbuf(mfile, vb, _IOFBF, sizeof vb);
+}
+static void raster_close(void)
+{
+    if (mfile) fclose(mfile);
+    mfile = NULL; mfile_tried = 0;
+    mrow_r[0] = mrow_r[1] = -9;
+}
+static void raster_row(int plane, int r, u8 *o)
+{
+    if (r > 1023) r = 1023;
+    if (mfile && !fseek(mfile, ((long)plane << 20) + (long)r * 1024, SEEK_SET) && fread(o, 1, 1024, mfile) == 1024) return;
     {
-        int x, y;
-        for (y = 0; y < 1024; y++) for (x = 0; x < 1024; x++)
-            map_sample(x * 64.0, y * 64.0, mraster + y * 1024 + x, mraster + (1 << 20) + y * 1024 + x);
+        int x;
+        u8 h, d;
+        for (x = 0; x < 1024; x++) { map_sample(x * 64.0, r * 64.0, &h, &d); o[x] = plane ? d : h; }
     }
+}
+static const u8 *raster_rows(int plane, int r)
+{
+    u8 *m = mrow[plane];
+    if (mrow_r[plane] == r) return m;
+    if (mrow_r[plane] == r - 1) { memcpy(m, m + 1024, 1024); raster_row(plane, r + 1, m + 1024); }
+    else { raster_row(plane, r, m); raster_row(plane, r + 1, m + 1024); }
+    mrow_r[plane] = r;
+    return m;
 }
 
 static void bg_build(void)
@@ -86,10 +108,8 @@ static void bg_build(void)
     static int vrow_h[1026], vrow_d[1026];
     static u8 dk[256], db[256];
     int px, py, sc16 = (map_span << 8) / CW, div, near;
-    const u8 *H, *D;
-    raster_load();
-    if (!bg || !mraster) return;
-    H = mraster; D = mraster + (1 << 20);
+    raster_open();
+    if (!bg) return;
     if (!db[255]) for (px = 0; px < 256; px++) {   /* depth -> shade, depth -> contour band */
         dk[px] = px / 9 > 23 ? 23 : px / 9;
         db[px] = px < 20 ? 0 : px < 50 ? 1 : px < 100 ? 2 : px < 150 ? 3 : 4;
@@ -118,7 +138,7 @@ static void bg_build(void)
         u8 *o = bg + py * CW;
         int ay = cyf[py], wyo = ((map_oy + (int)((py + 0.5) * map_span / CW)) >= 64000);
         int cy = cyi[py] + (near && ay >= 128 ? 1 : 0);
-        const u8 *h0 = H + cy * 1024, *d0 = D + cy * 1024;
+        const u8 *h0 = raster_rows(0, cy), *d0 = raster_rows(1, cy);
         int *vh = vrow_h, *vd = vrow_d;
         if (!near) {   /* the two raster rows blended once per row (columns the chart spans), * 256 */
             int c0 = cxi[0], c1 = cxi[CW - 1] + 1, c;
@@ -425,6 +445,10 @@ static void map_draw(void)
     int y, k;
     char t[12];
     map_origin();
+    {   /* while the chart is open: X1 (it never moves) and the zoom shown; the others are given back */
+        int z;
+        for (z = 1; z < 4; z++) if (z != map_zs && bgc[z]) { free(bgc[z]); bgc[z] = NULL; bgc_ox[z] = bgc_oy[z] = -1; }
+    }
     if (!bgc[map_zs]) bgc[map_zs] = malloc(CW * CW);
     bg = bgc[map_zs];
     if (!bg) return;
@@ -465,7 +489,10 @@ void map_open(void)
 
 void map_close(void)
 {
+    int z;
     map_on = 0;
+    raster_close();
+    for (z = 0; z < 4; z++) { free(bgc[z]); bgc[z] = NULL; bgc_ox[z] = bgc_oy[z] = -1; }   /* 8 MB: no chart memory while it is closed */
     tut_flag = 1;
     cls(C_BLACK);
     palette_init();
@@ -532,7 +559,7 @@ void map_bench(void)
     FILE *f = fopen("BENCH.TXT", "w");
     int z;
     u32 t = plat_us();
-    raster_load();
+    raster_open();
     if (f) fprintf(f, "raster %lu ms\n", (unsigned long)(plat_us() - t) / 1000);
     for (z = 0; z < 4; z++) {
         map_zs = z; map_fol = 1; map_sel = 0xFF;

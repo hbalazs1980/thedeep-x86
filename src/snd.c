@@ -11,7 +11,9 @@ enum { I_BRASS, I_STRINGS, I_FLUTE, I_PIZZ, I_TIMP, I_SNARE, I_CYMBAL, I_N };
 #define SMP_DIESEL FX_N
 #define SMP_ELEC (FX_N + 1)
 #define SMP_INSTR (FX_N + 2)
-typedef struct { int16_t *d; u32 len, loop; double base; } smp_t;
+/* samples are kept as 8-bit mu-law (half the memory of 16-bit, ~13-bit dynamics) and expanded by table */
+typedef struct { u8 *d; u32 len, loop; double base; } smp_t;
+static int16_t ulaw_dec[256];
 static smp_t smp[N_SMP];
 static int snd_ok;
 
@@ -34,19 +36,47 @@ void snd_init(void)
     FILE *f = fopen("THEDEEP.SND", "rb");
     char hd[6];
     unsigned short n = 0;
-    int i;
+    int i, j;
+    static int16_t buf[2048];
+    u8 *enc;
     if (!f) return;
+    for (i = 0; i < 256; i++) {            /* G.711 mu-law expansion */
+        int u = ~i & 255, t = ((u & 15) << 3) + 0x84;
+        t <<= (u & 0x70) >> 4;
+        ulaw_dec[i] = (int16_t)((u & 0x80) ? 0x84 - t : t - 0x84);
+    }
+    enc = malloc(16384);                   /* (sample >> 2) + 8192 -> the nearest mu-law code */
+    if (!enc) { fclose(f); return; }
+    for (i = 0; i < 16384; i++) {          /* G.711 mu-law compression */
+        int v = (i - 8192) << 2, sg = 0, ex = 7, mask;
+        if (v < 0) { v = -v; sg = 0x80; }
+        if (v > 32635) v = 32635;
+        v += 0x84;
+        for (mask = 0x4000; !(v & mask) && ex > 0; mask >>= 1) ex--;
+        enc[i] = (u8)~(sg | (ex << 4) | ((v >> (ex + 3)) & 15));
+    }
     if (fread(hd, 1, 6, f) != 6 || memcmp(hd, "TDSND1", 6) || fread(&n, 2, 1, f) != 1) { fclose(f); return; }
     for (i = 0; i < n && i < N_SMP; i++) {
         u32 len, loop;
         unsigned short base;
         if (fread(&len, 4, 1, f) != 1 || fread(&loop, 4, 1, f) != 1 || fread(&base, 2, 1, f) != 1) break;
-        smp[i].d = malloc(len * 2 + 4);
-        if (!smp[i].d || fread(smp[i].d, 2, len, f) != len) break;
-        smp[i].d[len] = 0; smp[i].d[len + 1] = 0;
+        smp[i].d = malloc(len + 2);
+        if (!smp[i].d) break;
+        {
+            u32 k = 0, m;
+            while (k < len) {
+                m = len - k > 2048 ? 2048 : len - k;
+                if (fread(buf, 2, m, f) != m) break;
+                for (j = 0; j < (int)m; j++) smp[i].d[k + j] = enc[(buf[j] >> 2) + 8192];
+                k += m;
+            }
+            if (k < len) break;
+        }
+        smp[i].d[len] = smp[i].d[len + 1] = enc[8192];
         smp[i].len = len; smp[i].loop = loop; smp[i].base = base / 16.0;
     }
     fclose(f);
+    free(enc);
     snd_ok = i == N_SMP;
 }
 
@@ -201,7 +231,7 @@ void music_toggle(void)
 static int mix_one(voice_t *v, int32_t *acc, int n, int gain)
 {
     int i;
-    const int16_t *d;
+    const u8 *d;
     u32 end;
     if (!v->s || !v->s->d) return 0;
     d = v->s->d;
@@ -213,7 +243,10 @@ static int mix_one(voice_t *v, int32_t *acc, int n, int gain)
             else { v->s = NULL; return 0; }
         }
         idx = v->pos >> FRAC; fr = v->pos & ((1 << FRAC) - 1);
-        s = d[idx] + (((d[idx + 1] - d[idx]) * fr) >> FRAC);
+        {
+            int a = ulaw_dec[d[idx]], b = ulaw_dec[d[idx + 1]];
+            s = a + (((b - a) * fr) >> FRAC);
+        }
         if (v->rel) { v->vol -= 6; if (v->vol <= 0) { v->s = NULL; return 0; } }
         else if (v->vol != v->tvol) v->vol += v->vol < v->tvol ? 2 : -2;
         s = (s * v->vol >> 12) * gain >> 8;

@@ -436,3 +436,10 @@ void plat_shutdown(void)
 }
 
 const char *plat_name(void) { return plat_info; }
+/* largest free DPMI block in bytes (memory test) */
+unsigned long plat_free(void)
+{
+    __dpmi_free_mem_info fi;
+    if (__dpmi_get_free_memory_information(&fi) != 0) return 0;
+    return fi.largest_available_free_block_in_bytes;
+}

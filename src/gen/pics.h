@@ -5,7 +5,7 @@ enum { PIC_SPLASH, PIC_TRAIN, PIC_FINALE, PIC_OFFICER, PIC_UNIFORM, PIC_SUNK, PI
 #define PIC_H 304
 #define PIC_BASE 32
 #define PIC_NCOL 220
-extern const uint8_t *const pic_rle[PIC_N];
+const uint8_t *pic_rle_get(int id);   /* menu.c: from THEDEEP.PIC, one picture cached */
 extern const uint8_t pic_pal[PIC_N][220 * 3];
 #define OFF_NPATCH 3
 extern const uint16_t off_patch_box[OFF_NPATCH][4];

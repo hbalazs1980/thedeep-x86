@@ -33,8 +33,8 @@ static const double spanpx[4] = {26.5, 21.2, 20.1, 13.8};
 static const short ar_cruise[4] = {420, 320, 520, 640}; /* metres */
 
 /* ---------------------------------------------------------------- the models */
-#define MV 900
-#define MT 1500
+#define MV 360                      /* largest model: 296 vertices, 532 triangles (THEDEEP_AIRCNT) */
+#define MT 640
 static float mv[8][MV][3];
 static short mt[8][MT][4];          /* 3 vertices + material: 0 paint, 1 glass, 2 dark */
 static float mn[8][MT][3];          /* face normals (model space) */
@@ -45,7 +45,9 @@ static int cur_m, lod;
 
 static int vtx(double x, double y, double z)
 {
-    float *v = mv[cur_m][nv[cur_m]];
+    float *v;
+    if (nv[cur_m] >= MV) return MV - 1;
+    v = mv[cur_m][nv[cur_m]];
     v[0] = x; v[1] = y; v[2] = z;
     return nv[cur_m]++;
 }
@@ -57,7 +59,9 @@ static void tri3(int a, int b, int c, const double *ctr, int mat)
     double vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
     double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l;
     double gx = (A[0] + B[0] + C[0]) / 3 - ctr[0], gy = (A[1] + B[1] + C[1]) / 3 - ctr[1], gz = (A[2] + B[2] + C[2]) / 3 - ctr[2];
-    short *t = mt[cur_m][nt[cur_m]];
+    short *t;
+    if (nt[cur_m] >= MT) return;
+    t = mt[cur_m][nt[cur_m]];
     l = sqrt(nx * nx + ny * ny + nz * nz);
     if (l < 1e-9) return;
     if (nx * gx + ny * gy + nz * gz < 0) { int s = b; b = c; c = s; nx = -nx; ny = -ny; nz = -nz; }
@@ -813,6 +817,7 @@ void air_init_models(void)
     done = 1;
     lod = 0; build_models();
     lod = 1; build_models();
+    if (getenv("THEDEEP_AIRCNT")) { int m; for (m = 0; m < 8; m++) printf("model %d: %d verts %d tris\n", m, nv[m], nt[m]); }
     lod = 0;
 }
 

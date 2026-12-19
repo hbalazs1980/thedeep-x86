@@ -12,7 +12,7 @@ tudja, szükség esetén UNIVBE-vel), a játék a teljes képet egyben másolja 
 <p style="margin-left:16pt"><kbd>SET BLASTER=A220 I5 D1 H5 T6</kbd></p>
 <p>A <kbd>H</kbd> (16 bites DMA) megadásakor 16 bites sztereó hang szól. Ha nincs <kbd>BLASTER</kbd> változó, a játék hang nélkül indul.</p>
 <p><b>Memória.</b> A játék 32 bites védett módban fut a mellékelt <b>HDPMI32</b> DPMI-szerverrel (a HX DOS Extender része, ingyenes).
-EMM386 vagy más memóriakezelő mellett is fut. Az X4-es égbolt-panoráma az első X4 nagyításkor készül el (kb. 1,8 MB), ezért az első X4 egy pillanatig tart.</p>
+EMM386 vagy más memóriakezelő mellett is fut. 8 MB-os gépen kb. 6,5 MB szabad kiterjesztett (XMS) memória kell: nagy SMARTDRV-gyorsítótárat (pl. 2 MB) ne tölts be, 256 KB elég (a mintafájlok így állítják be). A nagy képek, a térkép táblája és a hangok a játék mellett lévő fájlokból jönnek, a memóriában csak az van, ami éppen kell. Az X4-es égbolt-panoráma az első X4 nagyításkor készül el (kb. 0,9 MB), ezért az első X4 egy pillanatig tart.</p>
 <p>A játék fájljai (mind ugyanabban a könyvtárban, 8.3-as nevekkel):</p>
 <table><tr><th style="width:26%">Fájl</th><th>Mi ez</th></tr>
 <tr><td><b>THEDEEP.BAT</b></td><td>Az indító: elindítja a DPMI-szervert, majd a játékot.</td></tr>
@@ -20,7 +20,8 @@ EMM386 vagy más memóriakezelő mellett is fut. Az X4-es égbolt-panoráma az e
 <tr><td><b>HDPMI32.EXE</b></td><td>DPMI-szerver (HX DOS Extender, Japheth / Andreas Grech, ingyenes).</td></tr>
 <tr><td><b>THEDEEP.SND</b></td><td>A hangok és zenék mintái (kb. 2,5 MB).</td></tr>
 <tr><td><b>THEDEEP.SEA</b></td><td>A tenger hullámtextúrája.</td></tr>
-<tr><td><b>THEDEEP.MAP</b></td><td>A TAB térkép előre kiszámolt szárazföld- és mélységtáblája (2 MB): ettől jön be gyorsan a térkép.</td></tr>
+<tr><td><b>THEDEEP.PIC</b></td><td>A festett képek (címkép, eligazítás, egyenruha, kiképzés, finálé): mindig csak az éppen látható van a memóriában.</td></tr>
+<tr><td><b>THEDEEP.MAP</b></td><td>A TAB térkép előre kiszámolt szárazföld- és mélységtáblája (2 MB). A játék nem tölti be: rajzoláskor a szükséges sorokat olvassa belőle.</td></tr>
 <tr><td>THEDEEP1.SAV … THEDEEP5.SAV</td><td>A mentett játékállások (F1). Az első mentéskor jönnek létre.</td></tr>
 <tr><td>THEDEEP.CAR</td><td>A karrier állása és hadinaplója. Magától mentődik: új karrier indításakor, minden sikeres küldetés után és karrier közben minden <kbd>F1</kbd> mentéskor.</td></tr>
 <tr><td>THEDEEP.HOF</td><td>A dicsőséglista (öt legjobb karrier).</td></tr>
@@ -51,7 +52,7 @@ do, with UNIVBE if needed), the game copies the picture to the card in one go: t
 <p style="margin-left:16pt"><kbd>SET BLASTER=A220 I5 D1 H5 T6</kbd></p>
 <p>With <kbd>H</kbd> (16-bit DMA) given, the sound is 16-bit stereo. Without a <kbd>BLASTER</kbd> variable the game starts silent.</p>
 <p><b>Memory.</b> The game runs in 32-bit protected mode with the included <b>HDPMI32</b> DPMI server (part of the free HX DOS Extender).
-It also runs beside EMM386 and other memory managers. The X4 sky panorama is built at the first X4 zoom (about 1.8 MB), so the first X4 takes a moment.</p>
+It also runs beside EMM386 and other memory managers. On an 8 MB PC it needs about 6.5 MB of free extended (XMS) memory: do not load a big SMARTDRV cache (e.g. 2 MB), 256 KB is enough (the sample boot files set it so). The big pictures, the chart table and the sounds come from the files beside the game; only what is needed at the moment is kept in memory. The X4 sky panorama is built at the first X4 zoom (about 0.9 MB), so the first X4 takes a moment.</p>
 <p>The game's files (all in the same directory, 8.3 names):</p>
 <table><tr><th style="width:26%">File</th><th>What it is</th></tr>
 <tr><td><b>THEDEEP.BAT</b></td><td>The starter: loads the DPMI server, then the game.</td></tr>
@@ -59,7 +60,8 @@ It also runs beside EMM386 and other memory managers. The X4 sky panorama is bui
 <tr><td><b>HDPMI32.EXE</b></td><td>DPMI server (HX DOS Extender, free).</td></tr>
 <tr><td><b>THEDEEP.SND</b></td><td>The sound and music samples (about 2.5 MB).</td></tr>
 <tr><td><b>THEDEEP.SEA</b></td><td>The sea wave texture.</td></tr>
-<tr><td><b>THEDEEP.MAP</b></td><td>The precomputed land and depth table of the TAB chart (2 MB): it makes the chart come up fast.</td></tr>
+<tr><td><b>THEDEEP.PIC</b></td><td>The painted pictures (title, briefing, uniform, training, finale): only the one on screen is kept in memory.</td></tr>
+<tr><td><b>THEDEEP.MAP</b></td><td>The precomputed land and depth table of the TAB chart (2 MB). The game does not load it: it reads the rows it needs while drawing.</td></tr>
 <tr><td>THEDEEP1.SAV … THEDEEP5.SAV</td><td>Saved games (F1), created at the first save.</td></tr>
 <tr><td>THEDEEP.CAR</td><td>The career and its patrol log. Saved by itself: at a new career, after every successful mission and at every <kbd>F1</kbd> save during a career.</td></tr>
 <tr><td>THEDEEP.HOF</td><td>The hall of fame (the five best careers).</td></tr>

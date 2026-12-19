@@ -21,7 +21,8 @@ GOTO %CONFIG%
 
 :THEDEEP
 REM Rogton a jatek indul; KILEPES utan a DOS-ba ter vissza.
-C:\DOS\SMARTDRV.EXE 2048
+REM 8 MB-on kicsi lemezgyorsitotar: a jateknak kb. 6,5 MB szabad XMS kell.
+C:\DOS\SMARTDRV.EXE 256 0
 C:
 CD \THEDEEP
 CALL THEDEEP.BAT
