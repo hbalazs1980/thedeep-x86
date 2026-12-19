@@ -108,11 +108,11 @@ def apply(s, hu, sub):
     # BUILD 51: time warp down, dock distance on the bridge, automatic career save
     if hu:
         s = sub(s, 'Fontos eseménynél magától visszaáll X1-re.</td></tr>', 'Fontos eseménynél magától visszaáll X1-re.</td></tr>\n<tr><td><kbd>BACKSPACE</kbd></td><td>Időgyorsítás visszafelé, lépésenként: X32 → X16 → X8 → X4 → X1 (X1-en megáll). A billentyű átdefiniálható (IDŐ LASSÍTÁSA).</td></tr>')
-        s = sub(s, '(ez a kabin kis térképasztalán is), továbbá', '(ez a kabin kis térképasztalán is), a hídnézet jobb felső sarkában a dokk távolsága és iránya („DOKK: 3,2 KM 271°”), továbbá')
+        s = sub(s, '(ez a kabin kis térképasztalán is), továbbá', '(ez a kabin kis térképasztalán is), a nézet feliratsorában (híd, távcső, periszkóp; periszkópmélységben vagy feljebb) az X1/X4 előtt a dokk távolsága és iránya sárgával („D:3,2 KM 271°”, 1 km alatt méterben: „D:196 M 227°”), továbbá')
         s = sub(s, '<p>A főmenü <b>JÁTÉKÁLLÁS / KARRIER → JÁTÉKÁLLÁS BETÖLTÉSE</b>', '<p><b>Automatikus mentés.</b> Minden sikeres karrierküldetés után a játék magától elmenti a karriert az egyik mentési helyre (úgy, mint a főmenüs JÁTÉKÁLLÁS MENTÉSE): oda, ahol már ennek a kapitánynak egy így mentett karrierje van, különben az első szabad helyre. Ha mind az öt hely foglalt, a mentési lap nyílik meg („AUTOMATIKUS MENTÉS: VÁLASSZ HELYET!”): válassz egy felülírható helyet, vagy <kbd>ESC</kbd>-kel hagyd ki ezt a mentést. Az üzenetsor jelzi, melyik helyre ment.</p>\n<p>A főmenü <b>JÁTÉKÁLLÁS / KARRIER → JÁTÉKÁLLÁS BETÖLTÉSE</b>')
     else:
         s = sub(s, 'Drops back to X1 by itself when something important happens.</td></tr>', 'Drops back to X1 by itself when something important happens.</td></tr>\n<tr><td><kbd>BACKSPACE</kbd></td><td>Time acceleration back down, step by step: X32 → X16 → X8 → X4 → X1 (stops at X1). The key can be redefined (TIME WARP DOWN).</td></tr>')
-        s = sub(s, '(this one also on the small chart table in the cabin), and', '(this one also on the small chart table in the cabin), the dock\'s distance and bearing in the top right corner of the bridge view ("DOCK: 3.2 KM 271°"), and')
+        s = sub(s, '(this one also on the small chart table in the cabin), and', '(this one also on the small chart table in the cabin), the dock\'s distance and bearing in yellow in the label row of the view, before X1/X4 (bridge, binoculars, periscope; at periscope depth or above: "D:3.2 KM 271°", below 1 km in metres: "D:196 M 227°"), and')
         s = sub(s, '<p>The <b>SAVED GAMES / CAREER → LOAD SAVED GAME</b>', '<p><b>Automatic save.</b> After every won career mission the game saves the career by itself into a save slot (like SAVE GAME in the main menu): into the slot that already holds this captain\'s career save, else into the first free slot. If all five slots are taken, the slot page opens ("AUTOMATIC SAVE: CHOOSE A SLOT"): choose a slot to overwrite, or skip this save with <kbd>ESC</kbd>. The message line tells which slot was used.</p>\n<p>The <b>SAVED GAMES / CAREER → LOAD SAVED GAME</b>')
     # BUILD 55: detailed clouds (his wish)
     if hu:
@@ -126,4 +126,11 @@ def apply(s, hu, sub):
     else:
         s = sub(s, '(a short black stroke on the small chart table). When it is off', '(a short black stroke on the small chart table), and the <b>torpedoes the enemy fires at you</b> in red: a red body with a white wake (a short red stroke on the small chart table). When it is off')
         s = sub(s, 'running towards the freighter. Your boat at the bottom.</figcaption></figure>', 'running towards the freighter. Your boat at the bottom.</figcaption></figure>\n<figure><img src="img/etorpmap_en.png" style="width:60%"><figcaption>The same when an Italian submarine has also fired at us: the red torpedo runs in from the left towards our boat, the yellow one is our own.</figcaption></figure>')
+    # BUILD 57: chapter 22, chart marks (his wish)
+    import legend
+    if hu:
+        s = sub(s, '21. A technológia és a kihívások\n', '21. A technológia és a kihívások<br>22. Térképjelölések\n')
+    else:
+        s = sub(s, '21. Technology and challenges\n', '21. Technology and challenges<br>22. Chart marks\n')
+    s = sub(s, '</body>', legend.chapter(hu) + '</body>')
     return s

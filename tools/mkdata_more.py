@@ -38,7 +38,7 @@ def export_strings(G, write):
                ('s_autot', 'AUTOMATIKUS MENTÉS: VÁLASSZ HELYET!', 'AUTOMATIC SAVE: CHOOSE A SLOT'),
                ('s_autof', 'NINCS SZABAD HELY. ESC: MOST NEM MENT.', 'NO FREE SLOT. ESC: DO NOT SAVE NOW.'),
                ('s_autook', 'A KARRIER AUTOMATIKUSAN ELMENTVE, HELY: ', 'CAREER SAVED AUTOMATICALLY, SLOT: '),
-               ('s_dock', 'DOKK: ', 'DOCK: '),
+               ('s_dock', 'D:', 'D:'),
                ('s_noact', 'CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES', 'ONLY POSSIBLE WITH AN ACTIVE CAREER')]
     pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
           's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK'),

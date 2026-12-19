@@ -294,15 +294,146 @@ static void info(void)
     }
 }
 
+/* ---- chart symbols: one function per mark, used by the chart and by the legend test ---- */
+static void sym_harbour(int sx, int sy)
+{
+    rectfill(sx - 6, sy - 2, 13, 5, C_BLACK);
+    rectfill(sx - 4, sy - 1, 9, 3, C_WHITE);
+    disc(sx, sy - 6, 2, C_YELLOW);
+}
+static void sym_harbour_label(int sx, int sy, const char *t)
+{
+    text_sh(sx + 10 > CX0 + CW - 120 ? CX0 + CW - 120 : sx + 10, sy - 4, t, C_BLACK, K_PAPER, 1);
+}
+/* a minefield between screen corners x0,y0 .. x1,y1 (clipped to the chart), mines down to depth m */
+static void sym_minefield(int x0, int y0, int x1, int y1, int depth)
+{
+    int x, y, cx0 = CX0, cy0 = CY0, cx1 = CX0 + CW - 1, cy1 = CY0 + CW - 1, sp;
+    if (x1 < cx0 || x0 > cx1 || y1 < cy0 || y0 > cy1) return;
+    for (y = y0 < cy0 ? cy0 : y0; y <= y1 && y <= cy1; y++)          /* hatching, 45 degrees */
+        for (x = x0 < cx0 ? cx0 : x0; x <= x1 && x <= cx1; x++) {
+            int d = (x + y) % 7;
+            if (d == 0) pset(x, y, C_RED);
+            else if (d == 1 && ((x ^ y) & 1)) pset(x, y, C_DRED);
+        }
+    for (x = x0; x <= x1; x++) {                                        /* dashed border */
+        int on = ((x - x0) / 5) & 1 ? C_RED : C_DRED;
+        if (x < cx0 || x > cx1) continue;
+        if (y0 >= cy0 && y0 <= cy1) { pset(x, y0, on); if (y0 + 1 <= cy1) pset(x, y0 + 1, on); }
+        if (y1 >= cy0 && y1 <= cy1) { pset(x, y1, on); if (y1 - 1 >= cy0) pset(x, y1 - 1, on); }
+    }
+    for (y = y0; y <= y1; y++) {
+        int on = ((y - y0) / 5) & 1 ? C_RED : C_DRED;
+        if (y < cy0 || y > cy1) continue;
+        if (x0 >= cx0 && x0 <= cx1) { pset(x0, y, on); if (x0 + 1 <= cx1) pset(x0 + 1, y, on); }
+        if (x1 >= cx0 && x1 <= cx1) { pset(x1, y, on); if (x1 - 1 >= cx0) pset(x1 - 1, y, on); }
+    }
+    sp = (x1 - x0) / 3;                                                 /* moored mines */
+    if (sp > 34) sp = 34;
+    if (sp < 12) sp = 12;
+    for (y = y0 + sp / 2; y < y1 - 3; y += sp)
+        for (x = x0 + sp / 2 + (((y - y0) / sp) & 1) * sp / 2; x < x1 - 3; x += sp) {
+            int k;
+            if (x < cx0 + 4 || x > cx1 - 4 || y < cy0 + 4 || y > cy1 - 4) continue;
+            vline(x, y + 3, y + 6, C_BLACK);                            /* the mooring cable */
+            disc(x, y, 3, C_BLACK);
+            for (k = 0; k < 4; k++) {                                   /* the horns */
+                static const s8 hx[4] = {0, 4, 0, -4}, hy[4] = {-4, 0, 4, 0};
+                if (k == 2) continue;
+                pset(x + hx[k], y + hy[k], C_BLACK);
+                pset(x + hx[k] * 3 / 4, y + hy[k] * 3 / 4, C_BLACK);
+            }
+            pset(x - 1, y - 1, C_GREY);
+        }
+    {
+        char t[32];
+        {   /* the name from the message "AKNAZÁR! ..." (the font's own letter codes) */
+            const char *nm = S(m_minein);
+            int n = 0;
+            while (nm[n] && nm[n] != '!' && n < 16) { t[n] = nm[n]; n++; }
+            sprintf(t + n, " 0-%d M", depth);
+        }
+        {
+            int tx = x0 + 6 < cx0 + 2 ? cx0 + 2 : x0 + 6, ty = y0 + 5 < cy0 + 2 ? cy0 + 2 : y0 + 5;
+            if (x1 - x0 > text_w(t, 1) + 10 && tx + text_w(t, 1) < cx1 && ty + 10 < cy1) {
+                rectfill(tx - 2, ty - 1, text_w(t, 1) + 4, 11, K_PAPER);
+                text(tx, ty, t, C_DRED, 1);
+            }
+        }
+    }
+}
+static void sym_patrol(int sx, int sy) { circle(sx, sy, 9, C_WHITE); circle(sx, sy, 8, C_BLACK); circle(sx, sy, 7, C_WHITE); }
+static void sym_meet(int sx, int sy) { circle(sx, sy, 8, C_WHITE); circle(sx, sy, 7, C_BLACK); disc(sx, sy, 2, C_WHITE); }
+static void sym_sunk(int sx, int sy, u8 head) { ship_sym(sx, sy, head, 5, 2, C_GREY); }
+static void sym_ally(int sx, int sy, u8 head) { circle(sx, sy, 6, C_SAND); circle(sx, sy, 5, C_SAND); ship_sym(sx, sy, head, 4, 2, C_DGREEN); }
+static void sym_hosp(int sx, int sy)
+{
+    rectfill(sx - 6, sy - 6, 13, 13, C_WHITE);
+    rectfill(sx - 5, sy - 1, 11, 3, C_RED);
+    rectfill(sx - 1, sy - 5, 3, 11, C_RED);
+}
+/* an enemy ship; esc = escort (longer, slimmer), hunt = hunting us (red ring), target = white frame */
+static void sym_enemy(int sx, int sy, u8 head, int esc, int hunt, int target)
+{
+    if (hunt) { circle(sx, sy, 10, C_RED); circle(sx, sy, 9, C_RED); }
+    if (target) rect(sx - 9, sy - 9, 19, 19, C_WHITE);
+    ship_sym(sx, sy, head, esc ? 7 : 5, esc ? 2 : 3, C_BLACK);
+    ship_sym(sx, sy, head, esc ? 6 : 4, esc ? 1 : 2, C_RED);
+}
+static void sym_plane(int sx, int sy, u8 ph)
+{
+    double a = ph * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
+    line(sx - (int)(fx * 7) + 1, sy - (int)(fy * 7) + 1, sx + (int)(fx * 7) + 1, sy + (int)(fy * 7) + 1, C_BLACK);
+    line(sx - (int)(fx * 6), sy - (int)(fy * 6), sx + (int)(fx * 6), sy + (int)(fy * 6), C_RED);
+    line(sx - (int)(fy * 8) + (int)(fx * 2), sy + (int)(fx * 8) + (int)(fy * 2), sx + (int)(fy * 8) + (int)(fx * 2), sy - (int)(fx * 8) + (int)(fy * 2), C_RED);
+    line(sx - (int)(fy * 3) - (int)(fx * 5), sy + (int)(fx * 3) - (int)(fy * 5), sx + (int)(fy * 3) - (int)(fx * 5), sy - (int)(fx * 3) - (int)(fy * 5), C_RED);
+}
+/* a running torpedo: a white wake behind a yellow (own) or red (enemy) body */
+static void sym_torp(int sx, int sy, u8 head, int enemy)
+{
+    int tc = enemy ? C_RED : C_YELLOW;
+    double a = head * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
+    int k;
+    for (k = 7; k <= 28; k += 3) {      /* the wake: white dots, a little wider further back */
+        int wx = sx - (int)(fx * k), wy = sy - (int)(fy * k);
+        pset(wx, wy, C_WHITE);
+        if (k > 15) { pset(wx + (int)(fy * 2), wy - (int)(fx * 2), C_WHITE); pset(wx - (int)(fy * 2), wy + (int)(fx * 2), C_WHITE); }
+    }
+    for (k = -1; k <= 1; k++) {         /* the body: black outline, 3 px wide, 11 px long */
+        int ox = (int)lround(fy * k), oy = (int)lround(-fx * k);
+        line(sx - (int)(fx * 5) + ox + 1, sy - (int)(fy * 5) + oy + 1, sx + (int)(fx * 5) + ox + 1, sy + (int)(fy * 5) + oy + 1, C_BLACK);
+    }
+    for (k = -1; k <= 1; k++) {
+        int ox = (int)lround(fy * k * 0.7), oy = (int)lround(-fx * k * 0.7);
+        line(sx - (int)(fx * 5) + ox, sy - (int)(fy * 5) + oy, sx + (int)(fx * 5) + ox, sy + (int)(fy * 5) + oy, tc);
+    }
+}
+static void sym_own(int sx, int sy, u16 head)
+{
+    double a = head * 6.2831853 / 65536;
+    line(sx, sy, sx + (int)(sin(a) * 22), sy - (int)(cos(a) * 22), C_BLACK);
+    ship_sym(sx, sy, head >> 8, 7, 3, C_BLACK);
+    ship_sym(sx, sy, head >> 8, 6, 2, C_WHITE);
+}
+static void sym_sel(int sx, int sy)
+{
+    int k;
+    for (k = 0; k < 2; k++) {
+        int r = 13 + k;
+        hline(sx - r, sx - r + 6, sy - r, C_WHITE); hline(sx + r - 6, sx + r, sy - r, C_WHITE);
+        hline(sx - r, sx - r + 6, sy + r, C_WHITE); hline(sx + r - 6, sx + r, sy + r, C_WHITE);
+        vline(sx - r, sy - r, sy - r + 6, C_WHITE); vline(sx + r, sy - r, sy - r + 6, C_WHITE);
+        vline(sx - r, sy + r - 6, sy + r, C_WHITE); vline(sx + r, sy + r - 6, sy + r, C_WHITE);
+    }
+}
+
 static void markers(void)
 {
     int i, sx, sy;
     u16 wx, wy;
     /* harbour: Valletta, a small mole with a light */
     if (map_xy(PORT_X, PORT_Y, &sx, &sy)) {
-        rectfill(sx - 6, sy - 2, 13, 5, C_BLACK);
-        rectfill(sx - 4, sy - 1, 9, 3, C_WHITE);
-        disc(sx, sy - 6, 2, C_YELLOW);
+        sym_harbour(sx, sy);
         if (aid_map) {   /* its distance and bearing */
             char t[24];
             int dx = PORT_X - sub_x, dy = PORT_Y - sub_y;
@@ -310,7 +441,7 @@ static void markers(void)
             int b = (int)(atan2(dx, -dy) * 180 / M_PI + 360.5) % 360;
             sprintf(t, "%.1f KM %03d%c", d, b, CH_DEG);
             for (i = 0; t[i]; i++) if (t[i] == '.') t[i] = ',';
-            text_sh(sx + 10 > CX0 + CW - 120 ? CX0 + CW - 120 : sx + 10, sy - 4, t, C_BLACK, K_PAPER, 1);
+            sym_harbour_label(sx, sy, t);
         }
     }
     /* minefields: a red-hatched area in a dashed border, moored-mine
@@ -318,143 +449,73 @@ static void markers(void)
     {
         const u8 *m = L_mine_tab;
         for (i = 0; i < EQ_MINE_N; i++, m += 6) {
-            int x0, y0, x1, y1, x, y, cx0 = CX0, cy0 = CY0, cx1 = CX0 + CW - 1, cy1 = CY0 + CW - 1, sp;
+            int x0, y0, x1, y1;
             if (!mine_field_on(m[5])) continue;
             map_xy(m[0] * 1024, m[1] * 1024, &x0, &y0);
             map_xy((m[2] + 1) * 1024 > 65535 ? 65535 : (m[2] + 1) * 1024, (m[3] + 1) * 1024 > 65535 ? 65535 : (m[3] + 1) * 1024, &x1, &y1);
-            if (x1 < cx0 || x0 > cx1 || y1 < cy0 || y0 > cy1) continue;
-            for (y = y0 < cy0 ? cy0 : y0; y <= y1 && y <= cy1; y++)          /* hatching, 45 degrees */
-                for (x = x0 < cx0 ? cx0 : x0; x <= x1 && x <= cx1; x++) {
-                    int d = (x + y) % 7;
-                    if (d == 0) pset(x, y, C_RED);
-                    else if (d == 1 && ((x ^ y) & 1)) pset(x, y, C_DRED);
-                }
-            for (x = x0; x <= x1; x++) {                                        /* dashed border */
-                int on = ((x - x0) / 5) & 1 ? C_RED : C_DRED;
-                if (x < cx0 || x > cx1) continue;
-                if (y0 >= cy0 && y0 <= cy1) { pset(x, y0, on); if (y0 + 1 <= cy1) pset(x, y0 + 1, on); }
-                if (y1 >= cy0 && y1 <= cy1) { pset(x, y1, on); if (y1 - 1 >= cy0) pset(x, y1 - 1, on); }
-            }
-            for (y = y0; y <= y1; y++) {
-                int on = ((y - y0) / 5) & 1 ? C_RED : C_DRED;
-                if (y < cy0 || y > cy1) continue;
-                if (x0 >= cx0 && x0 <= cx1) { pset(x0, y, on); if (x0 + 1 <= cx1) pset(x0 + 1, y, on); }
-                if (x1 >= cx0 && x1 <= cx1) { pset(x1, y, on); if (x1 - 1 >= cx0) pset(x1 - 1, y, on); }
-            }
-            sp = (x1 - x0) / 3;                                                 /* moored mines */
-            if (sp > 34) sp = 34;
-            if (sp < 12) sp = 12;
-            for (y = y0 + sp / 2; y < y1 - 3; y += sp)
-                for (x = x0 + sp / 2 + (((y - y0) / sp) & 1) * sp / 2; x < x1 - 3; x += sp) {
-                    int k;
-                    if (x < cx0 + 4 || x > cx1 - 4 || y < cy0 + 4 || y > cy1 - 4) continue;
-                    vline(x, y + 3, y + 6, C_BLACK);                            /* the mooring cable */
-                    disc(x, y, 3, C_BLACK);
-                    for (k = 0; k < 4; k++) {                                   /* the horns */
-                        static const s8 hx[4] = {0, 4, 0, -4}, hy[4] = {-4, 0, 4, 0};
-                        if (k == 2) continue;
-                        pset(x + hx[k], y + hy[k], C_BLACK);
-                        pset(x + hx[k] * 3 / 4, y + hy[k] * 3 / 4, C_BLACK);
-                    }
-                    pset(x - 1, y - 1, C_GREY);
-                }
-            {
-                char t[32];
-                {   /* the name from the message "AKNAZÁR! ..." (the font's own letter codes) */
-                    const char *nm = S(m_minein);
-                    int n = 0;
-                    while (nm[n] && nm[n] != '!' && n < 16) { t[n] = nm[n]; n++; }
-                    sprintf(t + n, " 0-%d M", m[4]);
-                }
-                {
-                    int tx = x0 + 6 < cx0 + 2 ? cx0 + 2 : x0 + 6, ty = y0 + 5 < cy0 + 2 ? cy0 + 2 : y0 + 5;
-                    if (x1 - x0 > text_w(t, 1) + 10 && tx + text_w(t, 1) < cx1 && ty + 10 < cy1) {
-                        rectfill(tx - 2, ty - 1, text_w(t, 1) + 4, 11, K_PAPER);
-                        text(tx, ty, t, C_DRED, 1);
-                    }
-                }
-            }
+            sym_minefield(x0, y0, x1, y1, m[4]);
         }
     }
     /* patrol point: a white ring */
-    if (wp_pos(&wx, &wy) && map_xy(wx, wy, &sx, &sy)) { circle(sx, sy, 9, C_WHITE); circle(sx, sy, 8, C_BLACK); circle(sx, sy, 7, C_WHITE); }
+    if (wp_pos(&wx, &wy) && map_xy(wx, wy, &sx, &sy)) sym_patrol(sx, sy);
     /* special mission meeting point: ring with a dot */
     if (game_mode != GM_FREE && !mis_state && mis_rec[MR_TYPE] >= MT_LAND && mis_rec[MR_TYPE] != MT_SUB) {
         sp_point(&wx, &wy, NULL);
-        if (map_xy(wx, wy, &sx, &sy)) { circle(sx, sy, 8, C_WHITE); circle(sx, sy, 7, C_BLACK); disc(sx, sy, 2, C_WHITE); }
+        if (map_xy(wx, wy, &sx, &sy)) sym_meet(sx, sy);
     }
     /* ships */
     for (i = 0; i < MAX_SHIPS; i++) {
         u8 *ix = ships[i];
-        int esc;
         if (!ix[SH_TYPE] || !visible_on_chart(ix, i)) continue;
         if (!map_xy(OX(ix), OY(ix), &sx, &sy)) continue;
-        esc = ty_flag(ix, TF_ESCORT);
-        if (ix[SH_STATE] == ST_SINK) { ship_sym(sx, sy, ix[SH_HEAD], 5, 2, C_GREY); continue; }
-        if (ty_flag(ix, TF_ALLY)) { circle(sx, sy, 6, C_SAND); circle(sx, sy, 5, C_SAND); ship_sym(sx, sy, ix[SH_HEAD], 4, 2, C_DGREEN); continue; }
-        if (ix[SH_TYPE] == T_HOSP) {
-            rectfill(sx - 6, sy - 6, 13, 13, C_WHITE);
-            rectfill(sx - 5, sy - 1, 11, 3, C_RED);
-            rectfill(sx - 1, sy - 5, 3, 11, C_RED);
-            continue;
-        }
-        if (aid_map && ix[SH_STATE] == ST_HUNT) { circle(sx, sy, 10, C_RED); circle(sx, sy, 9, C_RED); }
-        if (is_target(ix)) rect(sx - 9, sy - 9, 19, 19, C_WHITE);
-        ship_sym(sx, sy, ix[SH_HEAD], esc ? 7 : 5, esc ? 2 : 3, C_BLACK);
-        ship_sym(sx, sy, ix[SH_HEAD], esc ? 6 : 4, esc ? 1 : 2, C_RED);
+        if (ix[SH_STATE] == ST_SINK) { sym_sunk(sx, sy, ix[SH_HEAD]); continue; }
+        if (ty_flag(ix, TF_ALLY)) { sym_ally(sx, sy, ix[SH_HEAD]); continue; }
+        if (ix[SH_TYPE] == T_HOSP) { sym_hosp(sx, sy); continue; }
+        sym_enemy(sx, sy, ix[SH_HEAD], ty_flag(ix, TF_ESCORT), aid_map && ix[SH_STATE] == ST_HUNT, is_target(ix));
     }
     {   /* the plane, once spotted (aids on): a red aircraft cross along its course */
         int px, py;
         u8 ph;
         int air_pos(int *x, int *y, u8 *head);
-        if (air_pos(&px, &py, &ph) && map_xy(px, py, &sx, &sy)) {
-            double a = ph * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
-            line(sx - (int)(fx * 7) + 1, sy - (int)(fy * 7) + 1, sx + (int)(fx * 7) + 1, sy + (int)(fy * 7) + 1, C_BLACK);
-            line(sx - (int)(fx * 6), sy - (int)(fy * 6), sx + (int)(fx * 6), sy + (int)(fy * 6), C_RED);
-            line(sx - (int)(fy * 8) + (int)(fx * 2), sy + (int)(fx * 8) + (int)(fy * 2), sx + (int)(fy * 8) + (int)(fx * 2), sy - (int)(fx * 8) + (int)(fy * 2), C_RED);
-            line(sx - (int)(fy * 3) - (int)(fx * 5), sy + (int)(fx * 3) - (int)(fy * 5), sx + (int)(fy * 3) - (int)(fx * 5), sy - (int)(fx * 3) - (int)(fy * 5), C_RED);
-        }
+        if (air_pos(&px, &py, &ph) && map_xy(px, py, &sx, &sy)) sym_plane(sx, sy, ph);
     }
-    /* running torpedoes (chart aid, like the EP): a white wake behind a yellow head (own)
-       or a red one (fired at us by the enemy) */
-    for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) {
-        int tc = (torps[i][11] & 0x80) ? C_RED : C_YELLOW;
-        double a = torps[i][8] * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
-        int k;
-        for (k = 7; k <= 28; k += 3) {      /* the wake: white dots, a little wider further back */
-            int wx = sx - (int)(fx * k), wy = sy - (int)(fy * k);
-            pset(wx, wy, C_WHITE);
-            if (k > 15) { pset(wx + (int)(fy * 2), wy - (int)(fx * 2), C_WHITE); pset(wx - (int)(fy * 2), wy + (int)(fx * 2), C_WHITE); }
-        }
-        for (k = -1; k <= 1; k++) {         /* the body: black outline, yellow 3 px wide, 11 px long */
-            int ox = (int)lround(fy * k), oy = (int)lround(-fx * k);
-            line(sx - (int)(fx * 5) + ox + 1, sy - (int)(fy * 5) + oy + 1, sx + (int)(fx * 5) + ox + 1, sy + (int)(fy * 5) + oy + 1, C_BLACK);
-        }
-        for (k = -1; k <= 1; k++) {
-            int ox = (int)lround(fy * k * 0.7), oy = (int)lround(-fx * k * 0.7);
-            line(sx - (int)(fx * 5) + ox, sy - (int)(fy * 5) + oy, sx + (int)(fx * 5) + ox, sy + (int)(fy * 5) + oy, tc);
-        }
-    }
+    /* running torpedoes (chart aid, like the EP): yellow = own, red = fired at us by the enemy */
+    for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy))
+        sym_torp(sx, sy, torps[i][8], torps[i][11] & 0x80);
     /* own boat: white, with a heading line */
-    if (map_xy(sub_x, sub_y, &sx, &sy)) {
-        double a = sub_head * 6.2831853 / 65536;
-        line(sx, sy, sx + (int)(sin(a) * 22), sy - (int)(cos(a) * 22), C_BLACK);
-        ship_sym(sx, sy, sub_head >> 8, 7, 3, C_BLACK);
-        ship_sym(sx, sy, sub_head >> 8, 6, 2, C_WHITE);
-    }
+    if (map_xy(sub_x, sub_y, &sx, &sy)) sym_own(sx, sy, sub_head);
     /* selection frame: white corners */
     {
         int x = sub_x, y = sub_y;
         if (map_sel < MAX_SHIPS && ships[map_sel][SH_TYPE]) { x = OX(ships[map_sel]); y = OY(ships[map_sel]); }
-        if (map_xy(x, y, &sx, &sy)) {
-            int k;
-            for (k = 0; k < 2; k++) {
-                int r = 13 + k;
-                hline(sx - r, sx - r + 6, sy - r, C_WHITE); hline(sx + r - 6, sx + r, sy - r, C_WHITE);
-                hline(sx - r, sx - r + 6, sy + r, C_WHITE); hline(sx + r - 6, sx + r, sy + r, C_WHITE);
-                vline(sx - r, sy - r, sy - r + 6, C_WHITE); vline(sx + r, sy - r, sy - r + 6, C_WHITE);
-                vline(sx - r, sy + r - 6, sy + r, C_WHITE); vline(sx + r, sy + r - 6, sy + r, C_WHITE);
-            }
+        if (map_xy(x, y, &sx, &sy)) sym_sel(sx, sy);
+    }
+}
+
+/* test (THEDEEP_LEGEND): every chart mark in its own cell, for the manual's legend */
+int map_legend;
+static void legend(void)
+{
+    int c, w = 110, h = 88;
+    for (c = 0; c < 17; c++) {
+        int cx = CX0 + (c & 3) * w + w / 2, cy = CY0 + (c >> 2) * h + h / 2;
+        switch (c) {
+        case 0: sym_own(cx, cy + 4, 0x2000); break;
+        case 1: sym_enemy(cx, cy, 64, 0, 0, 0); break;
+        case 2: sym_enemy(cx, cy, 64, 1, 0, 0); break;
+        case 3: sym_enemy(cx, cy, 64, 0, 0, 1); break;
+        case 4: sym_enemy(cx, cy, 64, 1, 1, 0); break;
+        case 5: sym_sunk(cx, cy, 64); break;
+        case 6: sym_hosp(cx, cy); break;
+        case 7: sym_ally(cx, cy, 64); break;
+        case 8: sym_plane(cx, cy, 64); break;
+        case 9: sym_torp(cx + 10, cy, 64, 0); break;
+        case 10: sym_torp(cx + 10, cy, 64, 1); break;
+        case 11: sym_patrol(cx, cy); break;
+        case 12: sym_meet(cx, cy); break;
+        case 13: { char t[16]; sprintf(t, "6,9 KM 223%c", CH_DEG); sym_harbour(cx - 46, cy); sym_harbour_label(cx - 46, cy, t); break; }
+        case 14: sym_minefield(cx - w / 2 + 4, cy - h / 2 + 4, cx + w + w / 2 - 4, cy + h / 2 - 4, 20); break;
+        case 16: sym_sel(cx, cy); sym_enemy(cx, cy, 64, 0, 0, 0); break;
         }
     }
 }
@@ -489,7 +550,7 @@ static void map_draw(void)
         }
     }
     gfx_clip(CX0, CY0, CX0 + CW, CY0 + CW);
-    markers();
+    if (map_legend) legend(); else markers();
     gfx_noclip();
     for (k = 0; k < 3; k++) rect(CX0 - 1 - k, CY0 - 1 - k, CW + 2 + 2 * k, CW + 2 + 2 * k, k == 1 ? C_BRASS + 5 : C_BRASS + 2);
     rose();
@@ -500,6 +561,7 @@ static void map_draw(void)
 void map_open(void)
 {
     map_on = 1;
+    map_legend = getenv("THEDEEP_LEGEND") != NULL;
     map_sel = 0xFF;
     map_fol = 1;
     redraw = 1;

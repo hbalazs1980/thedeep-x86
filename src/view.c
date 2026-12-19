@@ -1095,15 +1095,28 @@ static void draw_labels(void)
     int d = sub_depth >> 8;
     if (d >= 6) text_sh(64, VYR(28), S(s_peri), C_WHITE, C_BLACK, 2);
     else if (!bino) text_sh(64, VYR(28), S(s_bridge), C_WHITE, C_BLACK, 2);
-    sprintf(t, "%03u%c", deg_from_byte(view_brg >> 8), CH_DEG);
-    text_sh(288, VYR(28), t, C_WHITE, C_BLACK, 2);
-    if (d >= 6) { sprintf(t, "%2d M", d); text_sh(400, VYR(28), t, C_WHITE, C_BLACK, 2); }
-    text_sh(528, VYR(28), zoom ? "X4" : "X1", C_WHITE, C_BLACK, 2);
-    if (d < 6 && !bino && aid_map) {      /* bridge: the dock's distance and bearing (chart aid) */
-        void port_str(char *b);
-        strcpy(t, S(s_dock));
-        port_str(t + strlen(t));
-        text_sh(600 - text_w(t, 1), VYR(52), t, C_YELLOW, C_BLACK, 1);   /* top right, like the EP */
+    {   /* right group: [depth] [D:dock] X1/X4; the dock's distance and bearing only with the
+           chart aid and at periscope depth or above, like the EP ("HÍD 042° D:196 M 227° X1") */
+        const char *zs = zoom ? "X4" : "X1";
+        char dk[32];
+        int x = 528;
+        dk[0] = 0;
+        if (aid_map && d <= 14) {
+            void port_str(char *b);
+            strcpy(dk, S(s_dock));
+            port_str(dk + strlen(dk));
+            x = 604 - text_w(zs, 2);
+        }
+        text_sh(x, VYR(28), zs, C_WHITE, C_BLACK, 2);
+        if (dk[0]) { x -= 14 + text_w(dk, 2); text_sh(x, VYR(28), dk, C_YELLOW, C_BLACK, 2); }
+        if (d >= 6) {
+            sprintf(t, "%d M", d);
+            if (dk[0]) x -= 14 + text_w(t, 2); else x = 400;
+            text_sh(x, VYR(28), t, C_WHITE, C_BLACK, 2);
+        }
+        sprintf(t, "%03u%c", deg_from_byte(view_brg >> 8), CH_DEG);   /* the bearing, moved left if the group is long */
+        x -= 14 + text_w(t, 2);
+        text_sh(x < 288 ? x : 288, VYR(28), t, C_WHITE, C_BLACK, 2);
     }
 }
 

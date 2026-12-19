@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The PC manual (HU/EN) from the Enterprise manual (docs/ep): PC chapters and texts (pctext.py),
 PC screenshots (docs/shots, figs.py).  Writes docs/out/manual_<lang>.html + img/, then PDF with Chrome."""
-import menutext, os, re, shutil, subprocess, sys
+import menutext
+import legend, os, re, shutil, subprocess, sys
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
@@ -95,6 +96,8 @@ def build(lang):
     s = menutext.apply(s, hu, sub)
     image('torpmap', lang)
     image('etorpmap', lang)
+    image('legend', lang)
+    legend.make(D, OUT, lang)
     if hu:
         s = sub(s, 'valós idejű tengeralattjáró-szimulátor Enterprise-ra.', 'valós idejű tengeralattjáró-szimulátor 486-os PC-re (MS-DOS), az Enterprise 128-as eredeti teljes átirata.')
         s = sub(s, r'<p class="note"><b>Gyors kezdés:</b>.*?</p>', '<p class="note"><b>Gyors kezdés:</b> a főmenü ÚJ JÁTÉK → KIKÉPZÉS pontjában tíz lecke vezet végig a hajó kezelésén, a merüléstől a torpedótámadásig. Játék közben a <kbd>H</kbd> mindig megmondja a következő lépést, a <kbd>K</kbd> a billentyűket.</p>', True)
