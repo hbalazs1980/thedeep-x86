@@ -85,6 +85,13 @@ void uniform_page(void)
     scr_wait();
 }
 
+/* main menu ZUBBONYOM: the jacket as it is now, nothing new to announce */
+void uniform_view(void)
+{
+    new_rank = 0; new_medals = 0;
+    uniform_page();
+}
+
 void career_award(void)
 {
     award();

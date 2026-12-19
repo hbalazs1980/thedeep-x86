@@ -608,6 +608,8 @@ enum {
     S_o_ndel,
     S_bo_sub,
     S_bo_esb,
+    S_s_muni,
+    S_s_unoc,
     S_ka_0,
     S_ka_1,
     S_ka_2,

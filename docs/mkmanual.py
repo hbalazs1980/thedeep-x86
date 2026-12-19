@@ -96,6 +96,7 @@ def build(lang):
         s = sub(s, 'valós idejű tengeralattjáró-szimulátor Enterprise-ra.', 'valós idejű tengeralattjáró-szimulátor 486-os PC-re (MS-DOS), az Enterprise 128-as eredeti teljes átirata.')
         s = sub(s, r'<p class="note"><b>Gyors kezdés:</b>.*?</p>', '<p class="note"><b>Gyors kezdés:</b> a főmenü ÚJ JÁTÉK → KIKÉPZÉS pontjában tíz lecke vezet végig a hajó kezelésén, a merüléstől a torpedótámadásig. Játék közben a <kbd>H</kbd> mindig megmondja a következő lépést, a <kbd>K</kbd> a billentyűket.</p>', True)
         s = sub(s, 'Csak billentyűzet / billentyűzet + belső joystick / billentyűzet + külső joystick.', 'Csak billentyűzet / billentyűzet + joystick (game port).')
+        s = sub(s, '<tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>', '<tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>\n<tr><td>ZUBBONYOM</td><td>A mentett karrier egyenruhája bármikor, a rangjelzéssel és a kitüntetésekkel, induló zenével. Karrier nélkül a „CSAK KARRIER ESETÉN ELÉRHETŐ” üzenet jelenik meg. SPACE vagy ESC: vissza.</td></tr>')
         s = sub(s, '<td>Vissza az IS-BASIC-be.</td>', '<td>Vissza a DOS-ba.</td>')
         s = sub(s, '<kbd>ESC</kbd> vagy <kbd>STOP</kbd>', '<kbd>ESC</kbd>')
         s = sub(s, 'az <kbd>ESC</kbd> vagy a <kbd>STOP</kbd> megállítja', 'az <kbd>ESC</kbd> megállítja')
@@ -108,6 +109,7 @@ def build(lang):
         s = sub(s, 'oda, ahonnan a játékot betöltötted (SD-kártyán ugyanabba a könyvtárba)', 'a játék könyvtárába')
     else:
         s = sub(s, 'real-time submarine simulator for the Enterprise.', 'real-time submarine simulator for the 486 PC (MS-DOS), a complete port of the Enterprise 128 original.')
+        s = sub(s, '<tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>', '<tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>\n<tr><td>MY UNIFORM</td><td>The uniform of the saved career at any time, with the rank lace and the decorations, to a march. Without a career it shows ONLY AVAILABLE IN A CAREER. SPACE or ESC: back.</td></tr>')
         s = sub(s, r'<p class="note"><b>Quick start:</b>.*?</p>', '<p class="note"><b>Quick start:</b> NEW GAME → TRAINING in the main menu has ten lessons that take you through handling the boat, from diving to a torpedo attack. In the game <kbd>H</kbd> always tells you the next step, <kbd>K</kbd> shows the keys.</p>', True)
         s = sub(s, 'Keyboard only / keyboard + internal joystick / keyboard + external joystick.', 'Keyboard only / keyboard + joystick (game port).')
         s = sub(s, '<td>Back to IS-BASIC.</td>', '<td>Back to DOS.</td>')

@@ -21,7 +21,9 @@ def export_strings(G, write):
     for ov in G['OVS'].values():
         groups += ov
     groups += [('bo_sub', 'SÜLLYESSZ EL TENGERALATTJÁRÓT:', 'SINK SUBMARINES:'),
-               ('bo_esb', 'OLASZ TENGERALATTJÁRÓ A KÖRZETBEN!', 'ITALIAN SUBMARINE IN THE AREA!')]
+               ('bo_esb', 'OLASZ TENGERALATTJÁRÓ A KÖRZETBEN!', 'ITALIAN SUBMARINE IN THE AREA!'),
+               ('s_muni', 'ZUBBONYOM', 'MY UNIFORM'),
+               ('s_unoc', 'CSAK KARRIER ESETÉN ELÉRHETŐ', 'ONLY AVAILABLE IN A CAREER')]
     pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
           's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK')}
     groups = [(lab,) + pc[lab] if lab in pc else (lab, hu, en) for lab, hu, en in groups]

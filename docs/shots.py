@@ -16,7 +16,7 @@ SHOTS = {
   # name: (env, script)  'shot' marks the picture
   'splash':   ({}, 'wait 60;shot'),
   'menu':     ({}, 'wait 40;press SPACE;wait 40;shot'),
-  'settings': ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 7 + ';press ENTER;wait 30;shot'),
+  'settings': ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 8 + ';press ENTER;wait 30;shot'),
   'modes':    ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 30;shot'),
   'fpmenu':   ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20;press DOWN;wait 4;press ENTER;wait 30;shot'),
   'trainmenu':({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20;press ENTER;wait 30;shot'),
@@ -78,6 +78,7 @@ SHOTS = {
   'u_r3': ({'THEDEEP_UNIFORM': '3 0'}, 'wait 30;shot'),
   'u_r4': ({'THEDEEP_UNIFORM': '4 0'}, 'wait 30;shot'),
   'u_r5': ({'THEDEEP_UNIFORM': '5 0'}, 'wait 30;shot'),
+  'uniview':  ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 10;shot'),
   'hof':      ({'THEDEEP_LOG': '1'}, 'wait 40;press SPACE;wait 30;shot'),
 }
 def run(name, env, script, lang):

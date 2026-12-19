@@ -238,6 +238,7 @@ void settings_load(void);
 int train_menu(void);
 int career_new(void);
 int career_load(void);
+void uniform_view(void);
 int slot_pick(int load);
 void log_view(void);
 void keys_menu(void);

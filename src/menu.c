@@ -268,7 +268,7 @@ static int mode_menu(void)
 /* the title loop: -> 1 start a mission (game_mode set), 2 a game was loaded, 0 exit */
 int main_menu(void)
 {
-    static const int mm[9] = {S_s_mnew, S_s_mload, S_s_mlog, MS_CTRL, MS_DIFF, S_s_mlang, S_s_mkeys, S_y_mset, S_s_mexit};
+    static const int mm[10] = {S_s_mnew, S_s_mload, S_s_mlog, S_s_muni, MS_CTRL, MS_DIFF, S_s_mlang, S_s_mkeys, S_y_mset, S_s_mexit};
     int c = 0, g;
     engine_vol = 0;
     if (tr_back) {   /* after a lesson: straight back to KIKÉPZÉS */
@@ -276,7 +276,7 @@ int main_menu(void)
         if (train_menu() >= 0) { game_mode = GM_TUT; return 1; }
     }
     for (;;) {
-        c = menu_run(mm, 9, S_s_mmain, c < 0 ? 0 : c);
+        c = menu_run(mm, 10, S_s_mmain, c < 0 ? 0 : c);
         switch (c) {
         case 0:
             g = mode_menu();
@@ -290,12 +290,19 @@ int main_menu(void)
             title_screen(); page_close();
             break;
         case 2: log_view(); title_screen(); page_close(); break;
-        case 3: ctrl_mode = !ctrl_mode; settings_save(); break;
-        case 4: difficulty = (difficulty + 1) % 3; settings_save(); break;
-        case 5: lang ^= 1; settings_save(); break;
-        case 6: keys_menu(); title_screen(); page_close(); break;
-        case 7: set_menu(); break;
-        case 8: return 0;
+        case 3:   /* the jacket of the saved career, any time, with the march */
+            if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); break; }
+            music_play(TUNE_VICTORY);
+            uniform_view();
+            music_title();
+            title_screen(); page_close();
+            break;
+        case 4: ctrl_mode = !ctrl_mode; settings_save(); break;
+        case 5: difficulty = (difficulty + 1) % 3; settings_save(); break;
+        case 6: lang ^= 1; settings_save(); break;
+        case 7: keys_menu(); title_screen(); page_close(); break;
+        case 8: set_menu(); break;
+        case 9: return 0;
         }
     }
 }
