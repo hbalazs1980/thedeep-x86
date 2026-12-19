@@ -897,7 +897,7 @@ static void draw_labels(void)
         void port_str(char *b);
         strcpy(t, S(s_dock));
         port_str(t + strlen(t));
-        text_sh(64, VYR(52), t, C_YELLOW, C_BLACK, 1);
+        text_sh(600 - text_w(t, 1), VYR(52), t, C_YELLOW, C_BLACK, 1);   /* top right, like the EP */
     }
 }
 
