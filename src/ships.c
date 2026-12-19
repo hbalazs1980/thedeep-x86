@@ -1,5 +1,9 @@
 /* THE DEEP x86 - ships: convoys, escorts, torpedoes, depth charges, enemy guns
  * (port of ships.asm, torp.asm and the gun parts of weapons.asm) */
+#include <math.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
 #include "game.h"
 #include "fx.h"
 
@@ -138,17 +142,26 @@ void convoy_spawn(void)
         place_ship(ships[i + b], rnd() < 110 ? T_TORPBOAT : T_DESTROYER, form_escort[b]);
 }
 
-static void msg_convoy(void)
+/* the radio report of the convoy; scout = 1: a recce plane's repeat with the range */
+static void msg_convoy(int scout)
 {
     s16 dx, dy;
-    char t[16];
+    char t[24];
     u16 brg;
-    obj_delta(conv_obj, &dx, &dy);
+    long r;
+    {   /* exact metres: the convoy may be more than 32 km away on an axis */
+        long ex = (long)OX(conv_obj) - sub_x, ey = (long)OY(conv_obj) - sub_y;
+        dx = ex / 2; dy = ey / 2;
+        r = (long)sqrt((double)ex * ex + (double)ey * ey);
+    }
     brg = atan2_16(dx, dy);
     rc_b = brg >> 8;
     rc_t = clk_min | ((clk_hour | 0x80) << 8);
     sprintf(t, " %03u%c", deg_from_byte(brg >> 8), EQ_CH_DEG);
-    game_msg_n(S(m_convoy), 1, t);
+    if (scout)
+        sprintf(t + strlen(t), ", %ld KM", (r + 500) / 1000);
+    game_msg_n(scout ? S(m_scout) : S(m_convoy), 1, t);
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "radio %d %02d:%02d%s\n", scout, clk_hour, clk_min, t);
     time_scale = 0;
     snd_play(FX_BEEP, PAN_C);
 }
@@ -161,8 +174,18 @@ static void convoy_tick(void)
         if (conv_wait) { conv_wait--; return; }
         conv_wait = 900;
         convoy_spawn();
-        msg_convoy();
+        msg_convoy(0);
         return;
+    }
+    /* found = a convoy ship seen or heard, or the convoy alerted; until then a
+       recce plane reports it every 30 game minutes (Malta's Marylands did) */
+    if (!conv_seen) {
+        if (conv_alert) conv_seen = 1;
+        for (i = 0; i < CONV_SLOTS; i++) if (ships[i][SH_TYPE] && ships[i][SH_SEEN]) conv_seen = 1;
+        if (!conv_seen && game_mode != GM_TUT && (rc_t & 0x8000)) {
+            int now = clk_hour * 60 + clk_min, then = ((rc_t >> 8) & 0x7F) * 60 + (rc_t & 255);
+            if ((now - then + 1440) % 1440 >= 30) msg_convoy(1);
+        }
     }
     move_obj(conv_obj, conv_head, mulfrac(conv_spd, 132));
     conv_land();

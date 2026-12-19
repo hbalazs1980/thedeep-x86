@@ -58,11 +58,19 @@ def order(s, keys):
 def apply(s, hu, sub):
     # the panel label is BALLASZT / BALLAST (his wish, BUILD 43)
     if hu:
+        s = sub(s, 'bárhol jár éppen a hajó; ez az irány a hajódtól számít.', 'bárhol jár éppen a hajó; ez az irány a hajódtól számít. '
+                '<b>Felderítő jelentések:</b> amíg a konvojt meg nem találod (egyik hajóját sem látod vagy hallod, és a konvoj sem fedezett fel), '
+                'a máltai felderítő repülők <b>30 játékpercenként</b> újra jelentik, merre és milyen messze van („FELDERÍTŐ GÉP: KONVOJ, IRÁNY 042°, 12 KM”). '
+                'Minden jelentés megállítja az időgyorsítást, és a H lap RÁDIÓ sora mindig a legutóbbit mutatja. A kiképzés leckéiben nincs ismételt jelentés.')
         s = sub(s, 'fújd vissza a TANK-ot a piros jelig', 'fújd vissza a BALLASZTOT a piros jelig')
         s = sub(s, '(a TANK cső közepéhez)', '(a BALLASZT cső közepéhez)')
         s = sub(s, 'a TANK cső csíkja', 'a BALLASZT cső csíkja')
         s = sub(s, '<b>TANK</b>: a ballaszttartályok', '<b>BALLASZT</b>: a ballaszttartályok')
     else:
+        s = sub(s, 'wherever the boat is at that moment; the bearing is from your boat.', 'wherever the boat is at that moment; the bearing is from your boat. '
+                '<b>Recce reports:</b> until you find the convoy (you neither see nor hear any of its ships, and it has not detected you), '
+                "Malta's reconnaissance planes report again <b>every 30 game minutes</b> where it is and how far (\"RECCE PLANE: CONVOY, BEARING 042°, 12 KM\"). "
+                'Each report stops the time warp, and the RADIO line of the H page always shows the latest one. Training lessons have no repeated reports.')
         s = sub(s, 'blow the TANKS back to the red mark', 'blow the BALLAST back to the red mark')
         s = sub(s, '(the middle of the TANKS tube)', '(the middle of the BALLAST tube)')
         s = sub(s, 'the TANKS bar', 'the BALLAST bar')

@@ -620,6 +620,7 @@ enum {
     S_y_cslot,
     S_s_csaved,
     S_s_cldd,
+    S_m_scout,
     S_s_noact,
     S_ka_0,
     S_ka_1,

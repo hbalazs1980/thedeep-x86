@@ -34,6 +34,7 @@ def export_strings(G, write):
                ('y_cslot', 'KARRIER (MENTÉS A FŐMENÜBŐL)', 'CAREER (SAVED FROM THE MENU)'),
                ('s_csaved', 'A KARRIER ELMENTVE', 'CAREER SAVED'),
                ('s_cldd', 'KARRIER BETÖLTVE', 'CAREER LOADED'),
+               ('m_scout', 'FELDERÍTŐ GÉP: KONVOJ, IRÁNY', 'RECCE PLANE: CONVOY, BEARING'),
                ('s_noact', 'CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES', 'ONLY POSSIBLE WITH AN ACTIVE CAREER')]
     pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
           's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK')}
