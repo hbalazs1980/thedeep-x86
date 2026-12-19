@@ -570,9 +570,9 @@ void fire_torpedo(void)
     W16(ix, 9) = 4570;
     c = 0;
     if (rnd() < 26) c |= 1;
-    b = 8;
+    b = 4 + 4 * difficulty;                  /* erratic runs: easy 1.6 %, normal 3 %, hard 4.7 % (as the EP) */
     if (tdepth) c |= 4;
-    else b = sea_state * 8 + 8;
+    else b += sea_state * 8;
     b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 77 / 100;   /* a damaged torpedo room: up to +30 % erratic runs */
     if (rnd() < b) c |= 2;
     ix[11] = c;
