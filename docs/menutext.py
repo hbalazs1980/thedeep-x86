@@ -44,17 +44,28 @@ EN_CAR = ('''<p><b>Saving and loading a career from the main menu.</b> In the <b
 <b>LOAD CAREER</b> makes a career saved this way (or the career of a game saved during a career) the current one: it writes it over THEDEEP.CAR and <b>you stay in the main menu</b> ("CAREER LOADED"); from there NEW GAME → CAREER → CONTINUE CAREER goes on, and the LOG and MY UNIFORM show this captain too. A slot of another game mode gives THIS SLOT HOLDS NO CAREER. LOAD SAVED GAME (and <kbd>F2</kbd> in the game) does not load a career-only slot.</p>
 ''')
 
+def order(s, keys):
+    """the settings rows in the order of the PC pages; a key without a row = a page heading"""
+    rows = {}
+    for k in keys:
+        m = re.search(r'<tr><td>%s: (?:BE / KI|ON / OFF)</td>.*?</tr>\n' % re.escape(k), s, re.S)
+        if m: rows[k] = m.group(0)
+    first = min(s.index(r) for r in rows.values())
+    for r in rows.values(): s = s.replace(r, '')
+    new = ''.join(rows.get(k, '<tr><td colspan="2"><b>%s</b></td></tr>\n' % k) for k in keys)
+    return s[:first] + new + s[first:]
+
 def apply(s, hu, sub):
     if hu:
         s = sub(s, r'<table><tr><th style="width:32%%">Főmenü</th>.*?<tr><td>ZENE: BE / KI</td>', HU_MAIN + '<tr><td>ZENE: BE / KI</td>', True)
-        s = sub(s, '<tr><td>CÉLZÁSI SEGÉD: BE / KI</td>', '<tr><td colspan="2"><b>3. oldal: kényelmi segítségek</b></td></tr>\n<tr><td>CÉLZÁSI SEGÉD: BE / KI</td>')
+        s = order(s, ['ZENE', 'JÁTÉKZENE', 'ÉGBOLT RAJZA', 'SZONÁRCSIPPANÁS', '3. oldal: kényelmi segítségek', 'CÉLZÁSI SEGÉD', 'TÉRKÉPJELÖLÉSEK'])
         s = sub(s, 'Csak a küldetés közbeni zenét a lenti JÁTÉKZENE pont', 'Csak a küldetés közbeni zenét a JÁTÉKZENE pont')
         s = sub(s, '<p>A főmenü <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> pontja ugyanezt az oldalt nyitja meg.', '<p>A főmenü <b>JÁTÉKÁLLÁS / KARRIER → JÁTÉKÁLLÁS BETÖLTÉSE</b> pontja ugyanezt az oldalt nyitja meg.')
         s = sub(s, 'felülírja vele a THEDEEP.CAR és a THEDEEP.LOG fájlt', 'felülírja vele a THEDEEP.CAR fájlt (a PC-n ez a hadinaplót is tartalmazza)')
         s = sub(s, r'(A küldetések száma 35-re nőtt.*?hadinaplót is újrakezdi\)\.</p>\n)', r'\1' + HU_CAR.replace('\\', '\\\\'), True)
     else:
         s = sub(s, r'<table><tr><th style="width:32%%">Main menu</th>.*?<tr><td>MUSIC: ON / OFF</td>', EN_MAIN + '<tr><td>MUSIC: ON / OFF</td>', True)
-        s = sub(s, '<tr><td>AIMING AID: ON / OFF</td>', '<tr><td colspan="2"><b>Page 3: convenience aids</b></td></tr>\n<tr><td>AIMING AID: ON / OFF</td>')
+        s = order(s, ['MUSIC', 'GAME MUSIC', 'SKY GRAPHICS', 'SONAR PING', 'Page 3: convenience aids', 'AIMING AID', 'CHART CONTACTS'])
         s = sub(s, '<p>The <b>LOAD SAVED GAME</b> item of the main menu opens the same page.', '<p>The <b>SAVED GAMES / CAREER → LOAD SAVED GAME</b> item of the main menu opens the same page.')
         s = sub(s, 'it writes it over THEDEEP.CAR and THEDEEP.LOG', 'it writes it over THEDEEP.CAR (on the PC this also holds the patrol log)')
         s = sub(s, r'(There are now 35 missions in a new order.*?restarts the patrol log\)\.</p>\n)', r'\1' + EN_CAR.replace('\\', '\\\\'), True)
