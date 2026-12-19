@@ -44,7 +44,7 @@ make DJGPP="$DJGPP" -j"$(nproc 2>/dev/null || echo 2)"
 
 echo "== 4/4 Játékmappa: build/THEDEEP =="
 rm -rf build/THEDEEP; mkdir -p build/THEDEEP
-cp build/THEDEEP.EXE data/THEDEEP.SND data/THEDEEP.SEA dist/THEDEEP.BAT dist/HDPMI32.EXE dist/HDPMI.TXT dist/OLVASS.TXT build/THEDEEP/
+cp build/THEDEEP.EXE data/THEDEEP.SND data/THEDEEP.SEA data/THEDEEP.MAP dist/THEDEEP.BAT dist/HDPMI32.EXE dist/HDPMI.TXT dist/OLVASS.TXT build/THEDEEP/
 cp -r dist/INDITO build/THEDEEP/
 (cd build/THEDEEP && rm -f ../THEDEEP.ZIP && zip -q -9 -r ../THEDEEP.ZIP *)
 ls -l build/THEDEEP build/THEDEEP.ZIP

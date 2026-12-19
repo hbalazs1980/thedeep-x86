@@ -24,8 +24,10 @@ int wp_pos(u16 *x, u16 *y);
 #define K_PAPER 116
 #define K_INK 117
 
-static u8 *bg;                  /* cached chart picture (land, sea, grid) */
+static u8 *bg;                  /* chart picture (land, sea, grid) being drawn */
 static int bg_ox = -1, bg_oy = -1, bg_zs = -1;
+static u8 *bgc[4];              /* one cached picture per zoom, with its origin: TAB and N are instant when unchanged */
+static int bgc_ox[4] = {-1, -1, -1, -1}, bgc_oy[4] = {-1, -1, -1, -1};
 static int map_ox, map_oy, map_span, mcx = 32768, mcy = 32768, redraw, last_draw;
 static double dmin(double a, double b) { return a < b ? a : b; }
 
@@ -51,96 +53,116 @@ static void chart_palette(void)
     pal_apply();
 }
 
-/* bilinear samples of the 64 x 64 land and seabed grids (1024 m cells) */
-static double land_h(double x, double y)
-{
-    double fx = x / 1024.0 - 0.5, fy = y / 1024.0 - 0.5;
-    int cx = (int)floor(fx), cy = (int)floor(fy), i, j;
-    double ax = fx - cx, ay = fy - cy, v[2][2];
-    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) {
-        int gx = cx + i, gy = cy + j;
-        if (gx < 0) gx = 0;
-        if (gy < 0) gy = 0;
-        if (gx > 63) gx = 63;
-        if (gy > 63) gy = 63;
-        v[j][i] = (L_land_map[gy * 16 + (gx >> 2)] >> ((gx & 3) * 2)) & 3;
-    }
-    return (v[0][0] * (1 - ax) + v[0][1] * ax) * (1 - ay) + (v[1][0] * (1 - ax) + v[1][1] * ax) * ay;
-}
-static double sea_d(double x, double y)
-{
-    double fx = x / 1024.0 - 0.5, fy = y / 1024.0 - 0.5;
-    int cx = (int)floor(fx), cy = (int)floor(fy), i, j;
-    double ax = fx - cx, ay = fy - cy, v[2][2];
-    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) {
-        int gx = cx + i, gy = cy + j;
-        if (gx < 0) gx = 0;
-        if (gy < 0) gy = 0;
-        if (gx > 63) gx = 63;
-        if (gy > 63) gy = 63;
-        v[j][i] = seabed_tab[gy * 64 + gx];
-    }
-    return (v[0][0] * (1 - ax) + v[0][1] * ax) * (1 - ay) + (v[1][0] * (1 - ax) + v[1][1] * ax) * ay;
-}
-/* value noise in world metres: the coast and the shallows are not cut on cell lines */
-static double vnoise(double x, double y)
-{
-    int ix = (int)floor(x), iy = (int)floor(y), i, j;
-    double fx = x - ix, fy = y - iy, v[2][2];
-    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) {
-        u32 h = (u32)(ix + i) * 374761393u + (u32)(iy + j) * 668265263u;
-        h = (h ^ (h >> 13)) * 1274126177u;
-        v[j][i] = ((h >> 8) & 1023) / 1023.0;
-    }
-    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-    return (v[0][0] * (1 - fx) + v[0][1] * fx) * (1 - fy) + (v[1][0] * (1 - fx) + v[1][1] * fx) * fy;
-}
-static double coast_n(double x, double y)
-{
-    return (vnoise(x / 700, y / 700) - 0.5) * 0.5 + (vnoise(x / 230, y / 230) - 0.5) * 0.25 + (vnoise(x / 80, y / 80) - 0.5) * 0.1;
-}
+#include "chartgen.h"
 static int depth_band(double d) { return d < 20 ? 0 : d < 50 ? 1 : d < 100 ? 2 : d < 150 ? 3 : 4; }
+
+/* the chart raster (data/THEDEEP.MAP, tools/mkmap.c): 1024 x 1024 samples 64 m apart, height and depth planes.
+   Without the file it is computed here once (slow on a 486: some seconds). */
+static u8 *mraster;
+static void raster_load(void)
+{
+    FILE *f;
+    if (mraster) return;
+    mraster = malloc(2 << 20);
+    if (!mraster) return;
+    f = fopen("THEDEEP.MAP", "rb");
+    if (!f) f = fopen("../data/THEDEEP.MAP", "rb");
+    if (f && fread(mraster, 1, 2 << 20, f) == 2 << 20) { fclose(f); return; }
+    if (f) fclose(f);
+    {
+        int x, y;
+        for (y = 0; y < 1024; y++) for (x = 0; x < 1024; x++)
+            map_sample(x * 64.0, y * 64.0, mraster + y * 1024 + x, mraster + (1 << 20) + y * 1024 + x);
+    }
+}
 
 static void bg_build(void)
 {
-    int px, py;
-    double sc = map_span / (double)CW;
-    static double hrow[2][CW + 1];
-    static u8 brow[2][CW + 1];
-    if (!bg) bg = malloc(CW * CW);
-    if (!bg) return;
+    /* fixed point: per column / row the raster cell and an 8-bit fraction; per pixel a bilinear lookup */
+    static int cxi[CW], cyi[CW];
+    static u8 cxf[CW], cyf[CW], cxo[CW];
+    static int hrow[2][CW];
+    static u8 brow[2][CW];
+    static int vrow_h[1026], vrow_d[1026];
+    static u8 dk[256], db[256];
+    int px, py, sc16 = (map_span << 8) / CW, div, near;
+    const u8 *H, *D;
+    raster_load();
+    if (!bg || !mraster) return;
+    H = mraster; D = mraster + (1 << 20);
+    if (!db[255]) for (px = 0; px < 256; px++) {   /* depth -> shade, depth -> contour band */
+        dk[px] = px / 9 > 23 ? 23 : px / 9;
+        db[px] = px < 20 ? 0 : px < 50 ? 1 : px < 100 ? 2 : px < 150 ? 3 : 4;
+    }
+    for (px = 0; px < CW; px++) {           /* world metre * 4 of the pixel centre -> raster cell (64 m) */
+        int w = map_ox * 4 + ((2 * px + 1) * sc16 >> 7);
+        int c = w >> 8;
+        cxo[px] = (w >> 2) >= 64000;
+        if (c > 1022) { c = 1022; w = (c + 1) << 8; }
+        cxi[px] = c; cxf[px] = w & 255;
+    }
     for (py = 0; py < CW; py++) {
-        double wy = map_oy + (py + 0.5) * sc;
-        double *hr = hrow[py & 1], *hp = hrow[(py & 1) ^ 1];
+        int w = map_oy * 4 + ((2 * py + 1) * sc16 >> 7);
+        int c = w >> 8;
+        if (c > 1022) { c = 1022; w = (c + 1) << 8; }
+        cyi[py] = c; cyf[py] = w & 255;
+    }
+    /* light: l = 4 - (gx + gy) * 9 / (sc / 143 + 0.5), heights here * 64 */
+    div = (int)(64 * ((map_span / (double)CW) / 143 + 0.5));
+    if (div < 1) div = 1;
+    near = map_zs < 2;                      /* X1, X2: a pixel spans >= 1 raster cell: nearest sample */
+    if (near) for (px = 0; px < CW; px++) if (cxf[px] >= 128 && cxi[px] < 1023) cxi[px]++;
+    for (py = 0; py < CW; py++) {
+        int *hr = hrow[py & 1], *hp = hrow[(py & 1) ^ 1];
         u8 *br = brow[py & 1], *bp = brow[(py & 1) ^ 1];
         u8 *o = bg + py * CW;
-        for (px = 0; px < CW; px++) {
-            double wx = map_ox + (px + 0.5) * sc, nz = coast_n(wx, wy), h = land_h(wx, wy) + nz;
-            int c;
-            hr[px] = h;
-            if (wx >= 64000 || wy >= 64000) { o[px] = K_GRID; br[px] = 9; continue; }
-            if (h >= 0.5) {                 /* land: height class, lit from the north-west */
-                double gx = px ? h - hr[px - 1] : 0, gy = py ? h - hp[px] : 0;
-                int cls = h < 1.3 ? 0 : h < 2.2 ? 1 : 2, l = 4 - (int)((gx + gy) * 9 / (sc / 143 + 0.5));
-                if (l < 0) l = 0;
-                if (l > 7) l = 7;
-                c = K_LAND + cls * 8 + l;
-                br[px] = 8;
-            } else {
-                double d = sea_d(wx, wy) * (0.85 + vnoise(wx / 1800, wy / 1800) * 0.3);
-                int k = (int)(d / 9);
-                if (k > 23) k = 23;
-                c = K_SEA + k;
-                br[px] = depth_band(d);
+        int ay = cyf[py], wyo = ((map_oy + (int)((py + 0.5) * map_span / CW)) >= 64000);
+        int cy = cyi[py] + (near && ay >= 128 ? 1 : 0);
+        const u8 *h0 = H + cy * 1024, *d0 = D + cy * 1024;
+        int *vh = vrow_h, *vd = vrow_d;
+        if (!near) {   /* the two raster rows blended once per row (columns the chart spans), * 256 */
+            int c0 = cxi[0], c1 = cxi[CW - 1] + 1, c;
+            for (c = c0; c <= c1; c++) {
+                vh[c] = h0[c] * (256 - ay) + h0[c + 1024] * ay;
+                vd[c] = d0[c] * (256 - ay) + d0[c + 1024] * ay;
             }
-            /* coastline and depth contours: where the class changes against the left / upper pixel */
-            if (px && br[px] != br[px - 1] && (br[px] == 8 || br[px - 1] == 8)) c = K_COAST;
-            else if (py && br[px] != bp[px] && (br[px] == 8 || bp[px] == 8)) c = K_COAST;
-            else if (br[px] < 8 && ((px && br[px - 1] < 8 && br[px] != br[px - 1]) || (py && bp[px] < 8 && br[px] != bp[px]))) c = K_CONT;
-            o[px] = c;
+        }
+        {
+            int bl = -1, l;
+            const u8 *bu = py ? bp : NULL;
+            for (px = 0; px < CW; px++) {
+                int i = cxi[px], c, h, b;
+                if (near) h = h0[i];
+                else h = (vh[i] + ((vh[i + 1] - vh[i]) * cxf[px] >> 8)) >> 8;   /* (height + 0.5) * 64 */
+                hr[px] = h;
+                if (h < 64) {                   /* sea: shade and contour band by depth */
+                    int d = near ? d0[i] : (vd[i] + ((vd[i + 1] - vd[i]) * cxf[px] >> 8)) >> 8;
+                    c = K_SEA + dk[d]; b = db[d];
+                } else {                        /* land: height class, lit from the north-west */
+                    int gx = px ? h - hr[px - 1] : 0, gy = py ? h - hp[px] : 0;
+                    l = 4 - (gx + gy) * 9 / div;
+                    if (l < 0) l = 0;
+                    if (l > 7) l = 7;
+                    c = K_LAND + (h < 115 ? 0 : h < 173 ? 8 : 16) + l;
+                    b = 8;
+                }
+                if (cxo[px] || wyo) { c = K_GRID; b = 9; }
+                br[px] = b;
+                if (bl < 0) bl = b;
+                {   /* coastline and depth contours: where the class changes against the left / upper pixel */
+                    int u = bu ? bu[px] : b;
+                    if ((b != bl || b != u) && b != 9) {
+                        if ((b != bl && (b == 8 || bl == 8)) || (b != u && (b == 8 || u == 8))) c = K_COAST;
+                        else if (b < 8 && ((bl < 8 && b != bl) || (u < 8 && b != u))) c = K_CONT;
+                    }
+                }
+                bl = b;
+                o[px] = c;
+            }
         }
     }
     {   /* grid: one square = 8 km at X1, 4 at X2, 2 at X4, 1 at X8 */
+        double sc = map_span / (double)CW;
         int step = 8192 >> bg_zs, g;
         for (g = 0; g <= 65536; g += step) {
             int p = (int)((g - map_ox) / sc), k;
@@ -403,8 +425,11 @@ static void map_draw(void)
     int y, k;
     char t[12];
     map_origin();
-    if (bg_ox != map_ox || bg_oy != map_oy || bg_zs != map_zs) {
-        bg_ox = map_ox; bg_oy = map_oy; bg_zs = map_zs;
+    if (!bgc[map_zs]) bgc[map_zs] = malloc(CW * CW);
+    bg = bgc[map_zs];
+    if (!bg) return;
+    if (bgc_ox[map_zs] != map_ox || bgc_oy[map_zs] != map_oy) {
+        bgc_ox[map_zs] = bg_ox = map_ox; bgc_oy[map_zs] = bg_oy = map_oy; bg_zs = map_zs;
         bg_build();
     }
     rectfill(0, STAT_H, 640, 480 - STAT_H, C_BLACK);
@@ -435,7 +460,6 @@ void map_open(void)
     map_sel = 0xFF;
     map_fol = 1;
     redraw = 1;
-    bg_zs = -1;
     chart_palette();
 }
 
@@ -500,4 +524,24 @@ void map_frame(void)
         status_bar();
         map_draw();
     }
+}
+
+/* test (THEDEEP_MAPBENCH): time of the chart picture at X1..X8, in BENCH.TXT */
+void map_bench(void)
+{
+    FILE *f = fopen("BENCH.TXT", "w");
+    int z;
+    u32 t = plat_us();
+    raster_load();
+    if (f) fprintf(f, "raster %lu ms\n", (unsigned long)(plat_us() - t) / 1000);
+    for (z = 0; z < 4; z++) {
+        map_zs = z; map_fol = 1; map_sel = 0xFF;
+        map_origin(); bg_zs = map_zs;
+        if (!bgc[z]) bgc[z] = malloc(CW * CW);
+        bg = bgc[z];
+        t = plat_us();
+        bg_build();
+        if (f) fprintf(f, "X%d %lu ms\n", 1 << z, (unsigned long)(plat_us() - t) / 1000);
+    }
+    if (f) fclose(f);
 }

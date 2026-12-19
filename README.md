@@ -35,7 +35,7 @@ Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 | Fájl | Mi ez |
 |---|---|
 | `THEDEEP.ZIP` | A játék egyben, DOS-ra másolható |
-| `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
+| `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `THEDEEP.MAP`, `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
 | `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (21 fejezet, PC-s képernyőképekkel) |
 | `THEDEEP_PC_manual.pdf` | English manual |
 | `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86` |

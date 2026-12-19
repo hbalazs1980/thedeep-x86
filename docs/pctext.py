@@ -20,6 +20,7 @@ EMM386 vagy más memóriakezelő mellett is fut. Az X4-es égbolt-panoráma az e
 <tr><td><b>HDPMI32.EXE</b></td><td>DPMI-szerver (HX DOS Extender, Japheth / Andreas Grech, ingyenes).</td></tr>
 <tr><td><b>THEDEEP.SND</b></td><td>A hangok és zenék mintái (kb. 2,5 MB).</td></tr>
 <tr><td><b>THEDEEP.SEA</b></td><td>A tenger hullámtextúrája.</td></tr>
+<tr><td><b>THEDEEP.MAP</b></td><td>A TAB térkép előre kiszámolt szárazföld- és mélységtáblája (2 MB): ettől jön be gyorsan a térkép.</td></tr>
 <tr><td>THEDEEP1.SAV … THEDEEP5.SAV</td><td>A mentett játékállások (F1). Az első mentéskor jönnek létre.</td></tr>
 <tr><td>THEDEEP.CAR</td><td>A karrier állása és hadinaplója. Magától mentődik: új karrier indításakor, minden sikeres küldetés után és karrier közben minden <kbd>F1</kbd> mentéskor.</td></tr>
 <tr><td>THEDEEP.HOF</td><td>A dicsőséglista (öt legjobb karrier).</td></tr>
@@ -58,6 +59,7 @@ It also runs beside EMM386 and other memory managers. The X4 sky panorama is bui
 <tr><td><b>HDPMI32.EXE</b></td><td>DPMI server (HX DOS Extender, free).</td></tr>
 <tr><td><b>THEDEEP.SND</b></td><td>The sound and music samples (about 2.5 MB).</td></tr>
 <tr><td><b>THEDEEP.SEA</b></td><td>The sea wave texture.</td></tr>
+<tr><td><b>THEDEEP.MAP</b></td><td>The precomputed land and depth table of the TAB chart (2 MB): it makes the chart come up fast.</td></tr>
 <tr><td>THEDEEP1.SAV … THEDEEP5.SAV</td><td>Saved games (F1), created at the first save.</td></tr>
 <tr><td>THEDEEP.CAR</td><td>The career and its patrol log. Saved by itself: at a new career, after every successful mission and at every <kbd>F1</kbd> save during a career.</td></tr>
 <tr><td>THEDEEP.HOF</td><td>The hall of fame (the five best careers).</td></tr>

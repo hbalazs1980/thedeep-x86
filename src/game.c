@@ -386,6 +386,7 @@ int main(void)
     key_load();
     snd_init();
     if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_MAPBENCH")) { void map_bench(void); map_bench(); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_SNDONE")) {    /* tools/hangok.sh: one tune ("t k"), effect ("f k sec") or engine ("e 1|0 sec") into THEDEEP_WAV */
         char c = 0; int k = 0, sec = 4, f, n;
         sscanf(getenv("THEDEEP_SNDONE"), " %c %d %d", &c, &k, &sec);

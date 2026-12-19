@@ -23,7 +23,7 @@ export BROWSER
 
 echo "== 1/3 Host tesztfuttató =="
 touch src/menu.c
-make DJGPP="${DJGPP:-/opt/djgpp}" build/thedeep_host data/THEDEEP.SEA data/THEDEEP.SND
+make DJGPP="${DJGPP:-/opt/djgpp}" build/thedeep_host data/THEDEEP.SEA data/THEDEEP.SND data/THEDEEP.MAP
 
 echo "== 2/3 Képernyőképek (docs/shots, pár perc) =="
 [ "${THEDEEP_NOSHOTS:-0}" = 1 ] || python3 docs/shots.py

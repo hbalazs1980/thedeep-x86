@@ -163,7 +163,7 @@ static void view_shape_check(void)
         if (view_mode == 0) {
             if ((sub_depth >> 8) >= 6) bino = 0;
             else b = bino ? VS_BINO : VS_RECT;
-        }
+        } else b = VS_RECT;        /* hydrophone: the whole screen, no eyepiece */
     }
     if (cur_shape != b) { cur_shape = b; force_full = 2; need_pal = 1; }
 }
