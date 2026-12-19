@@ -48,7 +48,7 @@ void snd_init(void)
     enc = malloc(16384);                   /* (sample >> 2) + 8192 -> the nearest mu-law code */
     if (!enc) { fclose(f); return; }
     for (i = 0; i < 16384; i++) {          /* G.711 mu-law compression */
-        int v = (i - 8192) << 2, sg = 0, ex = 7, mask;
+        int v = (i - 8192) * 4, sg = 0, ex = 7, mask;
         if (v < 0) { v = -v; sg = 0x80; }
         if (v > 32635) v = 32635;
         v += 0x84;

@@ -351,7 +351,7 @@ void panel_draw(void)
         int n = 0;
         sg[n++] = sub_depth >> 8; sg[n++] = abs16(sub_spd) >> 4; sg[n++] = sub_head >> 6; sg[n++] = telegraph;
         sg[n++] = battery >> 8; sg[n++] = air; sg[n++] = oxygen >> 8; sg[n++] = fuel >> 8; sg[n++] = ballast;
-        sg[n++] = damage; sg[n++] = tubes[0] | tubes[1] << 8 | tubes[2] << 16 | tubes[3] << 24; sg[n++] = reserve;
+        sg[n++] = damage; sg[n++] = tubes[0] | tubes[1] << 8 | tubes[2] << 16 | (u32)tubes[3] << 24; sg[n++] = reserve;
         sg[n++] = tdepth; sg[n++] = rudder; sg[n++] = planes; sg[n++] = time_scale; sg[n++] = engine;
         sg[n++] = compressor; sg[n++] = peri_up; sg[n++] = rad_tx; sg[n++] = echo_on; sg[n++] = gun_ammo;
         sg[n++] = mg_rnd; sg[n++] = lang; sg[n++] = map_scale; sg[n++] = frame_cnt / 25; sg[n++] = rud_ang;
