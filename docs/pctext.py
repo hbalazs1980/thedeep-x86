@@ -88,7 +88,7 @@ CH19 = {'hu': '''<h2>19. Technikai megjegyzések</h2>
 <li>A hajók és repülők helyzetét a játék képkockánként interpolálja, ezért egyenletesen mozognak.</li>
 <li>Csak a megváltozott képsorok kerülnek át a videokártyára; a műszerfal, az állapotsor és az üzenetsor csak változáskor rajzolódik újra.</li>
 <li><b>Sebesség</b> (DOSBox, 486DX2-66-nak megfelelő beállítással mérve): viharban, 15 hajóval, folyamatos fordulás közben kb. 27 kép/s X1-en; ebből 4 égő hajóval kb. 22 kép/s; a máltai partnál körbeforgó periszkóppal kb. 26 kép/s X1-en és 15 kép/s X4-en. Nyugodt tengeren 35 kép/s felett.</li>
-<li>A hangok 22 kHz-es minták, a zene és a hanghatások szoftveresen keverve, sztereóban, a forrásuk irányából szólnak (SB16/AWE).</li>
+<li>A hangok 22 kHz-es minták, a zene és a hanghatások szoftveresen keverve, sztereóban, a forrásuk irányából szólnak (SB16/AWE). A zenekar hangszerei kidolgozott minták: nyolcpultos vonóskar vonózajjal és testrezonanciával, háromszólamú rézfúvós szekció ajakbeállással, fuvola fúvászajjal, pengetett nagybőgő, üstdob a membrán felhangjaival, pergődob és cintányér; mindegyik kis termi zengetéssel. A memóriában 8 bites μ-law formában vannak (feleannyi hely), lejátszáskor 16 bitesre bővülnek.</li>
 <li><kbd>F12</kbd>: képernyőkép (SHOT000.BMP, SHOT001.BMP …) a játék könyvtárába. <kbd>F3</kbd>: zene ki/be.</li>
 </ul>
 ''', 'en': '''<h2>19. Technical notes</h2>
@@ -99,7 +99,7 @@ CH19 = {'hu': '''<h2>19. Technikai megjegyzések</h2>
 <li>Ships and planes are interpolated every frame, so they move smoothly.</li>
 <li>Only the rows that changed go to the video card; the panel, the status line and the message line are redrawn only when they change.</li>
 <li><b>Speed</b> (DOSBox set to a 486DX2-66): in a storm with 15 ships while turning about 27 frames/s at X1; with 4 of them burning about 22; at the Maltese coast with the periscope turning about 26 at X1 and 15 at X4. In calm seas above 35.</li>
-<li>Sounds are 22 kHz samples; music and effects are mixed in software, in stereo, from the direction of their source (SB16/AWE).</li>
+<li>Sounds are 22 kHz samples; music and effects are mixed in software, in stereo, from the direction of their source (SB16/AWE). The orchestra uses detailed instrument samples: an eight-desk string section with bow noise and body resonances, a three-player brass section with lip scoops, a breathy flute, plucked double bass, timpani with the membrane overtones, snare drum and cymbal, each with a small hall reverb. In memory they are kept as 8-bit mu-law (half the space) and expanded to 16 bits when played.</li>
 <li><kbd>F12</kbd>: screenshot (SHOT000.BMP, SHOT001.BMP …) into the game directory. <kbd>F3</kbd>: music on/off.</li>
 </ul>
 '''}

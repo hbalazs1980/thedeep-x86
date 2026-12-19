@@ -189,34 +189,83 @@ def additive(f0, sec, amps, vib=5.0, vdepth=0.004, att=0.03, rel_tau=None, detun
     e = np.minimum(1, tt / att)
     if rel_tau: e *= np.exp(-tt / rel_tau)
     return x * e
-def brass():
+def fft_eq(x, peaks=(), lo=None, hi=None):
+    """static filtering in the frequency domain: resonant peaks (f, gain, width Hz), gentle low/high cut"""
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); g = np.ones_like(f)
+    for fc, gain, w in peaks: g += gain * np.exp(-((f - fc) / w) ** 2)
+    if lo: g *= 1 / (1 + (lo / np.maximum(f, 1)) ** 4)
+    if hi: g *= 1 / (1 + (f / hi) ** 4)
+    return np.fft.irfft(X * g, len(x))
+def room(x, wet=0.18):
+    """a small hall baked into the sample (the mixer has no reverb: costs nothing on the 486)"""
+    return reverb(x, wet, 1.3, 0.9)[:len(x)]
+def section(f0, sec, amps, players, spread, vib, vdepth, att, seed, bright=None):
+    """an ensemble: several players, each slightly out of tune with its own vibrato and attack"""
+    r = np.random.default_rng(seed); n = int(sec * SR); tt = np.arange(n) / SR; x = np.zeros(n)
+    for k in range(players):
+        det = 1 + spread * (k - (players - 1) / 2) / max(1, players - 1) + r.normal(0, spread / 4)
+        v = vib * (1 + r.normal(0, 0.08)); ph = r.uniform(0, 2 * np.pi)
+        f = f0 * det * (1 + vdepth * np.sin(2 * np.pi * v * tt + ph) * np.clip((tt - 0.15) * 2, 0, 1))
+        p = np.cumsum(f / SR); y = np.zeros(n)
+        for h, a in enumerate(amps, 1):
+            if h * f0 > SR / 2.3: break
+            y += a * np.sin(2 * np.pi * h * p + r.uniform(0, 6.28))
+        a0 = att * (1 + r.uniform(-0.3, 0.3)); delay = r.uniform(0, 0.02)
+        x += y * np.clip((tt - delay) / a0, 0, 1)
+    return x / players
+def brass():         # horn/trombone section: lip scoop on the attack, brighter when loud, breath
     n = int(2.8 * SR); tt = np.arange(n) / SR
-    x = additive(C4, 2.8, [1, .8, .65, .5, .4, .3, .22, .16, .12, .08, .05], 5.5, 0.005, 0.05, detune=0.003)
-    bright = lp(x, 1200 + 3000 * np.exp(-tt * 4))      # brassy attack
-    return norm(bright * (0.85 + 0.15 * np.exp(-tt * 5)))
-def strings():
-    x = additive(C4, 2.8, [1, .5, .33, .25, .2, .16, .13, .1, .08, .06], 5.0, 0.006, 0.12, detune=0.006)
-    return norm(lp(x, 3500))
-def flute():
-    n = int(2.8 * SR)
-    x = additive(C4, 2.8, [1, .25, .1, .05], 5.2, 0.006, 0.06) + lp(noise(2.8), 2000) * 0.04
-    return norm(x)
-def pizz():          # double bass pizzicato / plucked bass
-    base = C4 / 4
-    x = additive(base * 2, 2.0, [1, .6, .4, .25, .15, .1], 0, 0, 0.004, rel_tau=0.5)
-    return norm(lp(x, 1200))
-def timpani():
-    n = int(2.5 * SR); tt = np.arange(n) / SR; f0 = C4 / 2
-    x = (sine(np.full(n, f0), n) + 0.5 * sine(np.full(n, f0 * 1.5), n) + 0.3 * sine(np.full(n, f0 * 1.98), n)) * env_exp(n, 0.7)
-    x += lp(noise(2.5), 800) * env_exp(n, 0.04) * 0.6
-    return norm(x)
-def snare():
-    n = int(0.4 * SR); tt = np.arange(n) / SR
-    x = bp(noise(0.4), 1500, 7000) * env_exp(n, 0.08) + sine(180 * np.exp(-tt * 10) + 160, n) * env_exp(n, 0.05) * 0.6
-    return norm(x)
-def cymbal():
-    n = int(2.0 * SR)
-    return norm(hp(noise(2.0), 5000) * env_exp(n, 0.6)) * 0.7
+    amps = [1, .85, .75, .62, .5, .4, .31, .24, .18, .13, .09, .06, .04]
+    x = section(C4, 2.8, amps, 3, 0.006, 5.2, 0.004, 0.045, 11)
+    scoop = np.interp(tt, [0, 0.05, 2.8], [0.97, 1.0, 1.0])            # pitch rises into the note
+    x = np.interp(np.cumsum(scoop) - scoop[0], np.arange(n), x)
+    env = np.interp(tt, [0, 0.06, 0.25, 2.8], [0, 1.0, 0.82, 0.75])
+    bright = np.array(lp(x, 900 + 3800 * env))                          # brightness follows loudness
+    breath = bp(noise(2.8), 800, 3000) * 0.02 * env
+    y = fft_eq(bright * env + breath, peaks=((1200, 0.6, 500), (2600, 0.3, 700)), lo=90)
+    return norm(room(y))
+def strings():       # string section: 8 desks, bow noise, body resonances
+    n = int(2.8 * SR); tt = np.arange(n) / SR
+    amps = [1 / h ** 0.9 for h in range(1, 16)]
+    x = section(C4, 2.8, amps, 8, 0.012, 5.6, 0.005, 0.16, 23)
+    bow = bp(noise(2.8), 2000, 6000) * 0.025 * np.clip(tt / 0.2, 0, 1)
+    y = fft_eq(x + bow, peaks=((280, 0.8, 80), (450, 0.5, 120), (1000, 0.6, 250), (2600, 0.4, 600)), lo=120, hi=6500)
+    return norm(room(y, 0.25))
+def flute():         # flute: chiff on the attack, breathy tone, vibrato that comes in late
+    n = int(2.8 * SR); tt = np.arange(n) / SR
+    x = section(C4, 2.8, [1, .32, .12, .06, .03], 1, 0, 5.0, 0.007, 0.07, 5)
+    chiff = bp(noise(2.8), 1500, 5000) * np.exp(-tt / 0.03) * 0.25
+    breath = bp(noise(2.8), C4 * 0.8, C4 * 4) * 0.05
+    return norm(room(x + chiff + breath, 0.22))
+def pizz():          # plucked double bass: Karplus-Strong string, wooden body
+    base = C4 / 2; n = int(2.0 * SR); per = int(round(SR / base))
+    buf = np.random.default_rng(3).uniform(-1, 1, per); buf = np.convolve(buf, [0.25, 0.5, 0.25], 'same')
+    y = np.empty(n); idx = 0
+    for i in range(n):
+        v = buf[idx]; nxt = buf[(idx + 1) % per]
+        buf[idx] = 0.996 * 0.5 * (v + nxt); y[i] = v; idx = (idx + 1) % per
+    y = fft_eq(y, peaks=((110, 1.0, 30), (220, 0.5, 60)), hi=1800)
+    return norm(room(y * env_exp(n, 0.9), 0.15))
+def timpani():       # kettle drum: inharmonic membrane modes, each with its own decay, pitch settles
+    n = int(2.6 * SR); tt = np.arange(n) / SR; f0 = C4 / 2
+    glide = 1 + 0.012 * np.exp(-tt / 0.08)
+    x = np.zeros(n)
+    for r, a, tau in ((1.0, 1.0, 0.9), (1.504, 0.55, 0.6), (1.742, 0.25, 0.45), (2.0, 0.35, 0.5), (2.245, 0.15, 0.35), (2.494, 0.12, 0.3)):
+        x += a * sine(f0 * r * glide, n) * env_exp(n, tau)
+    thump = lp(noise(2.6), 400) * env_exp(n, 0.03) * 0.8 + sine(np.full(n, f0 * 0.5), n) * env_exp(n, 0.06) * 0.4
+    return norm(room(x + thump, 0.25))
+def snare():         # field drum: stick, shell, snare wires rattling
+    n = int(0.5 * SR); tt = np.arange(n) / SR
+    wires = bp(noise(0.5), 2500, 8000) * env_exp(n, 0.11)
+    shell = sine(np.full(n, 190.0), n) * env_exp(n, 0.04) * 0.7 + sine(np.full(n, 330.0), n) * env_exp(n, 0.03) * 0.3
+    stick = hp(noise(0.5), 3000) * env_exp(n, 0.004) * 0.8
+    return norm(room(wires + shell + stick, 0.2))
+def cymbal():        # crash cymbal: many inharmonic partials and a noise wash
+    n = int(2.4 * SR); tt = np.arange(n) / SR; r = np.random.default_rng(9); x = np.zeros(n)
+    for k in range(40):
+        f = r.uniform(3000, 9500); x += sine(np.full(n, f), n) * env_exp(n, r.uniform(0.4, 1.4)) * r.uniform(0.3, 1)
+    x = x / 40 + hp(noise(2.4), 4000) * env_exp(n, 0.5) * 0.6
+    return norm(room(x, 0.2)) * 0.7
 INSTR = [brass, strings, flute, pizz, timpani, snare, cymbal]
 IBASE = [C4, C4, C4, C4 / 2, C4 / 2, 0, 0]
 
