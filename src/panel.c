@@ -324,6 +324,12 @@ static void draw_chart(void)
         if (is_target(ix) && map_xy(OX(ix), OY(ix), &sx, &sy)) rect(sx - 5, sy - 5, 11, 11, C_BLACK);
         map_box(OX(ix), OY(ix), ty_flag(ix, TF_ESCORT) ? 7 : 5, C_RED);
     }
+    {   /* the plane, once spotted (chart aid): a short horizontal red bar, like the EP */
+        int px, py;
+        u8 ph;
+        int air_pos(int *x, int *y, u8 *head);
+        if (air_pos(&px, &py, &ph) && map_xy(px, py, &sx, &sy)) rectfill(sx - 3, sy, 7, 2, C_RED);
+    }
     for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) {
         int ex, ey;          /* torpedo: a short stroke along its run (chart aid): own dark, enemy red */
         int tc = (torps[i][11] & 0x80) ? C_RED : C_BLACK;

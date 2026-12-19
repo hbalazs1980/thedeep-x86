@@ -65,11 +65,11 @@ PC_COL_HU = """<p>A PC-s térkép minden jelet a saját alakjával és színéve
 <tr><td>Süllyedő hajó</td><td><b>szürke hajójel</b>, keret nélkül (akkor is, ha célpont volt)</td><td>apró szürke pont</td></tr>
 <tr><td><b>Minket bemérő / ránk vadászó hajó</b></td><td>a jele körül <b>piros gyűrű</b> (kikapcsolható)</td><td>– (nem látszik)</td></tr>
 <tr><td>Kikötő (Málta)</td><td>fekete-fehér móló sárga fénnyel</td><td>kis fekete négyzet</td></tr>
-<tr><td><b>Őrjárati pont</b> (karrier)</td><td>fehér gyűrű</td><td>– (nem látszik)</td></tr>
+<tr><td><b>Őrjárati pont</b> (karrier, amíg 2 km-re meg nem közelíted)</td><td>fehér gyűrű</td><td>– (nem látszik)</td></tr>
 <tr><td><b>Aknazár</b></td><td>pirossal sraffozott terület szaggatott kerettel, aknajelekkel, névvel és mélységgel</td><td>– (nem látszik)</td></tr>
 <tr><td><b>Találkozási pont</b> (különleges küldetés)</td><td>fehér gyűrű, közepén fehér pont</td><td>– (nem látszik)</td></tr>
 <tr><td><b>Kórházhajó</b> (13. fejezet)</td><td>fehér négyzet <b>piros kereszttel</b></td><td>piros kereszt</td></tr>
-<tr><td><b>Repülőgép</b> (felfedezés után)</td><td>piros repülőgép-kereszt a repülési irányban (kikapcsolható)</td><td>– (nem látszik)</td></tr>
+<tr><td><b>Repülőgép</b> (felfedezés után)</td><td>piros repülőgép-kereszt a repülési irányban (kikapcsolható)</td><td>rövid vízszintes piros vonás (kikapcsolható)</td></tr>
 <tr><td><b>Saját / ellenséges torpedó</b></td><td>sárga / piros test fehér nyomsávval (kikapcsolható)</td><td>rövid fekete / piros vonás (kikapcsolható)</td></tr>
 <tr><td>Szárazföld</td><td>homok- és barna árnyalatok magasság szerint, sötét partvonal; a tengeren mélységi szintvonalak</td><td>az egész terület léptékben homokszínű foltok</td></tr></table>"""
 PC_COL_EN = """<p>The PC chart draws every mark with its own shape and colour; enlarged pictures and full descriptions of the marks are in <b>chapter 22</b> (Chart marks).</p>
@@ -82,11 +82,11 @@ PC_COL_EN = """<p>The PC chart draws every mark with its own shape and colour; e
 <tr><td>Sinking ship</td><td><b>grey ship symbol</b>, no frame (even if it was a target)</td><td>tiny grey dot</td></tr>
 <tr><td><b>Ship that has detected / is hunting you</b></td><td><b>red ring</b> round its mark (can be switched off)</td><td>– (not shown)</td></tr>
 <tr><td>Harbour (Malta)</td><td>black and white mole with a yellow light</td><td>small black square</td></tr>
-<tr><td><b>Patrol point</b> (career)</td><td>white ring</td><td>– (not shown)</td></tr>
+<tr><td><b>Patrol point</b> (career, until you are within 2 km)</td><td>white ring</td><td>– (not shown)</td></tr>
 <tr><td><b>Minefield</b></td><td>red-hatched area in a dashed border, with mine symbols, name and depth</td><td>– (not shown)</td></tr>
 <tr><td><b>Meeting point</b> (special mission)</td><td>white ring with a white dot</td><td>– (not shown)</td></tr>
 <tr><td><b>Hospital ship</b> (chapter 13)</td><td>white square with a <b>red cross</b></td><td>red cross</td></tr>
-<tr><td><b>Aircraft</b> (once spotted)</td><td>red aircraft cross along its flight path (can be switched off)</td><td>– (not shown)</td></tr>
+<tr><td><b>Aircraft</b> (once spotted)</td><td>red aircraft cross along its flight path (can be switched off)</td><td>short horizontal red bar (can be switched off)</td></tr>
 <tr><td><b>Own / enemy torpedo</b></td><td>yellow / red body with a white wake (can be switched off)</td><td>short black / red stroke (can be switched off)</td></tr>
 <tr><td>Land</td><td>sand and brown shades by height, dark coastline; depth contours at sea</td><td>sand patches at the whole-area scale</td></tr></table>"""
 
@@ -172,10 +172,14 @@ def apply(s, hu, sub):
     # BUILD 58: the chart colour table of chapter 7 as on the PC (EP 223 found the old one wrong about sinking ships)
     if hu:
         s = sub(s, r'<p>A teljes térkép egyszerre csak 4 színt tud.*?</table>', PC_COL_HU, True)
-        s = sub(s, 'a három fehér keretes piros négyzet a célpont (teherhajók és a tanker), a két piros csík a kísérő romboló és torpedónaszád. Lent a fehér folt a saját hajó az orrirány-vonallal, a két homokszínű gyűrű a társ tengeralattjárók.', 'a fehér keretes piros hajójelek a célpontok (teherhajók és a tanker), a hosszabb, keskenyebb piros jelek a kísérők. Lent a fehér hajójel a saját hajó az orrirány-vonallal, a homokszínű gyűrűben sötétzöld jelek a társ tengeralattjárók.')
-        s = sub(s, 'zöldesszürke a két társ, középen a saját hajó.', 'sötétzöld a két társ, középen a saját hajó.')
+        s = sub(s, 'fehér üres négyzet', 'fehér gyűrű')
+        s = sub(s, ' (21/e. ábra)', ' (22. fejezet)')
+        s = sub(s, 'Fehér hajótest, két <b>vörös kereszt</b> az oldalán és egy a kéményen.\nA periszkópkép soronként csak 4 színt tud, ezért a játék a keresztek soraiban menet közben átszínezi a palettát: ha egy másik hajó ugyanazokban a sorokban látszik, annak a felépítménye is vöröses lesz. Éjjel kivilágítva', 'Fehér hajótest, oldalán a korabeli széles <b>zöld sáv</b>, rajta <b>vörös keresztek</b>. Éjjel az ablaksorai világítanak, kivilágítva')
+        s = sub(s, ', 21/d. ábra)', ', 22. fejezet)')
     else:
         s = sub(s, r'<p>The full chart can show only 4 colours at once.*?</table>', PC_COL_EN, True)
-        s = sub(s, 'the three red squares in white frames are the targets (freighters and the tanker), the two red bars are the escorting destroyer and torpedo boat. Below, the white blob is your boat with its heading line, the two sand rings are friendly submarines.', 'the red ship symbols in white frames are the targets (freighters and the tanker), the longer, slimmer red symbols are the escorts. Below, the white ship symbol is your boat with its heading line, the dark green symbols in sand rings are friendly submarines.')
-        s = sub(s, 'the two friends in grey-green, your boat in the middle.', 'the two friends in dark green, your boat in the middle.')
+        s = sub(s, 'empty white square', 'white ring')
+        s = sub(s, 'Figure 21/d)', 'chapter 22)')
+        s = sub(s, 'White hull, two <b>red crosses</b> on the side and one on the funnel.\nThe periscope view has only 4 colours per line, so the game switches the palette on the fly in the rows of the crosses: if another ship shows in the same rows, its superstructure turns reddish too. At night it is lit', 'White hull with the broad <b>green band</b> of the period along its side and <b>red crosses</b> on it. At night its rows of windows are lit; it is lit')
+        s = sub(s, '(Figure 21/e)', '(chapter 22)')
     return s
