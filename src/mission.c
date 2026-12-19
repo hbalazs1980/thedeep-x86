@@ -323,6 +323,11 @@ static int mission_end(void)
     career_award();
     career_save();
     hof_update();
+    if (mis_no < NMIS) {     /* the automatic save of the career */
+        static char m[48];
+        int n = career_autosave();
+        if (n) { snprintf(m, sizeof m, "%s%d", S(s_autook), n); post_msg(m, 1); }
+    }
     if (mis_no >= NMIS) { career_done(); page_close(); return 1; }
     retry_f = 0;
     return 0;

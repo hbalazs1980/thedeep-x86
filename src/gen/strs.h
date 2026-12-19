@@ -621,6 +621,10 @@ enum {
     S_s_csaved,
     S_s_cldd,
     S_m_scout,
+    S_s_autot,
+    S_s_autof,
+    S_s_autook,
+    S_s_dock,
     S_s_noact,
     S_ka_0,
     S_ka_1,
@@ -656,6 +660,7 @@ enum {
     S_ka_31,
     S_ka_32,
     S_ka_33,
+    S_ka_34,
     S_COUNT
 };
 extern const char *const str_tab[2][S_COUNT];

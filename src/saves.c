@@ -303,7 +303,8 @@ static int state_io(FILE *f, int wr)
 
 #define SM_CAR 0x80                          /* slot mode: a career saved from the menu */
 /* the slot page: kind 0 save game, 1 load game (in a mission: no career-only slots),
-   2 save from the main menu (the career), 3 load from the main menu (anything)
+   2 save from the main menu (the career), 3 load from the main menu (anything),
+   4 the automatic career save after a mission when all slots are taken
    -> chosen slot 1..5, 0 = cancelled */
 static int slot_last;                        /* the page starts on the slot used last */
 static int slot_page(int kind)
@@ -316,7 +317,7 @@ static int slot_page(int kind)
     for (;;) {
         char b[96];
         scr_open(0);
-        scr_ctext(1, 2, load ? S(y_tload) : S(y_tsave));
+        scr_ctext(1, 2, kind == 4 ? S(s_autot) : load ? S(y_tload) : S(y_tsave));
         for (i = 1; i <= NSLOT; i++) {
             int row = 2 + i * 3, c = (i - 1 == sel) ? 2 : 1;
             sprintf(b, "%s %d", i - 1 == sel ? S(y_mark) : " ", i);
@@ -336,6 +337,7 @@ static int slot_page(int kind)
             if (h[i].name[0]) sprintf(b + strlen(b), "  %s%s", S(y_car), h[i].name);
             scr_text(row + 1, 6, 1, b);
         }
+        if (kind == 4) scr_ctext(20, 1, S(s_autof));
         if (!load) scr_ctext(21, 1, S(y_over));
         scr_ctext(23, 2, S(y_foot));
         for (;;) {
@@ -360,16 +362,11 @@ static int slot_page(int kind)
 
 int slot_pick(int load) { return slot_page(load ? 1 : 0); }
 
-/* JÁTÉKÁLLÁS MENTÉSE in the main menu: the current career (THEDEEP.CAR) into a slot;
-   0 = no career / cancelled */
-int career_save_slot(void)
+static int car_slot_write(int n)
 {
     char fn[16];
     slot_hdr h;
     FILE *f;
-    int n;
-    if (!career_load() || !car_cap[0]) { post_msg(S(s_noact), 3); return -1; }
-    if (!(n = slot_page(2))) return 0;
     slot_name(n, fn);
     if (!(f = fopen(fn, "wb"))) return 0;
     memset(&h, 0, sizeof h);
@@ -380,6 +377,31 @@ int career_save_slot(void)
     car_io(f, 1);
     fclose(f);
     return n;
+}
+/* JÁTÉKÁLLÁS MENTÉSE in the main menu: the current career (THEDEEP.CAR) into a slot;
+   0 = cancelled, -1 = no active career */
+int career_save_slot(void)
+{
+    int n;
+    if (!career_load() || !car_cap[0]) { post_msg(S(s_noact), 3); return -1; }
+    if (!(n = slot_page(2))) return 0;
+    return car_slot_write(n);
+}
+/* after a won career mission: the career is saved by itself, into the slot that
+   already holds this captain's career save, else into a free slot; with all five
+   taken the player picks one (ESC: no save). -> slot, 0 = none */
+int career_autosave(void)
+{
+    slot_hdr h;
+    int i, n = 0;
+    for (i = 1; i <= NSLOT && !n; i++)
+        if (slot_head(i, &h) && (h.mode & SM_CAR) && !strcmp(h.name, car_cap)) n = i;
+    for (i = 1; i <= NSLOT && !n; i++)
+        if (!slot_head(i, &h)) n = i;
+    if (!n) n = slot_page(4);
+    if (!n) return 0;
+    slot_last = n - 1;
+    return car_slot_write(n);
 }
 /* JÁTÉKÁLLÁS BETÖLTÉSE in the main menu: a game saved in a mission goes on there (2),
    a career saved in the menu becomes the current career and the player stays in

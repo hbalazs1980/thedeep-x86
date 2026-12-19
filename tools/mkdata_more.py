@@ -35,11 +35,16 @@ def export_strings(G, write):
                ('s_csaved', 'A KARRIER ELMENTVE', 'CAREER SAVED'),
                ('s_cldd', 'KARRIER BETÖLTVE', 'CAREER LOADED'),
                ('m_scout', 'FELDERÍTŐ GÉP: KONVOJ, IRÁNY', 'RECCE PLANE: CONVOY, BEARING'),
+               ('s_autot', 'AUTOMATIKUS MENTÉS: VÁLASSZ HELYET!', 'AUTOMATIC SAVE: CHOOSE A SLOT'),
+               ('s_autof', 'NINCS SZABAD HELY. ESC: MOST NEM MENT.', 'NO FREE SLOT. ESC: DO NOT SAVE NOW.'),
+               ('s_autook', 'A KARRIER AUTOMATIKUSAN ELMENTVE, HELY: ', 'CAREER SAVED AUTOMATICALLY, SLOT: '),
+               ('s_dock', 'DOKK: ', 'DOCK: '),
                ('s_noact', 'CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES', 'ONLY POSSIBLE WITH AN ACTIVE CAREER')]
     pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
-          's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK')}
+          's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK'),
+          'k_8': ('TAB       NAGY TÉRKÉP   T/BKSP IDŐ +/-', 'TAB       FULL CHART    T/BKSP WARP +/-')}
     groups = [(lab,) + pc[lab] if lab in pc else (lab, hu, en) for lab, hu, en in groups]
-    for i, (hu, en) in enumerate(G['KEY_ACTS']):
+    for i, (hu, en) in enumerate(list(G['KEY_ACTS']) + [('IDŐ LASSÍTÁSA', 'TIME WARP DOWN')]):
         groups.append(('ka_%d' % i, hu, en))
     seen, items = set(), []
     for lab, hu, en in groups:

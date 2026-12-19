@@ -10,12 +10,12 @@ const char *keys_fmt(const char *s);
 #define C_ECHI 242      /* ink: dark, mid, light */
 
 /* ---------------------------------------------------------------- keys */
-#define KL_ROWS 17
+#define KL_ROWS 18
 static int km_sel;
 static void keys_list(void)
 {
     int i;
-    rectfill(4, scr_row_y(2), 632, scr_row_y(20) - scr_row_y(2), C_PANEL);
+    rectfill(4, scr_row_y(2), 632, scr_row_y(21) - scr_row_y(2), C_PANEL);
     for (i = 0; i < N_ACT; i++) {
         int col = i < KL_ROWS ? 0 : 20, row = 3 + (i < KL_ROWS ? i : i - KL_ROWS);
         int x = col * 16 + 8, y = scr_row_y(row);
@@ -28,8 +28,8 @@ static void keys_list(void)
 }
 static void km_line(int c, const char *s)
 {
-    rectfill(4, scr_row_y(20), 632, 19, C_PANEL);
-    scr_ctext(20, c, s);
+    rectfill(4, scr_row_y(21), 632, 19, C_PANEL);
+    scr_ctext(21, c, s);
 }
 /* wait for the new key of km_sel; ESC keeps the old one, a key another action
    has is swapped with it */

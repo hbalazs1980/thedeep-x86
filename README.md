@@ -44,9 +44,9 @@ Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 ## Leggyakoribb billentyűk
 
 `Q`/`A` gyorsabb/lassabb, `←` `→` kormány (finom, fokozatos), `↑` `↓` emelkedés/merülés, `W`/`S` elárasztás/kifúvás, `P` periszkóp,
-`SPACE` torpedó, `G` löveg, `J` géppuska, `B` binokulár, `V` külső nézet, `TAB` térkép, `N` nagyítás, `T` időgyorsítás,
+`SPACE` torpedó, `G` löveg, `J` géppuska, `B` binokulár, `V` külső nézet, `TAB` térkép, `N` nagyítás, `T` időgyorsítás, `BACKSPACE` lassítás,
 `H` feladat és tipp, `K` billentyűk, `D` sérülések, `L` mélységmérő, `F1`/`F2` mentés/betöltés, `F3` zene, `F12` képernyőkép, `ESC` szünet.
-A billentyűk a főmenü BEÁLLÍTÁSOK menüjében (1. oldal) átdefiniálhatók. Mentés és betöltés a főmenüből is: JÁTÉKÁLLÁS / KARRIER (a menüben mentett állás a karriert menti). Részletesen: kézikönyv, 8. fejezet.
+A billentyűk a főmenü BEÁLLÍTÁSOK menüjében (1. oldal) átdefiniálhatók. Mentés és betöltés a főmenüből is: JÁTÉKÁLLÁS / KARRIER (a menüben mentett állás a karriert menti). Sikeres karrierküldetés után a játék magától is ment. Részletesen: kézikönyv, 8. fejezet.
 
 ## Fordítás a forrásból
 

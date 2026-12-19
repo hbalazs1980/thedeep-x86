@@ -46,7 +46,7 @@ enum {
 enum { A_FASTER, A_SLOWER, A_LEFT, A_RIGHT, A_UP, A_DOWN, A_FLOOD, A_BLOW, A_ENGINE, A_COMPR,
        A_FIRE, A_TDEPTH, A_GUN, A_MG, A_PERI, A_VLEFT, A_VRIGHT, A_AHEAD, A_ZOOM, A_BINO,
        A_EXT, A_MAP, A_SMAP, A_WARP, A_HELP, A_KEYS, A_DMG, A_RADIO1, A_RADIO2, A_RADIO3,
-       A_ECHO, A_RADAR, A_RADTX, A_ECHOTOG, N_ACT };
+       A_ECHO, A_RADAR, A_RADTX, A_ECHOTOG, A_WARPDN, N_ACT };
 extern u8 key_bind[N_ACT];
 extern const u8 key_default[N_ACT];
 extern u8 kpress[256];
@@ -242,6 +242,7 @@ void uniform_view(void);
 int slot_pick(int load);
 int career_save_slot(void);
 int menu_load_slot(void);
+int career_autosave(void);
 void log_view(void);
 void keys_menu(void);
 void rnd_seed(u32 s);

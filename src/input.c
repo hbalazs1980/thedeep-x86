@@ -7,7 +7,7 @@ const u8 key_default[N_ACT] = {
     SC_Q, SC_A, SC_LEFT, SC_RIGHT, SC_UP, SC_DOWN, SC_W, SC_S, SC_E, SC_C,
     SC_SPACE, SC_F, SC_G, SC_J, SC_P, SC_Z, SC_X, SC_R, SC_N, SC_B,
     SC_V, SC_TAB, SC_M, SC_T, SC_H, SC_K, SC_D, SC_1, SC_2, SC_3,
-    SC_L, SC_Y, SC_U, SC_SEMI};
+    SC_L, SC_Y, SC_U, SC_SEMI, SC_BKSP};
 u8 key_bind[N_ACT];
 u8 kpress[256];
 u8 kmap_on;
@@ -86,7 +86,10 @@ int key_load(void)
     u8 b[N_ACT + 4];
     key_reset();
     if (!f) return 0;
-    if (fread(b, 1, N_ACT + 4, f) == N_ACT + 4 && !memcmp(b, "TDK1", 4)) memcpy(key_bind, b + 4, N_ACT);
+    {   /* files of earlier builds lack the last action(s): those keep their default */
+        size_t n = fread(b, 1, N_ACT + 4, f);
+        if (n > 4 + 33 && !memcmp(b, "TDK1", 4)) memcpy(key_bind, b + 4, n - 4);
+    }
     fclose(f);
     return 1;
 }

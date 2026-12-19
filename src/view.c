@@ -893,6 +893,12 @@ static void draw_labels(void)
     text_sh(288, VYR(28), t, C_WHITE, C_BLACK, 2);
     if (d >= 6) { sprintf(t, "%2d M", d); text_sh(400, VYR(28), t, C_WHITE, C_BLACK, 2); }
     text_sh(528, VYR(28), zoom ? "X4" : "X1", C_WHITE, C_BLACK, 2);
+    if (d < 6 && !bino && aid_map) {      /* bridge: the dock's distance and bearing (chart aid) */
+        void port_str(char *b);
+        strcpy(t, S(s_dock));
+        port_str(t + strlen(t));
+        text_sh(64, VYR(52), t, C_YELLOW, C_BLACK, 1);
+    }
 }
 
 /* ---------------------------------------------------------------- sea */

@@ -391,6 +391,13 @@ int main(void)
     key_load();
     snd_init();
     mem1 = plat_free();
+    if (getenv("THEDEEP_AUTOSAVE")) {   /* test: the automatic career save after a mission */
+        int n;
+        if (!career_load()) { fprintf(stderr, "no career\n"); plat_shutdown(); return 0; }
+        n = career_autosave();
+        fprintf(stderr, "autosave slot %d\n", n);
+        plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_MEMTEST")) {   /* test: every big buffer at once, then the free DPMI memory */
         void map_bench(void); int pano_test(void), pt; unsigned long plat_free(void);
