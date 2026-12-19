@@ -304,6 +304,7 @@ static void scene_test(const char *arg)
     clock_tod();
     sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
     sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
+    if (zm == 2) { zoom = 1; bino = 1; }   /* zoom 2 = binoculars on the bridge */
     gun_ammo = 120; mg_rnd = MG_RNDS;
     memset(ships, 0, sizeof ships);
     for (i = 0; i < ns; i++) {
@@ -341,6 +342,7 @@ static void scene_test(const char *arg)
         ships[1][SH_GUN] = 1; ships[1][SH_PING] = 170;
         ships[2][SH_GUN] = 2;
         ships[6][SH_GUN] = 1; ships[6][SH_SINK] = atoi(getenv("THEDEEP_BURN"));
+        if (getenv("THEDEEP_KIND")) { ships[0][SH_SINK] = ships[6][SH_SINK]; ships[0][SH_STATE] = ST_SINK; }   /* the one test ship sinks */
     }
     if (getenv("THEDEEP_PLANE")) { void air_test(const char *); air_test(getenv("THEDEEP_PLANE")); }
     if (getenv("THEDEEP_SCENEPLAY")) { in_reset = 1; sub_spd = 0x400; telegraph = 3; game_loop(); return; }

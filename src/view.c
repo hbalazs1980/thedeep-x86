@@ -596,11 +596,13 @@ static void ship_burn(u8 *ix, int left, int L, int wl, int ch, int off)
             if (sy < 4) continue;
             fx_puff(sx, VYR(sy), r, C_FIRE + 5 + (age > 70), 3, age * 3 / 2 > 190 ? 190 : age * 3 / 2, sd + age / 9);
         }
-        if (base < wl - 1) {
-            int y0 = clip_y1;
+        /* the flames die at the same sinking depth in every view (about a third
+           of the hull under water, like the EP), not by pixels: then only smoke */
+        if (ix[SH_SINK] < 85) {
+            int y0 = clip_y1, fb0 = base < wl - 2 ? base : wl - 2;
             clip_y1 = VYR(wl - 1);             /* nothing burns under water */
             if (clip_y1 > y0) clip_y1 = y0;
-            fx_flames(x, VYR(base), tw * 2, fh, sd);
+            fx_flames(x, VYR(fb0), tw * 2, fh, sd);
             clip_y1 = y0;
         }
     }

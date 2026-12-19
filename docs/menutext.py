@@ -65,6 +65,9 @@ def apply(s, hu, sub):
         s = sub(s, '<div class="note"><b>Realistic play:</b>', '<figure><img src="img/torpmap_en.png" style="width:60%"><figcaption>The CHART CONTACTS aid: an own torpedo just fired, on the full chart (X8), a yellow body with a white wake, running towards the freighter. Your boat at the bottom.</figcaption></figure>\n<div class="note"><b>Realistic play:</b>')
     # the panel label is BALLASZT / BALLAST (his wish, BUILD 43)
     if hu:
+        s = sub(s, 'akku–levegő–oxigén, olaj–tank–sérülés', 'akku–levegő–oxigén, olaj–ballaszt–sérülés')
+        s = sub(s, 'Apró piros pont: torpedó.', 'Rövid fekete vonás: saját futó torpedó (csak a TÉRKÉPJELÖLÉSEK segítséggel).')
+        s = sub(s, 'A térképen piros pontként követheted.', 'Ha a TÉRKÉPJELÖLÉSEK segítség be van kapcsolva (alapból igen), a térképen is követheted: a teljes térképen (<kbd>TAB</kbd>) sárga test fehér nyomsávval, a kis térképasztalon rövid fekete vonás; így a rendellenesen futó torpedó kanyargását is látod.')
         s = sub(s, 'bárhol jár éppen a hajó; ez az irány a hajódtól számít.', 'bárhol jár éppen a hajó; ez az irány a hajódtól számít. '
                 '<b>Felderítő jelentések:</b> amíg a konvojt meg nem találod (egyik hajóját sem látod vagy hallod, és a konvoj sem fedezett fel), '
                 'a máltai felderítő repülők <b>30 játékpercenként</b> újra jelentik, merre és milyen messze van („FELDERÍTŐ GÉP: KONVOJ, IRÁNY 042°, 12 KM”). '
@@ -74,6 +77,9 @@ def apply(s, hu, sub):
         s = sub(s, 'a TANK cső csíkja', 'a BALLASZT cső csíkja')
         s = sub(s, '<b>TANK</b>: a ballaszttartályok', '<b>BALLASZT</b>: a ballaszttartályok')
     else:
+        s = sub(s, 'fuel–tanks–damage', 'fuel–ballast–damage')
+        s = sub(s, 'Tiny red dot: torpedo.', 'Short black stroke: your own running torpedo (only with the CHART CONTACTS aid).')
+        s = sub(s, 'You can follow them on the chart as red dots.', 'With the CHART CONTACTS aid on (the default) you can follow them on the chart too: on the full chart (<kbd>TAB</kbd>) a yellow body with a white wake, on the small chart table a short black stroke; so you also see an erratic runner weave.')
         s = sub(s, 'wherever the boat is at that moment; the bearing is from your boat.', 'wherever the boat is at that moment; the bearing is from your boat. '
                 '<b>Recce reports:</b> until you find the convoy (you neither see nor hear any of its ships, and it has not detected you), '
                 "Malta's reconnaissance planes report again <b>every 30 game minutes</b> where it is and how far (\"RECCE PLANE: CONVOY, BEARING 042°, 12 KM\"). "
