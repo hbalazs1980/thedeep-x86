@@ -415,7 +415,24 @@ static void markers(void)
             line(sx - (int)(fy * 3) - (int)(fx * 5), sy + (int)(fx * 3) - (int)(fy * 5), sx + (int)(fy * 3) - (int)(fx * 5), sy - (int)(fx * 3) - (int)(fy * 5), C_RED);
         }
     }
-    for (i = 0; i < MAX_TORP; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) rectfill(sx - 1, sy - 1, 3, 3, C_RED);
+    /* own torpedoes running (chart aid, like the EP): a white wake behind a yellow head */
+    for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) {
+        double a = torps[i][8] * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
+        int k;
+        for (k = 7; k <= 28; k += 3) {      /* the wake: white dots, a little wider further back */
+            int wx = sx - (int)(fx * k), wy = sy - (int)(fy * k);
+            pset(wx, wy, C_WHITE);
+            if (k > 15) { pset(wx + (int)(fy * 2), wy - (int)(fx * 2), C_WHITE); pset(wx - (int)(fy * 2), wy + (int)(fx * 2), C_WHITE); }
+        }
+        for (k = -1; k <= 1; k++) {         /* the body: black outline, yellow 3 px wide, 11 px long */
+            int ox = (int)lround(fy * k), oy = (int)lround(-fx * k);
+            line(sx - (int)(fx * 5) + ox + 1, sy - (int)(fy * 5) + oy + 1, sx + (int)(fx * 5) + ox + 1, sy + (int)(fy * 5) + oy + 1, C_BLACK);
+        }
+        for (k = -1; k <= 1; k++) {
+            int ox = (int)lround(fy * k * 0.7), oy = (int)lround(-fx * k * 0.7);
+            line(sx - (int)(fx * 5) + ox, sy - (int)(fy * 5) + oy, sx + (int)(fx * 5) + ox, sy + (int)(fy * 5) + oy, C_YELLOW);
+        }
+    }
     /* own boat: white, with a heading line */
     if (map_xy(sub_x, sub_y, &sx, &sy)) {
         double a = sub_head * 6.2831853 / 65536;

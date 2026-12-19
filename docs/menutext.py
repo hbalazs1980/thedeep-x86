@@ -56,6 +56,13 @@ def order(s, keys):
     return s[:first] + new + s[first:]
 
 def apply(s, hu, sub):
+    # own torpedoes on the charts, part of the chart aid (his wish, BUILD 47)
+    if hu:
+        s = sub(s, '(ez a kabin kis térképasztalán is).</td></tr>', '(ez a kabin kis térképasztalán is), továbbá a <b>saját, futó torpedóid</b>: sárga test fehér nyomsávval, a futás irányában (a kis térképasztalon rövid fekete vonás). Kikapcsolva a torpedókat sem látod a térképen, csak a periszkópban a nyomsávjukat.</td></tr>')
+        s = sub(s, '<div class="note"><b>Valósághű játék:</b>', '<figure><img src="img/torpmap_hu.png" style="width:60%"><figcaption>A TÉRKÉPJELÖLÉSEK segítség: a kilőtt saját torpedó a teljes térképen (X8), sárga test fehér nyomsávval, úton a teherhajó felé. A térkép alján a saját hajó.</figcaption></figure>\n<div class="note"><b>Valósághű játék:</b>', )
+    else:
+        s = sub(s, '(this one also on the small chart table in the cabin).</td></tr>', '(this one also on the small chart table in the cabin), and your <b>own running torpedoes</b>: a yellow body with a white wake, along the run (a short black stroke on the small chart table). When it is off you do not see the torpedoes on the chart either, only their tracks in the periscope.</td></tr>')
+        s = sub(s, '<div class="note"><b>Realistic play:</b>', '<figure><img src="img/torpmap_en.png" style="width:60%"><figcaption>The CHART CONTACTS aid: an own torpedo just fired, on the full chart (X8), a yellow body with a white wake, running towards the freighter. Your boat at the bottom.</figcaption></figure>\n<div class="note"><b>Realistic play:</b>')
     # the panel label is BALLASZT / BALLAST (his wish, BUILD 43)
     if hu:
         s = sub(s, 'bárhol jár éppen a hajó; ez az irány a hajódtól számít.', 'bárhol jár éppen a hajó; ez az irány a hajódtól számít. '
