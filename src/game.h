@@ -241,7 +241,7 @@ int career_load(void);
 void uniform_view(void);
 int slot_pick(int load);
 int career_save_slot(void);
-int career_load_slot(void);
+int menu_load_slot(void);
 void log_view(void);
 void keys_menu(void);
 void rnd_seed(u32 s);

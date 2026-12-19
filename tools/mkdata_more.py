@@ -25,19 +25,16 @@ def export_strings(G, write):
                ('s_muni', 'ZUBBONYOM', 'MY UNIFORM'),
                ('s_unoc', 'CSAK KARRIER ESETÉN ELÉRHETŐ', 'ONLY AVAILABLE IN A CAREER'),
                ('s_msav', 'JÁTÉKÁLLÁS / KARRIER', 'SAVED GAMES / CAREER'),
-               ('s_mcsav', 'KARRIER MENTÉSE', 'SAVE CAREER'),
-               ('s_mcld', 'KARRIER BETÖLTÉSE', 'LOAD CAREER'),
+               ('s_mgsav', 'JÁTÉKÁLLÁS MENTÉSE', 'SAVE GAME'),
                ('s_mprev', 'ELŐZŐ OLDAL', 'PREVIOUS PAGE'),
                ('s_mnext', 'KÖVETKEZŐ OLDAL', 'NEXT PAGE'),
                ('s_set1', 'BEÁLLÍTÁSOK  1/3', 'SETTINGS  1/3'),
                ('s_set2', 'BEÁLLÍTÁSOK  2/3', 'SETTINGS  2/3'),
                ('s_set3', 'BEÁLLÍTÁSOK  3/3', 'SETTINGS  3/3'),
-               ('y_tcsav', 'KARRIER MENTÉSE: VÁLASSZ HELYET!', 'SAVE CAREER: CHOOSE A SLOT'),
-               ('y_tcld', 'KARRIER BETÖLTÉSE: MELYIKET?', 'LOAD CAREER: WHICH ONE?'),
                ('y_cslot', 'KARRIER (MENTÉS A FŐMENÜBŐL)', 'CAREER (SAVED FROM THE MENU)'),
-               ('s_csaved', 'KARRIER ELMENTVE', 'CAREER SAVED'),
+               ('s_csaved', 'A KARRIER ELMENTVE', 'CAREER SAVED'),
                ('s_cldd', 'KARRIER BETÖLTVE', 'CAREER LOADED'),
-               ('s_nocsl', 'EZ A HELY NEM TARTALMAZ KARRIERT', 'THIS SLOT HOLDS NO CAREER')]
+               ('s_noact', 'CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES', 'ONLY POSSIBLE WITH AN ACTIVE CAREER')]
     pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
           's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK')}
     groups = [(lab,) + pc[lab] if lab in pc else (lab, hu, en) for lab, hu, en in groups]

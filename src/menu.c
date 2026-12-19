@@ -262,27 +262,23 @@ static void set_menu(void)
 /* JÁTÉKÁLLÁS / KARRIER: -> 2 a game was loaded, 0 back */
 static int save_menu(void)
 {
-    static const int sm[4] = {S_s_mload, S_s_mcsav, S_s_mcld, S_s_mback};
+    static const int sm[3] = {S_s_mload, S_s_mgsav, S_s_mback};
     int c = 0, g;
     for (;;) {
-        c = menu_run(sm, 4, S_s_msav, c);
+        c = menu_run(sm, 3, S_s_msav, c);
         switch (c) {
-        case 0:
-            g = slot_pick(1);
-            if (g && game_load(g)) return 2;
+        case 0:   /* a mission save goes on in the mission, a menu save stays here */
+            g = menu_load_slot();
+            if (g == 2) return 2;
             title_screen(); page_close();
-            if (g) post_msg(S(m_loaderr), 2);
+            if (g == 1) { post_msg(S(s_cldd), 2); return 0; }
+            if (g < 0) post_msg(S(m_loaderr), 2);
             break;
-        case 1:
+        case 1:   /* in the menu there is no mission: the save holds the career */
             g = career_save_slot();
+            if (g < 0) break;      /* no active career: the message, no slot page */
             title_screen(); page_close();
             if (g) post_msg(S(s_csaved), 2);
-            break;
-        case 2:   /* the career becomes current; back in the main menu */
-            g = career_load_slot();
-            title_screen(); page_close();
-            if (g > 0) { post_msg(S(s_cldd), 2); return 0; }
-            if (g < 0) post_msg(S(m_loaderr), 2);
             break;
         default: return 0;
         }

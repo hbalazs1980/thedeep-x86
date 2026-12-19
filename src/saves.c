@@ -302,7 +302,8 @@ static int state_io(FILE *f, int wr)
 }
 
 #define SM_CAR 0x80                          /* slot mode: a career saved from the menu */
-/* the slot page: kind 0 save game, 1 load game, 2 save career, 3 load career
+/* the slot page: kind 0 save game, 1 load game (in a mission: no career-only slots),
+   2 save from the main menu (the career), 3 load from the main menu (anything)
    -> chosen slot 1..5, 0 = cancelled */
 static int slot_last;                        /* the page starts on the slot used last */
 static int slot_page(int kind)
@@ -315,7 +316,7 @@ static int slot_page(int kind)
     for (;;) {
         char b[96];
         scr_open(0);
-        scr_ctext(1, 2, SI(kind == 0 ? S_y_tsave : kind == 1 ? S_y_tload : kind == 2 ? S_y_tcsav : S_y_tcld));
+        scr_ctext(1, 2, load ? S(y_tload) : S(y_tsave));
         for (i = 1; i <= NSLOT; i++) {
             int row = 2 + i * 3, c = (i - 1 == sel) ? 2 : 1;
             sprintf(b, "%s %d", i - 1 == sel ? S(y_mark) : " ", i);
@@ -345,11 +346,7 @@ static int slot_page(int kind)
             if (kpress[SC_DOWN]) { sel = (sel + 1) % NSLOT; break; }
             if (kpress[SC_ENTER] || kpress[SC_SPACE] || kpress[SC_KPENTER]) {
                 if (load && !ok[sel + 1]) continue;
-                if (kind == 1 && (h[sel + 1].mode & SM_CAR)) continue;   /* a career only: KARRIER BETÖLTÉSE */
-                if (kind == 3 && !(h[sel + 1].mode & SM_CAR) && h[sel + 1].mode != GM_CAREER) {
-                    post_msg(S(s_nocsl), 2);
-                    continue;
-                }
+                if (kind == 1 && (h[sel + 1].mode & SM_CAR)) continue;   /* a career only: from the main menu */
                 slot_last = sel;
                 return sel + 1;
             }
@@ -363,14 +360,15 @@ static int slot_page(int kind)
 
 int slot_pick(int load) { return slot_page(load ? 1 : 0); }
 
-/* KARRIER MENTÉSE: the current career (THEDEEP.CAR) into a slot; 0 = no career / cancelled */
+/* JÁTÉKÁLLÁS MENTÉSE in the main menu: the current career (THEDEEP.CAR) into a slot;
+   0 = no career / cancelled */
 int career_save_slot(void)
 {
     char fn[16];
     slot_hdr h;
     FILE *f;
     int n;
-    if (!career_load() || !car_cap[0]) { post_msg(S(s_nocar), 3); return 0; }
+    if (!career_load() || !car_cap[0]) { post_msg(S(s_noact), 3); return -1; }
     if (!(n = slot_page(2))) return 0;
     slot_name(n, fn);
     if (!(f = fopen(fn, "wb"))) return 0;
@@ -383,9 +381,10 @@ int career_save_slot(void)
     fclose(f);
     return n;
 }
-/* KARRIER BETÖLTÉSE: the career of a slot (career save or career game save) becomes
-   the current career; the player stays in the main menu */
-int career_load_slot(void)
+/* JÁTÉKÁLLÁS BETÖLTÉSE in the main menu: a game saved in a mission goes on there (2),
+   a career saved in the menu becomes the current career and the player stays in
+   the main menu (1); 0 = cancelled, -1 = load error */
+int menu_load_slot(void)
 {
     char fn[16], m[4];
     slot_hdr h;
@@ -394,12 +393,14 @@ int career_load_slot(void)
     if (!(n = slot_page(3))) return 0;
     slot_name(n, fn);
     if (!(f = fopen(fn, "rb"))) return -1;
-    if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = car_io(f, 0);
+    if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = 1;
+    if (ok && !(h.mode & SM_CAR)) { fclose(f); return game_load(n) ? 2 : -1; }
+    if (ok) ok = car_io(f, 0);
     fclose(f);
     car_cap[sizeof car_cap - 1] = 0;
     if (!ok) return -1;
     career_save();
-    return n;
+    return 1;
 }
 
 int game_save(int n)
