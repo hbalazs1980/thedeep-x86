@@ -45,7 +45,8 @@ make DJGPP="$DJGPP" -j"$(nproc 2>/dev/null || echo 2)"
 echo "== 4/4 Játékmappa: build/THEDEEP =="
 rm -rf build/THEDEEP; mkdir -p build/THEDEEP
 cp build/THEDEEP.EXE data/THEDEEP.SND data/THEDEEP.SEA dist/THEDEEP.BAT dist/HDPMI32.EXE dist/HDPMI.TXT dist/OLVASS.TXT build/THEDEEP/
-(cd build/THEDEEP && rm -f ../THEDEEP.ZIP && zip -q -9 ../THEDEEP.ZIP *)
+cp -r dist/INDITO build/THEDEEP/
+(cd build/THEDEEP && rm -f ../THEDEEP.ZIP && zip -q -9 -r ../THEDEEP.ZIP *)
 ls -l build/THEDEEP build/THEDEEP.ZIP
 case "$(git diff --quiet HEAD 2>/dev/null || echo dirty)" in
   dirty) echo "MEGJEGYZÉS: vannak nem commitolt változások, a build-azonosító végén '+' áll.";;

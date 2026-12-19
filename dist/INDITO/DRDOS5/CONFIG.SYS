@@ -1,0 +1,15 @@
+REM THE DEEP - minta CONFIG.SYS DR-DOS 5.0-hoz (486, VLB, AWE64)
+REM A jatek memoriakezelo nelkul is fut: a HDPMI32 ilyenkor maga
+REM kapcsol vedett modba (raw mod), ez a leggyorsabb.
+REM A C:\DRDOS utvonalat igazitsd a sajat gepedhez.
+
+FILES=30
+BUFFERS=20
+LASTDRIVE=E
+SHELL=C:\COMMAND.COM C:\ /P /E:1024
+
+REM --- Ha a tobbi programodnak felso memoria kell, ezt a ket sort ---
+REM --- kapcsold be (a REM torlesevel). A DR-DOS EMM386.SYS VCPI-t ad, ---
+REM --- a HDPMI32 azzal is fut, csak kicsit lassabban.                ---
+REM DEVICE=C:\DRDOS\EMM386.SYS /F=AUTO /B=FFFF
+REM HIDOS=ON

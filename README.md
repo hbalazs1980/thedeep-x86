@@ -23,6 +23,10 @@ Az Enterprise 128-as THE DEEP teljes átirata 486-os PC-re: ugyanaz a 35 küldet
 
 Kilépés: játék közben `ESC` = szünet, `M` = főmenü, majd **KILÉPÉS A JÁTÉKBÓL**. A lemez legyen írható (mentés, karrier, beállítások).
 
+Minta indítófájlok AWE64-es 486-oshoz: `INDITO\MSDOS6\` (CONFIG.SYS menüvel: THE DEEP = csak HIMEM, rögtön indul a játék;
+Normál = EMM386 + felső memória) és `INDITO\DRDOS5\` (memóriakezelő nélkül, az EMM386.SYS sora REM-mel kikapcsolva). Mindkettő
+beállítja az AWE64-et (CTCM, `BLASTER`, `SOUND`, DIAGNOSE, AWEUTIL, MIXERSET). Az útvonalakat igazítsd a gépedhez.
+
 Ha gond van: `SET THEDEEP_NOLFB=1` (hibás kép), `SET THEDEEP_NOSOUND=1` (hang nélkül), `SET THEDEEP_NOJOY=1` (joystick nélkül).
 Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 
@@ -31,7 +35,7 @@ Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 | Fájl | Mi ez |
 |---|---|
 | `THEDEEP.ZIP` | A játék egyben, DOS-ra másolható |
-| `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `OLVASS.TXT` (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
+| `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
 | `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (21 fejezet, PC-s képernyőképekkel) |
 | `THEDEEP_PC_manual.pdf` | English manual |
 | `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86` |
@@ -66,7 +70,7 @@ A real-time submarine simulator: HMS UNDERTOW, a Royal Navy U-class submarine, f
 Enterprise 128 game to the 486 PC with new, detailed 640×480 256-colour VGA graphics and Sound Blaster sound.
 
 **Needs:** 486DX (DX2-66 recommended), 8 MB RAM, VESA SVGA 640×480×256, MS-DOS 6 / DR-DOS 5, optional Sound Blaster 16 / AWE (`BLASTER` variable) and game port joystick.
-**Start:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Manual: `THEDEEP_PC_manual.pdf`.
+**Start:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Sample boot files for an AWE64 486: `INDITO\MSDOS6\`, `INDITO\DRDOS5\` (CONFIG.SYS + AUTOEXEC.BAT). Manual: `THEDEEP_PC_manual.pdf`.
 
 HDPMI32 is part of the HX DOS Extender by Japheth (Andreas Grech), freeware.
 

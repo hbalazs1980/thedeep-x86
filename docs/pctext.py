@@ -28,6 +28,13 @@ EMM386 vagy más memóriakezelő mellett is fut. Az X4-es égbolt-panoráma az e
 <p>Telepítés: másold a fájlokat egy könyvtárba (pl. <kbd>C:\\THEDEEP</kbd>), lépj be, és indítsd:</p>
 <p style="margin-left:16pt"><kbd>CD \\THEDEEP</kbd><br><kbd>THEDEEP</kbd></p>
 <p>A lemez legyen írható, különben a mentés nem működik. A főmenü <b>KILÉPÉS A JÁTÉKBÓL</b> pontja visszaad a DOS-ba.</p>
+<p><b>Minta CONFIG.SYS és AUTOEXEC.BAT.</b> Az <kbd>INDITO\\MSDOS6</kbd> és az <kbd>INDITO\\DRDOS5</kbd> könyvtárban egy-egy kész
+indítófájl-pár van egy AWE64-es 486-oshoz. Ne másold rá vakon a sajátodra: vesd össze vele, és az útvonalakat (<kbd>C:\\DOS</kbd>,
+<kbd>C:\\DRDOS</kbd>, <kbd>C:\\CTCM</kbd>, <kbd>C:\\SB16</kbd>) igazítsd a gépedhez. Az MS-DOS 6-os változat induláskor menüt ad:
+<b>THE DEEP</b> (csak HIMEM, EMM386 nélkül, a leggyorsabb, és rögtön indul a játék) vagy <b>Normál</b> (EMM386 és felső memória a többi
+programhoz). A DR-DOS 5-ös változat memóriakezelő nélkül indul, ilyenkor a HDPMI32 maga kapcsol védett módba. Az EMM386.SYS sora
+benne van, de ki van kapcsolva (REM). Mindkettő tartalmazza az AWE64 beállítását: CTCM (Plug and Play), <kbd>BLASTER</kbd>
+és <kbd>SOUND</kbd> változó, DIAGNOSE, AWEUTIL, MIXERSET.</p>
 <p><b>Ha gond van:</b> <kbd>SET THEDEEP_NOLFB=1</kbd> kikapcsolja a lineáris képmemóriát (ha a kép hibás), <kbd>SET THEDEEP_NOSOUND=1</kbd>
 a hangot, <kbd>SET THEDEEP_NOJOY=1</kbd> a joystick keresését. Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.</p>
 ''', 'en': '''<h2>2. Starting and requirements</h2>
@@ -59,6 +66,12 @@ It also runs beside EMM386 and other memory managers. The X4 sky panorama is bui
 <p>Installing: copy the files into a directory (e.g. <kbd>C:\\THEDEEP</kbd>), change to it and start:</p>
 <p style="margin-left:16pt"><kbd>CD \\THEDEEP</kbd><br><kbd>THEDEEP</kbd></p>
 <p>The disk must be writable, or saving will not work. <b>EXIT GAME</b> in the main menu returns to DOS.</p>
+<p><b>Sample CONFIG.SYS and AUTOEXEC.BAT.</b> The <kbd>INDITO\\MSDOS6</kbd> and <kbd>INDITO\\DRDOS5</kbd> directories hold a ready pair
+of boot files for a 486 with an AWE64. Compare them with yours rather than copying them over blindly, and fix the paths (<kbd>C:\\DOS</kbd>,
+<kbd>C:\\DRDOS</kbd>, <kbd>C:\\CTCM</kbd>, <kbd>C:\\SB16</kbd>) to match your PC. The MS-DOS 6 version shows a boot menu: <b>THE DEEP</b>
+(HIMEM only, no EMM386: the fastest, and the game starts at once) or <b>Normal</b> (EMM386 and upper memory for your other programs).
+The DR-DOS 5 version boots without a memory manager, so HDPMI32 switches to protected mode itself. Its EMM386.SYS line is there but switched
+off (REM). Both set up the AWE64: CTCM (Plug and Play), the <kbd>BLASTER</kbd> and <kbd>SOUND</kbd> variables, DIAGNOSE, AWEUTIL, MIXERSET.</p>
 <p><b>Troubleshooting:</b> <kbd>SET THEDEEP_NOLFB=1</kbd> turns the linear frame buffer off (if the picture is wrong), <kbd>SET THEDEEP_NOSOUND=1</kbd>
 the sound, <kbd>SET THEDEEP_NOJOY=1</kbd> the joystick detection. On exit the game prints the video and sound mode it used.</p>
 '''}

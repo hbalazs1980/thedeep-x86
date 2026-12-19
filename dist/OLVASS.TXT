@@ -11,6 +11,9 @@ Hang / Sound: Sound Blaster 16 / AWE32 / AWE64, pl./e.g.
 Fajlok / Files (egy konyvtarban / one directory):
    THEDEEP.BAT  THEDEEP.EXE  HDPMI32.EXE  THEDEEP.SND  THEDEEP.SEA
 
+Minta CONFIG.SYS + AUTOEXEC.BAT (AWE64-gyel) / sample boot files:
+   INDITO\MSDOS6\   INDITO\DRDOS5\
+
 Ha gond van / Troubleshooting:
    SET THEDEEP_NOLFB=1    (hibas kep / broken picture)
    SET THEDEEP_NOSOUND=1  (hang nelkul / no sound)
