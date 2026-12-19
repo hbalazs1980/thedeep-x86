@@ -295,6 +295,7 @@ static int sb_init(void)
     dsp_write(0xE1); ver = dsp_read() << 8; ver |= dsp_read();
     sb_16 = (ver >= 0x400) && sb_hdma >= 5 && sb_hdma <= 7;
     snd_rate = sb_16 ? 22050 : 11025;
+    if (sb_16 && getenv("THEDEEP_RATE")) snd_rate = atoi(getenv("THEDEEP_RATE"));   /* test: output rate */
     dma_frames = sb_16 ? 2048 : 2048;
     bytes = sb_16 ? dma_frames * 4 : dma_frames;
     /* DOS memory, 2x so that one half does not cross a 64K/128K DMA page */
