@@ -7,7 +7,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 from figs import F
 import pctext as T
-KEPEK = os.environ.get('KEPEK', '/mnt/project-files/thedeep-x86/kepek')
+KEPEK = os.environ.get('KEPEK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'img', 'kepek'))
 OUT = D + '/out'
 
 def key(name):
@@ -125,7 +125,7 @@ def build(lang):
     open('%s/manual_%s.html' % (OUT, lang), 'w').write(s)
 
 def pdf(lang, name):
-    subprocess.run(['google-chrome', '--headless', '--no-sandbox', '--disable-gpu', '--no-pdf-header-footer',
+    subprocess.run([os.environ.get('BROWSER', 'google-chrome'), '--headless', '--no-sandbox', '--disable-gpu', '--no-pdf-header-footer',
                     '--print-to-pdf=' + name, 'file://%s/manual_%s.html' % (OUT, lang)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
 

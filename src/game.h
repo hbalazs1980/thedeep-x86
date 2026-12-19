@@ -197,6 +197,7 @@ void snd_init(void);
 void engine_sound(void);
 void music_play(int tune);
 void music_stop(void);
+int music_len(int tune);
 void music_title(void);
 extern u8 engine_vol;
 enum { TUNE_TITLE, TUNE_GAME, TUNE_VICTORY, TUNE_FUNERAL, TUNE_BRIEF, TUNE_FINALE, TUNE_SAD, TUNE_N };

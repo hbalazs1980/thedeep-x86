@@ -386,6 +386,25 @@ int main(void)
     key_load();
     snd_init();
     if (getenv("THEDEEP_SCENE")) { scene_test(getenv("THEDEEP_SCENE")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_SNDONE")) {    /* tools/hangok.sh: one tune ("t k"), effect ("f k sec") or engine ("e 1|0 sec") into THEDEEP_WAV */
+        char c = 0; int k = 0, sec = 4, f, n;
+        sscanf(getenv("THEDEEP_SNDONE"), " %c %d %d", &c, &k, &sec);
+        cls(0); palette_init();
+        music_on = 1; mus_game = 1;
+        if (c == 't') {
+            music_play(k); n = music_len(k) + 150;
+            for (f = 0; f < n; f++) frame_present();
+            music_stop();
+            for (f = 0; f < 100; f++) frame_present();
+        } else if (c == 'f') {
+            snd_play(k, PAN_C);
+            for (f = 0; f < sec * 50; f++) frame_present();
+        } else if (c == 'e') {
+            title_mode = 0; engine = k; sub_spd = k ? 0x900 : 0x500;
+            for (f = 0; f < sec * 50; f++) { engine_sound(); frame_present(); }
+        }
+        plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_SNDTEST")) {   /* sound demo: the tunes, then every effect */
         int k, f, n = atoi(getenv("THEDEEP_SNDTEST"));
         cls(0); palette_init();

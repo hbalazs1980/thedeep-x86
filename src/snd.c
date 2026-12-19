@@ -176,6 +176,13 @@ void music_play(int tune)
     trk[0].left = trk[1].left = 1;
     beat_t = 0; bar_n = 0;
 }
+int music_len(int tune)                   /* frames of one pass of the melody */
+{
+    const unsigned short *p = tune_tab[tune].m;
+    int n = 0;
+    for (; p[0] != 255; p += 2) n += p[1];
+    return n;
+}
 void music_stop(void)
 {
     int i;

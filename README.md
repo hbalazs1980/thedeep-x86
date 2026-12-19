@@ -46,9 +46,17 @@ A billentyűk a főmenüben átdefiniálhatók. Részletesen: kézikönyv, 8. fe
 
 ## Fordítás a forrásból
 
-Linuxon: DJGPP keresztfordító (`/opt/djgpp`, GCC 12), Python 3 + numpy + Pillow. `make` elkészíti a `build/THEDEEP.EXE`-t és a
-Linuxos tesztváltozatot (`build/thedeep_host`, SDL nélkül, szkriptből vezérelhető). A kézikönyv: `python3 docs/shots.py` (képek), majd
-`python3 docs/mkmanual.py` (HTML + PDF, Google Chrome kell). A csomag: `tools/package.sh <célkönyvtár>`.
+Linuxon (Manjaro, Arch, Debian, Ubuntu), a forrás gyökeréből. A git bundle-ből így lesz forrás: `git clone thedeep-x86.bundle thedeep-x86`.
+
+| Parancs | Mit csinál |
+|---|---|
+| `./build.sh` | Telepíti a csomagokat (pacman / apt-get, sudo), első futáskor letölti a DJGPP keresztfordítót (GCC 12.2, `~/src/djgpp`), lefordítja a `build/THEDEEP.EXE`-t és a Linuxos tesztváltozatot (`build/thedeep_host`), és összerakja a futtatható játékmappát: `build/THEDEEP/` + `build/THEDEEP.ZIP`. |
+| `./docs.sh [mappa]` | A magyar és az angol kézikönyv PDF-ben (alapból `build/docs`). A képernyőképeket a valódi játékkód készíti ablak nélkül. Chromium vagy Google Chrome kell (`sudo pacman -S chromium`). |
+| `sh tools/hangok.sh [mappa]` | Az összes zene és hangeffekt MP3-ba (alapból `./hangok` + `hangok.zip`), a játék saját keverőjével, ugyanúgy, ahogy a Sound Blasteren szól. ffmpeg kell. |
+| `tools/package.sh <mappa>` | A kiadás: játékmappa, ZIP, kézikönyvek, README és bundle. Csak commitolt állapotból fut, hogy a build-azonosító a commitot mutassa. |
+
+Kapcsolók: `THEDEEP_NOPKG=1` (nincs csomagtelepítés), `DJGPP=/út` (meglévő DJGPP), `BROWSER=...` (más böngésző), `THEDEEP_NOSHOTS=1`
+(a docs.sh nem készíti újra a képeket). A `build/THEDEEP` mappát DOSBoxban is elindíthatod: `mount c build/THEDEEP`, majd `THEDEEP.BAT`.
 
 ---
 
@@ -61,3 +69,6 @@ Enterprise 128 game to the 486 PC with new, detailed 640×480 256-colour VGA gra
 **Start:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Manual: `THEDEEP_PC_manual.pdf`.
 
 HDPMI32 is part of the HX DOS Extender by Japheth (Andreas Grech), freeware.
+
+**Building (Linux):** `./build.sh` (packages, DJGPP download on first run, game folder `build/THEDEEP/` + ZIP), `./docs.sh [dir]`
+(HU/EN manual PDFs, needs Chromium or Chrome), `sh tools/hangok.sh [dir]` (all music and effects as MP3 through the game's own mixer, needs ffmpeg).
