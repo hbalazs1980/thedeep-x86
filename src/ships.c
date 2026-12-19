@@ -573,7 +573,7 @@ void fire_torpedo(void)
     b = 4 + 4 * difficulty;                  /* erratic runs: easy 1.6 %, normal 3 %, hard 4.7 % (as the EP) */
     if (tdepth) c |= 4;
     else b += sea_state * 8;
-    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 77 / 100;   /* a damaged torpedo room: up to +30 % erratic runs */
+    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 26 / 100;   /* a damaged torpedo room: +1 % per 10 % missing, up to +10 % (as the EP) */
     if (rnd() < b) c |= 2;
     ix[11] = c;
     fired_t = 60;
