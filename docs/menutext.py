@@ -55,6 +55,42 @@ def order(s, keys):
     new = ''.join(rows.get(k, '<tr><td colspan="2"><b>%s</b></td></tr>\n' % k) for k in keys)
     return s[:first] + new + s[first:]
 
+PC_COL_HU = """<p>A PC-s térkép minden jelet a saját alakjával és színével rajzol; a jelek kinagyított képe és részletes leírása a <b>22. fejezetben</b> (Térképjelölések) van.</p>
+<table><tr><th style="width:24%">Mi</th><th style="width:38%">Teljes térkép (TAB)</th><th>Térképasztal a kabinban</th></tr>
+<tr><td><b>Saját hajó</b></td><td>fehér hajójel, előtte fekete orrirány-vonal</td><td>fekete pont, rövid irányvonallal</td></tr>
+<tr><td><b>Ellenséges kereskedelmi hajó</b> (teherhajó, tanker)</td><td>piros hajójel fekete kontúrral, orra a haladási irányba</td><td>kis piros négyzet</td></tr>
+<tr><td><b>Ellenséges hadihajó</b> (romboló, torpedónaszád)</td><td>hosszabb, keskenyebb piros hajójel</td><td>nagyobb piros négyzet</td></tr>
+<tr><td><b>A küldetés célpontja</b></td><td>a piros jel <b>fehér keretben</b></td><td>a piros jel <b>fekete keretben</b></td></tr>
+<tr><td><b>Szövetséges egység</b> (társ tengeralattjáró, Force K)</td><td>homokszínű gyűrűben sötétzöld hajójel</td><td>sötétzöld négyzet</td></tr>
+<tr><td>Süllyedő hajó</td><td><b>szürke hajójel</b>, keret nélkül (akkor is, ha célpont volt)</td><td>apró szürke pont</td></tr>
+<tr><td><b>Minket bemérő / ránk vadászó hajó</b></td><td>a jele körül <b>piros gyűrű</b> (kikapcsolható)</td><td>– (nem látszik)</td></tr>
+<tr><td>Kikötő (Málta)</td><td>fekete-fehér móló sárga fénnyel</td><td>kis fekete négyzet</td></tr>
+<tr><td><b>Őrjárati pont</b> (karrier)</td><td>fehér gyűrű</td><td>– (nem látszik)</td></tr>
+<tr><td><b>Aknazár</b></td><td>pirossal sraffozott terület szaggatott kerettel, aknajelekkel, névvel és mélységgel</td><td>– (nem látszik)</td></tr>
+<tr><td><b>Találkozási pont</b> (különleges küldetés)</td><td>fehér gyűrű, közepén fehér pont</td><td>– (nem látszik)</td></tr>
+<tr><td><b>Kórházhajó</b> (13. fejezet)</td><td>fehér négyzet <b>piros kereszttel</b></td><td>piros kereszt</td></tr>
+<tr><td><b>Repülőgép</b> (felfedezés után)</td><td>piros repülőgép-kereszt a repülési irányban (kikapcsolható)</td><td>– (nem látszik)</td></tr>
+<tr><td><b>Saját / ellenséges torpedó</b></td><td>sárga / piros test fehér nyomsávval (kikapcsolható)</td><td>rövid fekete / piros vonás (kikapcsolható)</td></tr>
+<tr><td>Szárazföld</td><td>homok- és barna árnyalatok magasság szerint, sötét partvonal; a tengeren mélységi szintvonalak</td><td>az egész terület léptékben homokszínű foltok</td></tr></table>"""
+PC_COL_EN = """<p>The PC chart draws every mark with its own shape and colour; enlarged pictures and full descriptions of the marks are in <b>chapter 22</b> (Chart marks).</p>
+<table><tr><th style="width:24%">What</th><th style="width:38%">Full chart (TAB)</th><th>Chart table in the cabin</th></tr>
+<tr><td><b>Your boat</b></td><td>white ship symbol with a black heading line ahead</td><td>black dot with a short heading line</td></tr>
+<tr><td><b>Enemy merchant</b> (freighter, tanker)</td><td>red ship symbol with a black outline, bow along its course</td><td>small red square</td></tr>
+<tr><td><b>Enemy warship</b> (destroyer, torpedo boat)</td><td>longer, slimmer red ship symbol</td><td>bigger red square</td></tr>
+<tr><td><b>Mission target</b></td><td>the red mark in a <b>white frame</b></td><td>the red mark in a <b>black frame</b></td></tr>
+<tr><td><b>Friendly unit</b> (allied submarine, Force K)</td><td>dark green ship symbol in a sand ring</td><td>dark green square</td></tr>
+<tr><td>Sinking ship</td><td><b>grey ship symbol</b>, no frame (even if it was a target)</td><td>tiny grey dot</td></tr>
+<tr><td><b>Ship that has detected / is hunting you</b></td><td><b>red ring</b> round its mark (can be switched off)</td><td>– (not shown)</td></tr>
+<tr><td>Harbour (Malta)</td><td>black and white mole with a yellow light</td><td>small black square</td></tr>
+<tr><td><b>Patrol point</b> (career)</td><td>white ring</td><td>– (not shown)</td></tr>
+<tr><td><b>Minefield</b></td><td>red-hatched area in a dashed border, with mine symbols, name and depth</td><td>– (not shown)</td></tr>
+<tr><td><b>Meeting point</b> (special mission)</td><td>white ring with a white dot</td><td>– (not shown)</td></tr>
+<tr><td><b>Hospital ship</b> (chapter 13)</td><td>white square with a <b>red cross</b></td><td>red cross</td></tr>
+<tr><td><b>Aircraft</b> (once spotted)</td><td>red aircraft cross along its flight path (can be switched off)</td><td>– (not shown)</td></tr>
+<tr><td><b>Own / enemy torpedo</b></td><td>yellow / red body with a white wake (can be switched off)</td><td>short black / red stroke (can be switched off)</td></tr>
+<tr><td>Land</td><td>sand and brown shades by height, dark coastline; depth contours at sea</td><td>sand patches at the whole-area scale</td></tr></table>"""
+
+
 def apply(s, hu, sub):
     # own torpedoes on the charts, part of the chart aid (his wish, BUILD 47)
     if hu:
@@ -133,4 +169,13 @@ def apply(s, hu, sub):
     else:
         s = sub(s, '21. Technology and challenges\n', '21. Technology and challenges<br>22. Chart marks\n')
     s = sub(s, '</body>', legend.chapter(hu) + '</body>')
+    # BUILD 58: the chart colour table of chapter 7 as on the PC (EP 223 found the old one wrong about sinking ships)
+    if hu:
+        s = sub(s, r'<p>A teljes térkép egyszerre csak 4 színt tud.*?</table>', PC_COL_HU, True)
+        s = sub(s, 'a három fehér keretes piros négyzet a célpont (teherhajók és a tanker), a két piros csík a kísérő romboló és torpedónaszád. Lent a fehér folt a saját hajó az orrirány-vonallal, a két homokszínű gyűrű a társ tengeralattjárók.', 'a fehér keretes piros hajójelek a célpontok (teherhajók és a tanker), a hosszabb, keskenyebb piros jelek a kísérők. Lent a fehér hajójel a saját hajó az orrirány-vonallal, a homokszínű gyűrűben sötétzöld jelek a társ tengeralattjárók.')
+        s = sub(s, 'zöldesszürke a két társ, középen a saját hajó.', 'sötétzöld a két társ, középen a saját hajó.')
+    else:
+        s = sub(s, r'<p>The full chart can show only 4 colours at once.*?</table>', PC_COL_EN, True)
+        s = sub(s, 'the three red squares in white frames are the targets (freighters and the tanker), the two red bars are the escorting destroyer and torpedo boat. Below, the white blob is your boat with its heading line, the two sand rings are friendly submarines.', 'the red ship symbols in white frames are the targets (freighters and the tanker), the longer, slimmer red symbols are the escorts. Below, the white ship symbol is your boat with its heading line, the dark green symbols in sand rings are friendly submarines.')
+        s = sub(s, 'the two friends in grey-green, your boat in the middle.', 'the two friends in dark green, your boat in the middle.')
     return s
