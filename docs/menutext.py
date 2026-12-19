@@ -56,6 +56,15 @@ def order(s, keys):
     return s[:first] + new + s[first:]
 
 def apply(s, hu, sub):
+    # the panel label is BALLASZT / BALLAST (his wish, BUILD 43)
+    if hu:
+        s = sub(s, 'fújd vissza a TANK-ot a piros jelig', 'fújd vissza a BALLASZTOT a piros jelig')
+        s = sub(s, '(a TANK cső közepéhez)', '(a BALLASZT cső közepéhez)')
+        s = sub(s, 'a TANK cső piros jele', 'a BALLASZT cső piros jele')
+    else:
+        s = sub(s, 'blow the TANKS back to the red mark', 'blow the BALLAST back to the red mark')
+        s = sub(s, '(the middle of the TANKS tube)', '(the middle of the BALLAST tube)')
+        s = sub(s, 'the red mark on the TANKS tube', 'the red mark on the BALLAST tube')
     if hu:
         s = sub(s, r'<table><tr><th style="width:32%%">Főmenü</th>.*?<tr><td>ZENE: BE / KI</td>', HU_MAIN + '<tr><td>ZENE: BE / KI</td>', True)
         s = order(s, ['ZENE', 'JÁTÉKZENE', 'ÉGBOLT RAJZA', 'SZONÁRCSIPPANÁS', '3. oldal: kényelmi segítségek', 'CÉLZÁSI SEGÉD', 'TÉRKÉPJELÖLÉSEK'])
