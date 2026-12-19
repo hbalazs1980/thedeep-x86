@@ -94,6 +94,7 @@ def build(lang):
     s = sub(s, '<title>THE DEEP', '<title>THE DEEP PC')
     s = menutext.apply(s, hu, sub)
     image('torpmap', lang)
+    image('etorpmap', lang)
     if hu:
         s = sub(s, 'valós idejű tengeralattjáró-szimulátor Enterprise-ra.', 'valós idejű tengeralattjáró-szimulátor 486-os PC-re (MS-DOS), az Enterprise 128-as eredeti teljes átirata.')
         s = sub(s, r'<p class="note"><b>Gyors kezdés:</b>.*?</p>', '<p class="note"><b>Gyors kezdés:</b> a főmenü ÚJ JÁTÉK → KIKÉPZÉS pontjában tíz lecke vezet végig a hajó kezelésén, a merüléstől a torpedótámadásig. Játék közben a <kbd>H</kbd> mindig megmondja a következő lépést, a <kbd>K</kbd> a billentyűket.</p>', True)

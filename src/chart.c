@@ -415,8 +415,10 @@ static void markers(void)
             line(sx - (int)(fy * 3) - (int)(fx * 5), sy + (int)(fx * 3) - (int)(fy * 5), sx + (int)(fy * 3) - (int)(fx * 5), sy - (int)(fx * 3) - (int)(fy * 5), C_RED);
         }
     }
-    /* own torpedoes running (chart aid, like the EP): a white wake behind a yellow head */
+    /* running torpedoes (chart aid, like the EP): a white wake behind a yellow head (own)
+       or a red one (fired at us by the enemy) */
     for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) {
+        int tc = (torps[i][11] & 0x80) ? C_RED : C_YELLOW;
         double a = torps[i][8] * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
         int k;
         for (k = 7; k <= 28; k += 3) {      /* the wake: white dots, a little wider further back */
@@ -430,7 +432,7 @@ static void markers(void)
         }
         for (k = -1; k <= 1; k++) {
             int ox = (int)lround(fy * k * 0.7), oy = (int)lround(-fx * k * 0.7);
-            line(sx - (int)(fx * 5) + ox, sy - (int)(fy * 5) + oy, sx + (int)(fx * 5) + ox, sy + (int)(fy * 5) + oy, C_YELLOW);
+            line(sx - (int)(fx * 5) + ox, sy - (int)(fy * 5) + oy, sx + (int)(fx * 5) + ox, sy + (int)(fy * 5) + oy, tc);
         }
     }
     /* own boat: white, with a heading line */

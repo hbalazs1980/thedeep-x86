@@ -325,10 +325,11 @@ static void draw_chart(void)
         map_box(OX(ix), OY(ix), ty_flag(ix, TF_ESCORT) ? 7 : 5, C_RED);
     }
     for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) {
-        int ex, ey;          /* own torpedo: a short dark stroke along its run (chart aid) */
+        int ex, ey;          /* torpedo: a short stroke along its run (chart aid): own dark, enemy red */
+        int tc = (torps[i][11] & 0x80) ? C_RED : C_BLACK;
         dpt(sx, sy, 5, torps[i][8], &ex, &ey);
-        line(sx, sy, ex, ey, C_BLACK);
-        rectfill(ex - 1, ey - 1, 2, 2, C_BLACK);
+        line(sx, sy, ex, ey, tc);
+        rectfill(ex - 1, ey - 1, 2, 2, tc);
     }
     if (map_xy(sub_x, sub_y, &sx, &sy)) {
         int ex, ey;

@@ -325,6 +325,21 @@ static void scene_test(const char *arg)
         W16(ships[0], 3) = sub_x + (int)(d * sin(sub_head * 6.2831853 / 65536));
         W16(ships[0], 6) = sub_y - (int)(d * cos(sub_head * 6.2831853 / 65536));
     }
+    if (getenv("THEDEEP_ETORP")) {     /* test: an enemy torpedo running at us: "dist relbrg(0..255)" */
+        int d = 2000, r = 40;
+        u8 *tp = torps[MAX_TORP - 1];
+        double a;
+        sscanf(getenv("THEDEEP_ETORP"), "%d %d", &d, &r);
+        a = ((sub_head >> 8) + r) * 6.2831853 / 256;
+        memset(tp, 0, TP_SIZE);
+        tp[0] = 1;
+        memcpy(tp + 2, sub_obj + 2, 6);
+        W16(tp, 3) = sub_x + (int)(d * sin(a));
+        W16(tp, 6) = sub_y - (int)(d * cos(a));
+        tp[8] = (sub_head >> 8) + r + 128;
+        W16(tp, 9) = d + 600;
+        tp[11] = 0x80;
+    }
     title_mode = 0;
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }

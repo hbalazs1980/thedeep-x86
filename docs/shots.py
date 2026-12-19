@@ -49,6 +49,7 @@ SHOTS = {
   'chart':    (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press TAB;wait 30;shot'),
   'chart2':   (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press TAB;wait 20;press N;wait 30;shot'),
   'torpmap':  (scene('10 0 1 32000 40000 0 12 8', THEDEEP_KIND='1 2500 64'), 'wait 20;press SPACE;wait 10;press SPACE;wait 1200;press TAB;wait 20;press N;wait 10;press N;wait 10;press N;wait 30;shot'),
+  'etorpmap': (scene('10 0 1 32000 40000 0 12 8', THEDEEP_KIND='1 2500 64', THEDEEP_ETORP='3500 200'), 'wait 20;press SPACE;wait 10;press SPACE;wait 1200;press TAB;wait 20;press N;wait 10;press N;wait 10;press N;wait 30;shot'),
   'chart4':   (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press TAB;wait 20;press N;wait 10;press N;wait 30;shot'),
   'help':     (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press H;wait 30;shot'),
   'kpage':    (scene('10 0 1 32000 40000 0 12 8'), 'wait 20;press K;wait 30;shot'),
