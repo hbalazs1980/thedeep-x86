@@ -16,7 +16,7 @@ enum {
     C_PANEL = 36,      /* 36..43 panel green-grey ramp */
     C_GLASS = 44,      /* 44..47 */
     C_CHART = 48,      /* 48..63 chart colours */
-    C_SKY = 64, N_SKY = 64,
+    C_SKY = 64, N_SKY = 56, C_CLOUD2 = 120,   /* 120..127: the darker half of the 16 cloud shades */
     C_SEA = 128, N_SEA = 48,
     C_HULL = 176, C_SUPER = 182, C_SLIGHT = 188, C_SCROSS = 189, C_SWHITE = 190, C_SGREEN = 191,
     C_LAND = 192,      /* 192..207 land shades (far..near, hill/mountain) */
@@ -243,6 +243,7 @@ int slot_pick(int load);
 int career_save_slot(void);
 int menu_load_slot(void);
 int career_autosave(void);
+void sky_prepare(void);
 void log_view(void);
 void keys_menu(void);
 void rnd_seed(u32 s);

@@ -84,13 +84,19 @@ static void set_tod_palette(int idx)
     {
         u8 w[3], g[3];
         if (idx == 52 || sea_state == 3 || fog >= 2) {
-            w[0] = w[1] = 110; w[2] = 120; g[0] = g[1] = 80; g[2] = 90;
+            w[0] = w[1] = 150; w[2] = 160; g[0] = g[1] = 92; g[2] = 104;
         } else {
             w[0] = 255; w[1] = 255; w[2] = 255;
             g[0] = (k[1][0] + 200) / 2; g[1] = (k[1][1] + 200) / 2; g[2] = (k[1][2] + 220) / 2;
             if ((idx >= 10 && idx <= 14) || (idx >= 35 && idx <= 40)) { w[1] = 230; w[2] = 190; }
         }
-        for (i = 0; i < 8; i++) { lerp3(c, w, g, i / 7.0); pal_set(C_CLOUD + i, c[0], c[1], c[2]); }
+        for (i = 0; i < 16; i++) {      /* sunlit white -> blue-grey shade -> darker base */
+            double f = i / 15.0;
+            u8 d[3];
+            d[0] = g[0] * 0.72; d[1] = g[1] * 0.74; d[2] = g[2] * 0.8;
+            if (f < 0.6) lerp3(c, w, g, f / 0.6); else lerp3(c, g, d, (f - 0.6) / 0.4);
+            pal_set(i < 8 ? C_CLOUD + i : C_CLOUD2 + i - 8, c[0], c[1], c[2]);
+        }
     }
     pal_set(C_SUN, 255, 250, 210);
     pal_set(C_MOON, 235, 235, 210);
@@ -208,72 +214,251 @@ static int cld_count(void)
 
 /* soft cloud: the EP outline (rows of x0..x1) filled with overlapping puffs, lit from above */
 #define CB_W 1024
-#define CB_H 200
+static int CB_H = 300;           /* rows of the build buffer: 300, or 200 when memory is short */
 static u8 *cbuf;                 /* only while a panorama is built (200 KB) */
 /* the sky all round (gradient + clouds) for X1 (4096 wide) and X4 (16384 columns, stored at half width:
    8192, each column shown twice; 0.9 MB instead of 1.8): built when the cloud cover changes */
 static u8 *pano, *pano_buf[2];
 static void row_span(int y, int *x0, int *x1);
 static int pano_w, pano_hs, pano_key[2] = {-1, -1}, cld_seed;
+/* the 16 cloud shades, sunlit top (0) .. shaded base (15): 208..215 and 120..127 */
+#define CLD_RAMP(i) ((i) < 8 ? C_CLOUD + (i) : C_CLOUD2 + (i) - 8)
+static const u8 cbayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+#define NZ 128
+static u8 isq[4096];             /* isqrt for the puff spheres */
+static short isq156[4096];       /* 156 * isqrt */
+static u8 shv[8 * 513];          /* (lit, vertical shade 0..7) -> shade * 16 + 1 */
+static void puff_tables(void)
+{
+    int k, v;
+    if (isq[4095]) return;
+    for (k = 0; k < 4096; k++) { isq[k] = (u8)sqrt((double)k); isq156[k] = 156 * isq[k]; }
+    for (v = 0; v < 8; v++) for (k = -256; k <= 256; k++) {
+        int sh = ((256 - k) * 9 >> 9) + v;          /* lit side 0, far side 9, + depth */
+        if (sh < 0) sh = 0;
+        if (sh > 14) sh = 14;
+        shv[v * 513 + k + 256] = sh * 16 + 1;
+    }
+}
+static u8 *cnoise;               /* 128x128 tileable smooth noise, only while a panorama is built */
+static void noise_build(void)
+{
+    static const int oct[3][2] = {{8, 150}, {16, 70}, {32, 35}};
+    int x, y, o;
+    u8 g[33 * 33];
+    u32 s = 0x2545F491u;
+    if (cnoise) return;                  /* built once, kept (16 KB) */
+    cnoise = malloc(NZ * NZ);
+    if (!cnoise) return;
+    memset(cnoise, 0, NZ * NZ);
+    for (o = 0; o < 3; o++) {
+        int n = oct[o][0], amp = oct[o][1], c = NZ / n;
+        for (y = 0; y < n * n; y++) { s = s * 1103515245u + 12345; g[y] = (s >> 16) & 255; }
+        for (y = 0; y < NZ; y++) for (x = 0; x < NZ; x++) {   /* smoothstep-blended value noise, wraps */
+            int gx = x / c, gy = y / c, fx = (x % c) * 256 / c, fy = (y % c) * 256 / c;
+            int a = g[gy * n + gx], b = g[gy * n + (gx + 1) % n], cc = g[((gy + 1) % n) * n + gx], d = g[((gy + 1) % n) * n + (gx + 1) % n];
+            int sx = fx * fx * (768 - 2 * fx) >> 16, sy = fy * fy * (768 - 2 * fy) >> 16;
+            int top = a + ((b - a) * sx >> 8), bot = cc + ((d - cc) * sx >> 8), v = top + ((bot - top) * sy >> 8);
+            int q = cnoise[y * NZ + x] + v * amp / 255;
+            cnoise[y * NZ + x] = q > 255 ? 255 : q;
+        }
+    }
+}
+/* a cumulus from the EP outline (rows of x0..x1), built of shaded puffs painted
+   back to front (the upper rows are further away, the lower ones in front): each
+   puff is a sphere lit from the upper left, so the cloud gets the rounded,
+   cauliflower look; the whole cloud darkens downwards to a flat grey base.
+   16 shades, ordered dithering between them; far clouds (near the horizon)
+   lose contrast in the haze */
 static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int zm)
 {
-    int rows = 0, i, x, y, sx = 2 * zm, rh = 2 * zm, xmin = 999, xmax = -999, h, ox, oy;
+    int rows = 0, i, x, y, sx = 2 * zm, rh = 2 * zm, xmin = 999, xmax = -999, h, hf, w, ox, oy, R0, skip, base;
+    int hs = pano_hs, hm = (1 << pano_hs) - 1, wb, oxb;   /* X4: the buffer at half width, as the panorama */
     const u8 *p = shp + 1;
     u32 seed = shp[0] * 77 + cld_seed;
-    (void)under;
+    (void)body; (void)under;
     for (i = 0; p[i * 2] != 0x80; i++) {
         rows++;
         if ((s8)p[i * 2] < xmin) xmin = (s8)p[i * 2];
         if ((s8)p[i * 2 + 1] > xmax) xmax = (s8)p[i * 2 + 1];
     }
     if (!rows) return;
-    {
-        int R0 = rh * 2 + zm;
-        int w = (xmax - xmin) * sx + 4 * R0 + 2;
-        h = rows * rh + 3 * R0;
-        if (w > CB_W) w = CB_W;
-        if (h > CB_H) h = CB_H;
-        ox = xc + xmin * sx - 2 * R0;   /* buffer origin on screen */
-        oy = ybase - h + 1;
-        memset(cbuf, 0, CB_W * h);
-        for (i = 0; i < rows; i++) {
-            int x0 = (s8)p[i * 2] * sx, x1 = (s8)p[i * 2 + 1] * sx, cy = h - 1 - i * rh - rh / 2;
-            int step = R0 + zm, px;
-            for (px = x0; px <= x1; px += step) {
-                int R, cx, yy, xx;
-                seed = seed * 1103515245u + 12345;
-                R = R0 + (int)((seed >> 16) % (unsigned)(R0 / 2 + 1));
-                if (i == 0) R = R0 / 2 + 1;
-                cx = px - xmin * sx + 2 * R0 + (int)((seed >> 24) % 3) - 1;
-                for (yy = -R; yy <= R; yy++) {
-                    int yb = cy + yy, hw;
-                    if (yb < 0 || yb >= h) continue;
-                    hw = (int)sqrt((double)(R * R - yy * yy));
-                    for (xx = cx - hw; xx <= cx + hw; xx++)
-                        if (xx >= 0 && xx < w) cbuf[yb * CB_W + xx] = 1;
+    R0 = rh * 2 + zm;
+    w = (xmax - xmin) * sx + 5 * R0 + 2;
+    hf = rows * rh + 5 * R0;
+    if (w > CB_W) w = CB_W;
+    h = hf > CB_H ? CB_H : hf;
+    skip = hf - h;                      /* a tall cloud loses its top (above the picture anyway at X4) */
+    ox = xc + xmin * sx - 2 * R0;
+    oy = ybase - hf + 1 + R0 / 2 + skip;
+    base = hf - 1 - R0 / 2 - skip;      /* the flat base, buffer row */
+    wb = (w + hm) >> hs; oxb = ox >> hs;
+    for (y = 0; y < h; y++) memset(cbuf + y * CB_W, 0, wb);
+    for (i = rows - 1; i >= -1; i -= (zm > 1 && i > 2 && i < rows - 1) ? 3 : 1) {  /* back (top rows) to front; -1 = low puffs under the base; X4: every other row (the puffs are 3 rows tall) */
+        int r = i < 0 ? 0 : i;
+        int x0 = (s8)p[r * 2] * sx, x1 = (s8)p[r * 2 + 1] * sx, cy = base - i * rh - rh / 2;
+        int step = (zm > 1 ? R0 * 5 / 6 : R0 * 2 / 3) + 1, px, k;
+        int top = i == rows - 1 || (i >= 0 && i + 1 < rows && ((s8)p[i * 2 + 2] * sx > x0 + R0 || (s8)p[i * 2 + 3] * sx < x1 - R0));
+        for (k = 0; k < (top ? 2 : 1); k++)
+        for (px = x0 + (k ? step / 2 : 0); px <= x1; px += step) {
+            int R, cx, cyy, yy, R2, vy, inv;
+            seed = seed * 1103515245u + 12345;
+            R = R0 * 3 / 4 + (int)((seed >> 16) % (unsigned)(R0 * 3 / 4 + 1));
+            cx = px - xmin * sx + 2 * R0 + (int)((seed >> 20) % (unsigned)(R0 / 2 + 1)) - R0 / 4;
+            cyy = cy + (int)((seed >> 26) % 3) - 1;
+            if (k) {                    /* the cauliflower: smaller bumps on top */
+                R = R0 / 2 + (int)((seed >> 24) % (unsigned)(R0 / 2 + 1));
+                cyy = cy - R0 * 3 / 4;
+            }
+            if (i < 0) { R = R0 * 2 / 3 + 1; cyy = base - R / 3; }
+            if (cx - R < 0 || cx + R >= w) continue;
+            R2 = R * R;
+            /* the shade falls downwards through the whole cloud */
+            vy = (cyy * 7) / (base + 1);
+            inv = 65536 / R;
+            for (yy = -R; yy <= R; yy++) {
+                int yb = cyy + yy, hw, xb, xb0, xb1, rowc, vyr, r2y;
+                u8 *q;
+                if (yb < 0 || yb > base) continue;
+                r2y = R2 - yy * yy;
+                hw = isq[r2y];
+                q = cbuf + yb * CB_W;
+                rowc = -166 * yy;
+                vyr = vy + (base - yb < rh ? 3 : 0);
+                if (vyr > 7) vyr = 7;
+                if (vyr < 0) vyr = 0;
+                xb0 = (cx - hw + hm) >> hs; xb1 = (cx + hw) >> hs;
+                if ((xb0 + yb) & 1) xb0++;                    /* soft rim: every other end pixel */
+                if ((xb1 + yb) & 1) xb1--;
+                {   /* lambert, light from the upper left and the front: L = (-0.45, -0.65, 0.61);
+                       everything incremental along the row, no divide (the 486 rule) */
+                    int d = 1 << hs, xx = (xb0 << hs) - cx, rr = r2y - xx * xx, drr = -(2 * xx * d + d * d), ddrr = -2 * d * d;
+                    int lx = rowc - 115 * xx, dlx = -115 * d;
+                    const u8 *st = shv + vyr * 513 + 256;
+                    for (xb = xb0; xb <= xb1; xb++) {
+                        int lit = ((lx + isq156[rr < 0 ? 0 : rr]) * inv) >> 16;   /* -256..256 */
+                        q[xb] = st[lit] + 15 - (lit & 15);       /* shade * 16 + 1 + fraction, 0 = empty */
+                        lx += dlx; rr += drr; drr += ddrr;
+                    }
                 }
             }
         }
-        /* shade: distance below the top of each column; flat darker base */
-        for (x = 0; x < w; x++) {
-            int sxp = ((ox + x) >> pano_hs) & (pano_w - 1), t0 = -1;
-            for (y = 0; y < h; y++) {
-                int c, d, yy = oy + y;
-                if (!cbuf[y * CB_W + x]) { t0 = -1; continue; }
-                if (t0 < 0) t0 = y;
-                if (yy < 0 || yy >= HORIZON) continue;
-                d = (y - t0) * 10 / (rh * 3 + 1) + (h - 1 - y < rh ? 2 : 0);
-                if (x + 1 < w && !cbuf[y * CB_W + x + 1]) d += 1;   /* shadow side */
-                c = body + (d > 7 ? 7 : d);
-                pano[yy * pano_w + sxp] = c;
-            }
+    }
+    for (y = 0; y < h; y++) {
+        int yy = oy + y, haze, mid = 6, k;
+        const u8 *q = cbuf + y * CB_W;
+        u8 lut[16], *o;
+        const u8 *bt;
+        if (yy >= HORIZON) break;
+        if (yy < 0) continue;
+        {   /* by the elevation (as at X1), not by the picture row */
+            int y1 = HORIZON - (HORIZON - yy) / zm;
+            haze = 256 - (y1 > HORIZON / 3 ? (y1 - HORIZON / 3) * 150 / (HORIZON - HORIZON / 3) : 0);
         }
+        for (k = 0; k < 16; k++) {             /* this row's shades in the haze: flatter and lighter */
+            int sh = mid + ((k - mid) * haze >> 8) - (256 - haze) / 64;
+            lut[k] = CLD_RAMP(sh < 0 ? 0 : sh > 15 ? 15 : sh);
+        }
+        o = pano + yy * pano_w;
+        bt = cbayer + (yy & 3) * 4;
+        for (x = 0; x < wb; x++) {
+            int v = q[x], sh;
+            if (!v) continue;
+            v--;
+            sh = v >> 4;
+            if ((v & 15) > bt[(oxb + x) & 3] && sh < 15) sh++;
+            o[(oxb + x) & (pano_w - 1)] = lut[sh];
+        }
+    }
+}
+
+/* the sky's extras: 1 = an overcast deck (gale, rain, fog), 2 = high cirrus (fair weather) */
+static int sky_extra(int n) { return (sea_state >= 3 || fog >= 2) ? 1 : n <= 8 ? 2 : 0; }
+/* an overcast deck: a cloud plane seen in perspective (texture stretched and squeezed
+   towards the horizon), dark where thick, with paler gaps, hazy low down */
+static void sky_deck(int zm)
+{
+    int x, y;
+    for (y = 0; y < HORIZON - 2; y++) {
+        int dy = (HORIZON - y) * 64 / zm + 16;           /* elevation, X1 units * 64 */
+        int ty = 403000 / dy, kx = 310000 / dy;
+        int y1 = HORIZON - (HORIZON - y) / zm;
+        int haze = y1 > HORIZON * 2 / 3 ? (y1 - HORIZON * 2 / 3) * 256 / (HORIZON / 3) : 0;
+        const u8 *r1 = cnoise + (ty & (NZ - 1)) * NZ, *r2 = cnoise + ((ty * 2 + 37) & (NZ - 1)) * NZ;
+        u8 *o = pano + y * pano_w;
+        for (x = 0; x < pano_w; x++) {
+            int a = (x << pano_hs) >> (zm > 1 ? 2 : 0);     /* azimuth, X1 columns */
+            int tx = a * kx >> 8;
+            int d = (r1[tx & (NZ - 1)] * 2 + r2[(tx * 2 + 11) & (NZ - 1)]) / 3;
+            if (haze) d = (d * (256 - haze) + 150 * haze) >> 8;   /* far off it blurs into one grey */
+            int sh, dither = cbayer[(y & 3) * 4 + (x & 3)];
+            if (d < 70 + haze / 8) continue;               /* a gap: the grey sky behind */
+            sh = 6 + (d - 70) * 9 / 150 - haze * 5 / 256;
+            if (((d * 3) & 15) > dither) sh++;
+            if (d < 86 && dither > 7) continue;            /* ragged gap edge */
+            if (sh < 3) sh = 3;
+            if (sh > 15) sh = 15;
+            o[x] = CLD_RAMP(sh);
+        }
+    }
+}
+/* high cirrus: thin bright streaks, stretched along the horizon */
+static void sky_cirrus(int zm)
+{
+    int x, y;
+    for (y = 4; y < HORIZON * 2 / 3; y++) {
+        int dy = (HORIZON - y) * 64 / zm + 16, kx = 93000 / dy;
+        int sky0 = y * N_SKY / HORIZON;
+        const u8 *r = cnoise + ((y * 2 / zm + 70) & (NZ - 1)) * NZ, *r2 = cnoise + ((y * 6 / zm + 9) & (NZ - 1)) * NZ;
+        u8 *o = pano + y * pano_w;
+        for (x = 0; x < pano_w; x++) {
+            int a = (x << pano_hs) >> (zm > 1 ? 2 : 0), d = r[((a * kx >> 8) + y * 2 / zm) & (NZ - 1)], e, dither = cbayer[(y & 3) * 4 + (x & 3)];
+            d = (d * 3 + r2[((a * kx >> 7) + 50) & (NZ - 1)]) >> 2;   /* fibres */
+            e = (d - 166) * 4 + dither * 2;
+            if (e <= 0) continue;
+            if (e > 200) { o[x] = CLD_RAMP(e > 240 ? 1 : 3); continue; }
+            /* a thin veil: the sky's own lighter shade (the gradient lightens downwards) */
+            e = sky0 + e / 6;
+            o[x] = C_SKY + (e >= N_SKY ? N_SKY - 1 : e);
+        }
+    }
+}
+/* the far cumuli low on the horizon: small flat heaps, many in a cloudy sky */
+static void sky_far(int zm, int n)
+{
+    static u8 shp[16];
+    int k;
+    u32 s = 0x51ED27u + n * 977;
+    for (k = 0; k < n * 2; k++) {
+        int r, rows, wdt, y, x;
+        s = s * 1103515245u + 12345;
+        rows = 1 + (s >> 13) % 3; wdt = 4 + (s >> 17) % 9;
+        shp[0] = k;
+        for (r = 0; r < rows; r++) { int ww = wdt - r * (2 + (s >> (20 + r)) % 2); if (ww < 2) ww = 2; shp[1 + r * 2] = (u8)(s8)(-ww); shp[2 + r * 2] = (u8)ww; }
+        shp[1 + rows * 2] = 0x80;
+        y = HORIZON - 3 - (s >> 24) % 10;
+        x = (int)(((s >> 3) & 4095) * zm) >> pano_hs << pano_hs;
+        if (zm > 1) y = HORIZON - (HORIZON - y) * 4;
+        cld_seed = k * 71;
+        sky_shape(shp, x, y, C_CLOUD, C_CLOUD, zm);
     }
 }
 
 static void pano_build(int zi, int n);
 void sea_test(void);
-int pano_test(void) { sea_test(); pano_build(0, 16); pano_build(1, 16); return (pano_buf[0] != NULL) + 2 * (pano_buf[1] != NULL); }
+/* test: the panorama of zoom zi as a PPM (THEDEEP_PANODUMP) */
+void pano_dump(const char *fn, int zi)
+{
+    FILE *f;
+    int x, y;
+    if (!pano_buf[zi] || !(f = fopen(fn, "wb"))) return;
+    pano = pano_buf[zi]; pano_w = 65536 >> (zi ? 2 : 4) >> (zi ? 1 : 0);
+    fprintf(f, "P6 %d %d 255\n", pano_w, HORIZON);
+    for (y = 0; y < HORIZON; y++) for (x = 0; x < pano_w; x++) fwrite(palette + 3 * pano[y * pano_w + x], 3, 1, f);
+    fclose(f);
+}
+u32 pano_ms[3];
+int pano_test(void) { u32 t0; sea_test(); t0 = plat_us(); noise_build(); pano_ms[2] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(0, 16); pano_ms[0] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(1, 16); pano_ms[1] = (plat_us() - t0) / 1000; return (pano_buf[0] != NULL) + 2 * (pano_buf[1] != NULL); }
 static void pano_build(int zi, int n)
 {
     int i, y, zm = zi ? 4 : 1, sh = zi ? 2 : 4;
@@ -282,9 +467,18 @@ static void pano_build(int zi, int n)
     if (!pano_buf[zi]) pano_buf[zi] = malloc(pano_w * HORIZON);
     pano = pano_buf[zi];
     if (!pano) return;
-    cbuf = malloc(CB_W * CB_H);
+    CB_H = 300;
+    if (!(cbuf = malloc(CB_W * CB_H))) { CB_H = 200; cbuf = malloc(CB_W * CB_H); }
+    noise_build();
+    puff_tables();
     for (y = 0; y < HORIZON; y++) memset(pano + y * pano_w, C_SKY + y * N_SKY / HORIZON, pano_w);
-    for (i = 0; i < n && i < EQ_CLD_N; i++) {
+    if (cbuf && cnoise) {
+        int ex = sky_extra(n);
+        if (ex == 1) sky_deck(zm);
+        if (ex == 2) sky_cirrus(zm);
+        if (ex != 1) sky_far(zm, n);
+    }
+    for (i = 0; i < n && i < EQ_CLD_N && sky_extra(n) != 1; i++) {   /* under a deck: no fair-weather heaps */
         const u8 *e = L_cld_tab + i * 4;
         int y = e[1] * 2, x = (e[0] << 8) >> sh;
         const u8 *shp = inc_clouds + (e[2] | (e[3] << 8));
@@ -294,19 +488,31 @@ static void pano_build(int zi, int n)
         }
         if (y > HORIZON - 4) y = HORIZON - 4 - (y - (HORIZON - 4)) / 4;
         cld_seed = i * 131;
-        if (cbuf) sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
+        if (cbuf && cnoise) sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
     }
     free(cbuf); cbuf = NULL;
 }
 /* the sky rows: clouds (if any) from the panorama, else the plain gradient */
 static int sky_clouds;
+/* build the panoramas before a mission starts (a pause there is natural), so
+   the first look round or the first X4 zoom does not stop the game */
+void sky_prepare(void)
+{
+    int zi, n = 0;
+    if (!(title_mode == 1 || !sky_on || fog == 1)) n = cld_count();
+    if (!n) return;
+    for (zi = 0; zi < 2; zi++) {
+        int key = n | sky_extra(n) << 8;
+        if (pano_key[zi] != key || !pano_buf[zi]) { pano_build(zi, n); pano_key[zi] = key; }
+    }
+}
 static void draw_sky(void)
 {
     int y, zi = zoom ? 1 : 0, n = 0, key, off;
     sky_clouds = 0;
     if (!(title_mode == 1 || !sky_on || fog == 1 || is_night())) n = cld_count();
     if (n) {
-        key = n;
+        key = n | sky_extra(n) << 8;
         if (pano_key[zi] != key || !pano_buf[zi]) { pano_build(zi, n); pano_key[zi] = key; }
         pano = pano_buf[zi];
         pano_hs = zi ? 1 : 0;

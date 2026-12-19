@@ -353,6 +353,11 @@ static void scene_test(const char *arg)
         FILE *o = fopen("BENCH.TXT", "w");
         prof_on = 1;
         prof_last = t1 = plat_us();
+        if (getenv("THEDEEP_PANODUMP")) {   /* both panoramas as PPMs after one frame */
+            void pano_dump(const char *, int);
+            render_view(); zoom = !zoom; render_view(); zoom = !zoom;
+            pano_dump("PANO0.PPM", 0); pano_dump("PANO1.PPM", 1);
+        }
         for (f = 0; f < n; f++) {
             frame_cnt += 2; sub_head += 40;
             status_bar(); PM(7);
@@ -402,7 +407,7 @@ int main(void)
     if (getenv("THEDEEP_MEMTEST")) {   /* test: every big buffer at once, then the free DPMI memory */
         void map_bench(void); int pano_test(void), pt; unsigned long plat_free(void);
         FILE *f; unsigned long a = plat_free();
-        { u32 t = plat_us(); pt = pano_test(); t = plat_us() - t; f = fopen("PANO.TXT", "w"); if (f) { fprintf(f, "pano X1+X4 build %lu ms\n", (unsigned long)t / 1000); fclose(f); } }
+        { u32 t = plat_us(); pt = pano_test(); t = plat_us() - t; f = fopen("PANO.TXT", "w"); if (f) { { extern u32 pano_ms[3]; fprintf(f, "pano X1+X4 build %lu ms (X1 %lu, X4 %lu, noise %lu)\n", (unsigned long)t / 1000, (unsigned long)pano_ms[0], (unsigned long)pano_ms[1], (unsigned long)pano_ms[2]); } fclose(f); } }
         {   /* the worst moment: sky X1 + X4, sea, chart X1 + one zoom, radar afterglow, tour snapshot */
             void *b[4]; unsigned long lo = 0, hi = 4096;
             b[0] = malloc(440 * 440); b[1] = malloc(440 * 440); b[2] = malloc(232 * 500); b[3] = malloc(640 * 480);

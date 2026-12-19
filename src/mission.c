@@ -261,7 +261,8 @@ static void mission_run(int resume)
             page_close();
             apply_mission();
             wx_vis();
-        } else { title_mode = 0; page_close(); panel_init(); }
+            sky_prepare();
+        } else { title_mode = 0; page_close(); panel_init(); sky_prepare(); }
         resume = 0;
         music_play(TUNE_GAME);
         in_reset = 1;
