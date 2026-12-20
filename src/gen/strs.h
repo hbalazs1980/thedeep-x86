@@ -626,6 +626,7 @@ enum {
     S_s_autook,
     S_s_dock,
     S_s_noact,
+    S_s_cyes,
     S_ka_0,
     S_ka_1,
     S_ka_2,

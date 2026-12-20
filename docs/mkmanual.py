@@ -97,6 +97,8 @@ def build(lang):
     image('torpmap', lang)
     image('etorpmap', lang)
     image('legend', lang)
+    image('menucar', lang)
+    image('cconfirm', lang)
     legend.make(D, OUT, lang)
     if hu:
         s = sub(s, 'valós idejű tengeralattjáró-szimulátor Enterprise-ra.', 'valós idejű tengeralattjáró-szimulátor 486-os PC-re (MS-DOS), az Enterprise 128-as eredeti teljes átirata.')

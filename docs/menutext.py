@@ -2,7 +2,8 @@
 import re
 
 HU_MAIN = '''<table><tr><th style="width:32%%">Főmenü</th><th>Funkció</th></tr>
-<tr><td>ÚJ JÁTÉK</td><td>A játékmód választása (4. fejezet).</td></tr>
+<tr><td>KARRIER FOLYTATÁSA</td><td>Csak akkor látszik (legfelül, kijelölve), ha van folytatható karrier: azonnal a következő karrierküldetés eligazításával indul.</td></tr>
+<tr><td>ÚJ JÁTÉK</td><td>A játékmód választása (4. fejezet). Itt a KARRIER (35 KÜLDETÉS) mindig <b>új</b> karriert kezd; ha már van karrier, előbb rákérdez („ÚJ KARRIER”: IGEN, FELÜLÍROM A MOSTANIT / VISSZA).</td></tr>
 <tr><td>JÁTÉKÁLLÁS / KARRIER</td><td>Almenü: <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> és <b>JÁTÉKÁLLÁS MENTÉSE</b> az öt mentési hely egyikéről, illetve egyikére. A menüben mentett játékállás a karriert menti (lásd lent, Mentés és betöltés).</td></tr>
 <tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>
 <tr><td>ZUBBONYOM</td><td>A mentett karrier egyenruhája bármikor, a rangjelzéssel és a kitüntetésekkel, induló zenével. Karrier nélkül a „CSAK KARRIER ESETÉN ELÉRHETŐ” üzenet jelenik meg. SPACE vagy ESC: vissza.</td></tr>
@@ -20,7 +21,8 @@ HU_MAIN = '''<table><tr><th style="width:32%%">Főmenü</th><th>Funkció</th></t
 <tr><td colspan="2"><b>2. oldal: hang és kép</b></td></tr>
 '''
 EN_MAIN = '''<table><tr><th style="width:32%%">Main menu</th><th>Function</th></tr>
-<tr><td>NEW GAME</td><td>Choose a game mode (chapter 4).</td></tr>
+<tr><td>CONTINUE CAREER</td><td>Only shown (at the top, selected) when there is a career to continue: it goes straight to the briefing of the next career mission.</td></tr>
+<tr><td>NEW GAME</td><td>Choose a game mode (chapter 4). CAREER (35 MISSIONS) here always starts a <b>new</b> career; if there is one already, it asks first ("NEW CAREER": YES, REPLACE THE CURRENT ONE / BACK).</td></tr>
 <tr><td>SAVED GAMES / CAREER</td><td>Submenu: <b>LOAD SAVED GAME</b> and <b>SAVE GAME</b>, from or to one of the five save slots. A game saved in the menu saves the career (see below, Saving and loading).</td></tr>
 <tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>
 <tr><td>MY UNIFORM</td><td>The uniform of the saved career at any time, with the rank lace and the decorations, to a march. Without a career it shows ONLY AVAILABLE IN A CAREER. SPACE or ESC: back.</td></tr>
@@ -38,10 +40,10 @@ EN_MAIN = '''<table><tr><th style="width:32%%">Main menu</th><th>Function</th></
 <tr><td colspan="2"><b>Page 2: sound and picture</b></td></tr>
 '''
 HU_CAR = ('''<p><b>Mentés és betöltés a főmenüből: a karrier.</b> A főmenü <b>JÁTÉKÁLLÁS / KARRIER</b> almenüjében a <b>JÁTÉKÁLLÁS MENTÉSE</b> a menüben nincs küldetés, ezért ott a mentés <b>a karriert menti</b>: a kapitány nevét, a következő küldetést, a rangot, a kitüntetéseket, az összes BRT-t és hajót, valamint a hadinaplót. A hely ugyanúgy választható az öt mentési hely közül, mint játék közben; a felülírt helyen lévő régi mentés elveszik. Az ilyen hely felirata „KARRIER (MENTÉS A FŐMENÜBŐL)  KÜLDETÉS: n”, alatta „KARRIER: név”. Ha nincs folyamatban karrier (nem indítottál és nem töltöttél be egyet sem, vagy a karrier véget ért), a „CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES” üzenet jelenik meg, és a mentési lap meg sem nyílik.
-A <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> attól függően folytat, hol mentettél: a küldetés közben (<kbd>F1</kbd>) mentett állásnál <b>a küldetést folytatja</b> ott, ahol abbahagytad; a menüben mentett karriernél a karriert teszi az aktuálissá (felülírja vele a THEDEEP.CAR fájlt), és <b>a főmenüben maradsz</b> („KARRIER BETÖLTVE”); innen az ÚJ JÁTÉK → KARRIER → KARRIER FOLYTATÁSA viszi tovább, a NAPLÓ és a ZUBBONYOM is ezt a kapitányt mutatja. Játék közben az <kbd>F2</kbd> csak küldetés közben mentett állást tölt be.</p>
+A <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> attól függően folytat, hol mentettél: a küldetés közben (<kbd>F1</kbd>) mentett állásnál <b>a küldetést folytatja</b> ott, ahol abbahagytad; a menüben mentett karriernél a karriert teszi az aktuálissá (felülírja vele a THEDEEP.CAR fájlt), és <b>a főmenüben maradsz</b> („KARRIER BETÖLTVE”); innen a főmenü KARRIER FOLYTATÁSA pontja viszi tovább, a NAPLÓ és a ZUBBONYOM is ezt a kapitányt mutatja. Játék közben az <kbd>F2</kbd> csak küldetés közben mentett állást tölt be.</p>
 ''')
 EN_CAR = ('''<p><b>Saving and loading in the main menu: the career.</b> In the <b>SAVED GAMES / CAREER</b> submenu of the main menu there is no mission, so <b>SAVE GAME</b> there <b>saves the career</b>: the captain's name, the next mission, rank, decorations, total GRT and ships, and the patrol log. You choose the slot from the five save slots just like in the game; the old save in that slot is lost. Such a slot reads "CAREER (SAVED FROM THE MENU)  MISSION: n" and below it "CAREER: name". If no career is in progress (you have neither started nor loaded one, or it has ended), the message ONLY POSSIBLE WITH AN ACTIVE CAREER appears and the slot page does not open.
-<b>LOAD SAVED GAME</b> goes on according to where you saved: a game saved during a mission (<kbd>F1</kbd>) <b>continues the mission</b> where you left it; a career saved in the menu becomes the current career (it is written over THEDEEP.CAR) and <b>you stay in the main menu</b> ("CAREER LOADED"); from there NEW GAME → CAREER → CONTINUE CAREER goes on, and the LOG and MY UNIFORM show this captain too. <kbd>F2</kbd> in the game only loads games saved during a mission.</p>
+<b>LOAD SAVED GAME</b> goes on according to where you saved: a game saved during a mission (<kbd>F1</kbd>) <b>continues the mission</b> where you left it; a career saved in the menu becomes the current career (it is written over THEDEEP.CAR) and <b>you stay in the main menu</b> ("CAREER LOADED"); from there CONTINUE CAREER at the top of the main menu goes on, and the LOG and MY UNIFORM show this captain too. <kbd>F2</kbd> in the game only loads games saved during a mission.</p>
 ''')
 
 def order(s, keys):
@@ -182,4 +184,11 @@ def apply(s, hu, sub):
         s = sub(s, 'Figure 21/d)', 'chapter 22)')
         s = sub(s, 'White hull, two <b>red crosses</b> on the side and one on the funnel.\nThe periscope view has only 4 colours per line, so the game switches the palette on the fly in the rows of the crosses: if another ship shows in the same rows, its superstructure turns reddish too. At night it is lit', 'White hull with the broad <b>green band</b> of the period along its side and <b>red crosses</b> on it. At night its rows of windows are lit; it is lit')
         s = sub(s, '(Figure 21/e)', '(chapter 22)')
+    # BUILD 61: CONTINUE CAREER in the main menu, NEW GAME -> CAREER = new career with a confirmation (like EP 225)
+    if hu:
+        s = sub(s, 'A játékbeli idő ennél sokkal több (időgyorsítás).</td></tr>', 'A játékbeli idő ennél sokkal több (időgyorsítás). Ez a pont mindig <b>új karriert</b> kezd a parancsnok nevének beírásával; ha már van karrier, előbb az „ÚJ KARRIER” kérdés jön (IGEN, FELÜLÍROM A MOSTANIT / VISSZA). A meglévő karriert a főmenü legfelső pontja, a <b>KARRIER FOLYTATÁSA</b> viszi tovább.</td></tr>')
+        s = sub(s, '<h3>Beállítások: kényelmi segítségek és valósághű játék</h3>', '<figure class="half"><img src="img/menucar_hu.png"> <img src="img/cconfirm_hu.png"><figcaption>Balra: a főmenü, ha van folytatható karrier: legfelül, kijelölve a KARRIER FOLYTATÁSA. Jobbra: ÚJ JÁTÉK → KARRIER (35 KÜLDETÉS) meglévő karrier mellett: előbb megerősítést kér.</figcaption></figure>\n<h3>Beállítások: kényelmi segítségek és valósághű játék</h3>')
+    else:
+        s = sub(s, 'Game time is much longer (time acceleration).</td></tr>', 'Game time is much longer (time acceleration). This item always starts a <b>new career</b>, with the commander\'s name; if there is one already, the "NEW CAREER" question comes first (YES, REPLACE THE CURRENT ONE / BACK). The current career is carried on by the top item of the main menu, <b>CONTINUE CAREER</b>.</td></tr>')
+        s = sub(s, '<h3>Settings: convenience aids and realistic play</h3>', '<figure class="half"><img src="img/menucar_en.png"> <img src="img/cconfirm_en.png"><figcaption>Left: the main menu when there is a career to continue: CONTINUE CAREER at the top, selected. Right: NEW GAME → CAREER (35 MISSIONS) with a career already running: it asks first.</figcaption></figure>\n<h3>Settings: convenience aids and realistic play</h3>')
     return s

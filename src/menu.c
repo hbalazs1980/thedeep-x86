@@ -289,57 +289,65 @@ static int save_menu(void)
 static int mode_menu(void)
 {
     static const int md[5] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_s_mback};
-    static const int cm[3] = {S_s_mcnew, S_s_mccont, S_s_mback};
-    int c = 0, k;
+    static const int cf[2] = {S_s_cyes, S_s_mback};
+    int c = 0;
     for (;;) {
         c = menu_run(md, 5, S_s_mmode, c);
         if (c < 0 || c >= 4) return -1;
         if (c == 0) { if (train_menu() >= 0) return GM_TUT; continue; }
         if (c == 1) { if (fp_menu() == 0) return GM_FREE; continue; }
         if (c == 2) return GM_RAND;
-        k = 0;
-        for (;;) {
-            k = menu_run(cm, 3, S_s_mcar, k);
-            if (k < 0 || k >= 2) break;
-            if (k == 0) { if (career_new()) return GM_CAREER; continue; }
-            if (career_load()) return GM_CAREER;
-            post_msg(S(s_nocar), 3);
-            k = 1;
-        }
+        /* KARRIER: a new career; one already running is only replaced after a yes (like the EP);
+           continuing it is the main menu's KARRIER FOLYTATÁSA */
+        if (career_load() && menu_run(cf, 2, S_s_mcnew, 1) != 0) continue;
+        if (career_new()) return GM_CAREER;
     }
 }
 
 /* the title loop: -> 1 start a mission (game_mode set), 2 a game was loaded, 0 exit */
 int main_menu(void)
 {
-    static const int mm[6] = {S_s_mnew, S_s_msav, S_s_mlog, S_s_muni, S_y_mset, S_s_mexit};
-    int c = 0, g;
+    static const int base[6] = {S_s_mnew, S_s_msav, S_s_mlog, S_s_muni, S_y_mset, S_s_mexit};
+    int mm[7], n, c = 0, g, i, id = -1, car;
     engine_vol = 0;
     if (tr_back) {   /* after a lesson: straight back to KIKÉPZÉS */
         tr_back = 0;
         if (train_menu() >= 0) { game_mode = GM_TUT; return 1; }
     }
     for (;;) {
-        c = menu_run(mm, 6, S_s_mmain, c < 0 ? 0 : c);
-        switch (c) {
-        case 0:
+        /* KARRIER FOLYTATÁSA on top while a career can be continued (like the EP) */
+        car = career_load();
+        n = 0;
+        if (car) mm[n++] = S_s_mccont;
+        for (i = 0; i < 6; i++) mm[n++] = base[i];
+        c = 0;
+        for (i = 0; i < n; i++) if (mm[i] == id) c = i;
+        if (id == -2) c = 0;                       /* back from row 0: CONTINUE CAREER (or NEW GAME) */
+        c = menu_run(mm, n, S_s_mmain, c);
+        id = c < 0 ? -2 : mm[c];
+        switch (id) {
+        case -2: break;
+        case S_s_mccont:
+            if (career_load()) { game_mode = GM_CAREER; return 1; }
+            break;
+        case S_s_mnew:
             g = mode_menu();
             if (g >= 0) { game_mode = g; return 1; }
-            c = 0;
+            id = -2;
             break;
-        case 1:
+        case S_s_msav:
             if (save_menu() == 2) return 2;
             break;
-        case 2: log_view(); title_screen(); page_close(); break;
-        case 3:   /* the jacket of the saved career, any time, with the march */
+        case S_s_mlog: log_view(); title_screen(); page_close(); break;
+        case S_s_muni:   /* the jacket of the saved career, any time, with the march */
             if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); break; }
             music_play(TUNE_VICTORY);
             uniform_view();
             music_title();
             title_screen(); page_close();
             break;
-        case 4: set_menu(); break;
-        case 5: return 0;
+        case S_y_mset: set_menu(); break;
+        case S_s_mexit: return 0;
         }
     }
 }
