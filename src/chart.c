@@ -388,25 +388,19 @@ static void sym_plane(int sx, int sy, u8 ph)
     line(sx - (int)(fy * 8) + (int)(fx * 2), sy + (int)(fx * 8) + (int)(fy * 2), sx + (int)(fy * 8) + (int)(fx * 2), sy - (int)(fx * 8) + (int)(fy * 2), C_RED);
     line(sx - (int)(fy * 3) - (int)(fx * 5), sy + (int)(fx * 3) - (int)(fy * 5), sx + (int)(fy * 3) - (int)(fx * 5), sy - (int)(fx * 3) - (int)(fy * 5), C_RED);
 }
-/* a running torpedo: a white wake behind a yellow (own) or red (enemy) body */
+/* a running torpedo: a filled disc, yellow (own) or red (enemy), with a white wake behind it
+   (a disc, so it is not mistaken for a ship; like the EP) */
 static void sym_torp(int sx, int sy, u8 head, int enemy)
 {
-    int tc = enemy ? C_RED : C_YELLOW;
     double a = head * 6.2831853 / 256, fx = sin(a), fy = -cos(a);
     int k;
-    for (k = 7; k <= 28; k += 3) {      /* the wake: white dots, a little wider further back */
+    for (k = 7; k <= 25; k += 3) {      /* the wake: white dots, a little wider further back */
         int wx = sx - (int)(fx * k), wy = sy - (int)(fy * k);
         pset(wx, wy, C_WHITE);
-        if (k > 15) { pset(wx + (int)(fy * 2), wy - (int)(fx * 2), C_WHITE); pset(wx - (int)(fy * 2), wy + (int)(fx * 2), C_WHITE); }
+        if (k > 14) { pset(wx + (int)(fy * 2), wy - (int)(fx * 2), C_WHITE); pset(wx - (int)(fy * 2), wy + (int)(fx * 2), C_WHITE); }
     }
-    for (k = -1; k <= 1; k++) {         /* the body: black outline, 3 px wide, 11 px long */
-        int ox = (int)lround(fy * k), oy = (int)lround(-fx * k);
-        line(sx - (int)(fx * 5) + ox + 1, sy - (int)(fy * 5) + oy + 1, sx + (int)(fx * 5) + ox + 1, sy + (int)(fy * 5) + oy + 1, C_BLACK);
-    }
-    for (k = -1; k <= 1; k++) {
-        int ox = (int)lround(fy * k * 0.7), oy = (int)lround(-fx * k * 0.7);
-        line(sx - (int)(fx * 5) + ox, sy - (int)(fy * 5) + oy, sx + (int)(fx * 5) + ox, sy + (int)(fy * 5) + oy, tc);
-    }
+    disc(sx, sy, 4, C_BLACK);
+    disc(sx, sy, 3, enemy ? C_RED : C_YELLOW);
 }
 static void sym_own(int sx, int sy, u16 head)
 {
@@ -509,8 +503,8 @@ static void legend(void)
         case 6: sym_hosp(cx, cy); break;
         case 7: sym_ally(cx, cy, 64); break;
         case 8: sym_plane(cx, cy, 64); break;
-        case 9: sym_torp(cx + 10, cy, 64, 0); break;
-        case 10: sym_torp(cx + 10, cy, 64, 1); break;
+        case 9: sym_torp(cx + 8, cy, 64, 0); break;
+        case 10: sym_torp(cx + 8, cy, 64, 1); break;
         case 11: sym_patrol(cx, cy); break;
         case 12: sym_meet(cx, cy); break;
         case 13: { char t[16]; sprintf(t, "6,9 KM 223%c", CH_DEG); sym_harbour(cx - 46, cy); sym_harbour_label(cx - 46, cy, t); break; }

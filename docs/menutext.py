@@ -70,7 +70,7 @@ PC_COL_HU = """<p>A PC-s térkép minden jelet a saját alakjával és színéve
 <tr><td><b>Találkozási pont</b> (különleges küldetés)</td><td>fehér gyűrű, közepén fehér pont</td><td>– (nem látszik)</td></tr>
 <tr><td><b>Kórházhajó</b> (13. fejezet)</td><td>fehér négyzet <b>piros kereszttel</b></td><td>piros kereszt</td></tr>
 <tr><td><b>Repülőgép</b> (felfedezés után)</td><td>piros repülőgép-kereszt a repülési irányban (kikapcsolható)</td><td>rövid vízszintes piros vonás (kikapcsolható)</td></tr>
-<tr><td><b>Saját / ellenséges torpedó</b></td><td>sárga / piros test fehér nyomsávval (kikapcsolható)</td><td>rövid fekete / piros vonás (kikapcsolható)</td></tr>
+<tr><td><b>Saját / ellenséges torpedó</b></td><td>sárga / piros teli kör fehér nyomsávval (kikapcsolható)</td><td>kis sárga / piros teli kör (kikapcsolható)</td></tr>
 <tr><td>Szárazföld</td><td>homok- és barna árnyalatok magasság szerint, sötét partvonal; a tengeren mélységi szintvonalak</td><td>az egész terület léptékben homokszínű foltok</td></tr></table>"""
 PC_COL_EN = """<p>The PC chart draws every mark with its own shape and colour; enlarged pictures and full descriptions of the marks are in <b>chapter 22</b> (Chart marks).</p>
 <table><tr><th style="width:24%">What</th><th style="width:38%">Full chart (TAB)</th><th>Chart table in the cabin</th></tr>
@@ -87,25 +87,25 @@ PC_COL_EN = """<p>The PC chart draws every mark with its own shape and colour; e
 <tr><td><b>Meeting point</b> (special mission)</td><td>white ring with a white dot</td><td>– (not shown)</td></tr>
 <tr><td><b>Hospital ship</b> (chapter 13)</td><td>white square with a <b>red cross</b></td><td>red cross</td></tr>
 <tr><td><b>Aircraft</b> (once spotted)</td><td>red aircraft cross along its flight path (can be switched off)</td><td>short horizontal red bar (can be switched off)</td></tr>
-<tr><td><b>Own / enemy torpedo</b></td><td>yellow / red body with a white wake (can be switched off)</td><td>short black / red stroke (can be switched off)</td></tr>
+<tr><td><b>Own / enemy torpedo</b></td><td>yellow / red filled disc with a white wake (can be switched off)</td><td>small yellow / red disc (can be switched off)</td></tr>
 <tr><td>Land</td><td>sand and brown shades by height, dark coastline; depth contours at sea</td><td>sand patches at the whole-area scale</td></tr></table>"""
 
 
 def apply(s, hu, sub):
     # own torpedoes on the charts, part of the chart aid (his wish, BUILD 47)
     if hu:
-        s = sub(s, '(ez a kabin kis térképasztalán is).</td></tr>', '(ez a kabin kis térképasztalán is), továbbá a <b>saját, futó torpedóid</b>: sárga test fehér nyomsávval, a futás irányában (a kis térképasztalon rövid fekete vonás). Kikapcsolva a torpedókat sem látod a térképen, csak a periszkópban a nyomsávjukat.</td></tr>')
-        s = sub(s, '<div class="note"><b>Valósághű játék:</b>', '<figure><img src="img/torpmap_hu.png" style="width:60%"><figcaption>A TÉRKÉPJELÖLÉSEK segítség: a kilőtt saját torpedó a teljes térképen (X8), sárga test fehér nyomsávval, úton a teherhajó felé. A térkép alján a saját hajó.</figcaption></figure>\n<div class="note"><b>Valósághű játék:</b>', )
+        s = sub(s, '(ez a kabin kis térképasztalán is).</td></tr>', '(ez a kabin kis térképasztalán is), továbbá a <b>saját, futó torpedóid</b>: sárga teli kör fehér nyomsávval, a futás irányában (a kis térképasztalon kis sárga teli kör). Kikapcsolva a torpedókat sem látod a térképen, csak a periszkópban a nyomsávjukat.</td></tr>')
+        s = sub(s, '<div class="note"><b>Valósághű játék:</b>', '<figure><img src="img/torpmap_hu.png" style="width:60%"><figcaption>A TÉRKÉPJELÖLÉSEK segítség: a kilőtt saját torpedó a teljes térképen (X8), sárga teli kör fehér nyomsávval, úton a teherhajó felé. A térkép alján a saját hajó.</figcaption></figure>\n<div class="note"><b>Valósághű játék:</b>', )
     else:
-        s = sub(s, '(this one also on the small chart table in the cabin).</td></tr>', '(this one also on the small chart table in the cabin), and your <b>own running torpedoes</b>: a yellow body with a white wake, along the run (a short black stroke on the small chart table). When it is off you do not see the torpedoes on the chart either, only their tracks in the periscope.</td></tr>')
-        s = sub(s, '<div class="note"><b>Realistic play:</b>', '<figure><img src="img/torpmap_en.png" style="width:60%"><figcaption>The CHART CONTACTS aid: an own torpedo just fired, on the full chart (X8), a yellow body with a white wake, running towards the freighter. Your boat at the bottom.</figcaption></figure>\n<div class="note"><b>Realistic play:</b>')
+        s = sub(s, '(this one also on the small chart table in the cabin).</td></tr>', '(this one also on the small chart table in the cabin), and your <b>own running torpedoes</b>: a yellow filled disc with a white wake, along the run (a small yellow disc on the small chart table). When it is off you do not see the torpedoes on the chart either, only their tracks in the periscope.</td></tr>')
+        s = sub(s, '<div class="note"><b>Realistic play:</b>', '<figure><img src="img/torpmap_en.png" style="width:60%"><figcaption>The CHART CONTACTS aid: an own torpedo just fired, on the full chart (X8), a yellow filled disc with a white wake, running towards the freighter. Your boat at the bottom.</figcaption></figure>\n<div class="note"><b>Realistic play:</b>')
     # the panel label is BALLASZT / BALLAST (his wish, BUILD 43)
     if hu:
         s = sub(s, 'akku–levegő–oxigén, olaj–tank–sérülés', 'akku–levegő–oxigén, olaj–ballaszt–sérülés')
         s = sub(s, 'Sekély beállításnál viharos tengeren gyakoribb: tengerállapotonként további kb. 3%.</li>', 'Sekély beállításnál viharos tengeren gyakoribb: tengerállapotonként további kb. 3%. A <b>sérült torpedótér</b> (D lap, ORR – TORPEDÓTÉR, CSÖVEK) is növeli az esélyét: minden hiányzó 10% kb. +1%, így 50%-on kb. +5%, teljesen tönkrement torpedótérrel kb. +10%. A dokkban javíttasd ki. Az alapesély a <b>nehézségtől</b> is függ: könnyű szinten kb. 1,6%, normálon kb. 3%, nehéz szinten kb. 4,7%.</li>')
         s = sub(s, '<td>másfélszeres</td></tr>\n</table>', '<td>másfélszeres</td></tr>\n<tr><td>Rendellenesen futó torpedó (alapesély)</td><td>kb. 1,6%</td><td>kb. 3%</td><td>kb. 4,7%</td></tr>\n</table>')
-        s = sub(s, 'Apró piros pont: torpedó.', 'Rövid fekete vonás: saját futó torpedó (csak a TÉRKÉPJELÖLÉSEK segítséggel).')
-        s = sub(s, 'A térképen piros pontként követheted.', 'Ha a TÉRKÉPJELÖLÉSEK segítség be van kapcsolva (alapból igen), a térképen is követheted: a teljes térképen (<kbd>TAB</kbd>) sárga test fehér nyomsávval, a kis térképasztalon rövid fekete vonás; így a rendellenesen futó torpedó kanyargását is látod.')
+        s = sub(s, 'Apró piros pont: torpedó.', 'Kis sárga kör: saját futó torpedó (csak a TÉRKÉPJELÖLÉSEK segítséggel).')
+        s = sub(s, 'A térképen piros pontként követheted.', 'Ha a TÉRKÉPJELÖLÉSEK segítség be van kapcsolva (alapból igen), a térképen is követheted: a teljes térképen (<kbd>TAB</kbd>) sárga teli kör fehér nyomsávval, a kis térképasztalon kis sárga teli kör; így a rendellenesen futó torpedó kanyargását is látod.')
         s = sub(s, 'bárhol jár éppen a hajó; ez az irány a hajódtól számít.', 'bárhol jár éppen a hajó; ez az irány a hajódtól számít. '
                 '<b>Felderítő jelentések:</b> amíg a konvojt meg nem találod (egyik hajóját sem látod vagy hallod, és a konvoj sem fedezett fel), '
                 'a máltai felderítő repülők <b>30 játékpercenként</b> újra jelentik, merre és milyen messze van („FELDERÍTŐ GÉP: KONVOJ, IRÁNY 042°, 12 KM”). '
@@ -118,8 +118,8 @@ def apply(s, hu, sub):
         s = sub(s, 'fuel–tanks–damage', 'fuel–ballast–damage')
         s = sub(s, 'Set shallow in a rough sea it happens more often: about 3% more for each sea state.</li>', 'Set shallow in a rough sea it happens more often: about 3% more for each sea state. A <b>damaged torpedo room</b> (D page, BOW – TORPEDO ROOM, TUBES) raises the chance too: about 1% more for every 10% missing, so about 5% more at 50% and about 10% more with the room wrecked. Have it repaired in dock. The base chance also depends on the <b>difficulty</b>: about 1.6% on easy, about 3% on normal, about 4.7% on hard.</li>')
         s = sub(s, '<td>one and a half</td></tr>\n</table>', '<td>one and a half</td></tr>\n<tr><td>Erratic torpedo (base chance)</td><td>about 1.6%</td><td>about 3%</td><td>about 4.7%</td></tr>\n</table>')
-        s = sub(s, 'Tiny red dot: torpedo.', 'Short black stroke: your own running torpedo (only with the CHART CONTACTS aid).')
-        s = sub(s, 'You can follow them on the chart as red dots.', 'With the CHART CONTACTS aid on (the default) you can follow them on the chart too: on the full chart (<kbd>TAB</kbd>) a yellow body with a white wake, on the small chart table a short black stroke; so you also see an erratic runner weave.')
+        s = sub(s, 'Tiny red dot: torpedo.', 'Small yellow disc: your own running torpedo (only with the CHART CONTACTS aid).')
+        s = sub(s, 'You can follow them on the chart as red dots.', 'With the CHART CONTACTS aid on (the default) you can follow them on the chart too: on the full chart (<kbd>TAB</kbd>) a yellow filled disc with a white wake, on the small chart table a small yellow disc; so you also see an erratic runner weave.')
         s = sub(s, 'wherever the boat is at that moment; the bearing is from your boat.', 'wherever the boat is at that moment; the bearing is from your boat. '
                 '<b>Recce reports:</b> until you find the convoy (you neither see nor hear any of its ships, and it has not detected you), '
                 "Malta's reconnaissance planes report again <b>every 30 game minutes</b> where it is and how far (\"RECCE PLANE: CONVOY, BEARING 042°, 12 KM\"). "
@@ -157,10 +157,10 @@ def apply(s, hu, sub):
         s = sub(s, '<td>Clouds, sun, moon and stars (off makes the game a little faster, see chapter 17).</td>', '<td>Clouds, sun, moon and stars (off makes the game a little faster, see chapter 17). On the PC the clouds are detailed: cauliflower-like cumulus, bright on the sunlit side and shaded below; high cirrus veils in fair weather; a low grey overcast deck in gales and fog that blurs into the horizon; and small distant heaps along the horizon. The sky is built once at the start of a mission (about 1.4 s on a 486DX2-66), so there is no hitch during play; it is only rebuilt when the weather changes during a mission.</td>')
     # BUILD 56: enemy torpedoes on the charts, red (his wish via the EP thread)
     if hu:
-        s = sub(s, '(a kis térképasztalon rövid fekete vonás). Kikapcsolva a torpedókat sem látod', '(a kis térképasztalon rövid fekete vonás), valamint az <b>ellenség által rád lőtt torpedók</b> pirosan: piros test fehér nyomsávval (a kis térképasztalon rövid piros vonás). Kikapcsolva a torpedókat sem látod')
+        s = sub(s, '(a kis térképasztalon kis sárga teli kör). Kikapcsolva a torpedókat sem látod', '(a kis térképasztalon kis sárga teli kör), valamint az <b>ellenség által rád lőtt torpedók</b> pirosan: piros teli kör fehér nyomsávval (a kis térképasztalon kis piros teli kör). Kikapcsolva a torpedókat sem látod')
         s = sub(s, 'úton a teherhajó felé. A térkép alján a saját hajó.</figcaption></figure>', 'úton a teherhajó felé. A térkép alján a saját hajó.</figcaption></figure>\n<figure><img src="img/etorpmap_hu.png" style="width:60%"><figcaption>Ugyanez, amikor egy olasz tengeralattjáró is torpedót lőtt ránk: a piros torpedó balról fut a hajónk felé, a sárga a saját torpedónk.</figcaption></figure>')
     else:
-        s = sub(s, '(a short black stroke on the small chart table). When it is off', '(a short black stroke on the small chart table), and the <b>torpedoes the enemy fires at you</b> in red: a red body with a white wake (a short red stroke on the small chart table). When it is off')
+        s = sub(s, '(a small yellow disc on the small chart table). When it is off', '(a small yellow disc on the small chart table), and the <b>torpedoes the enemy fires at you</b> in red: a red filled disc with a white wake (a small red disc on the small chart table). When it is off')
         s = sub(s, 'running towards the freighter. Your boat at the bottom.</figcaption></figure>', 'running towards the freighter. Your boat at the bottom.</figcaption></figure>\n<figure><img src="img/etorpmap_en.png" style="width:60%"><figcaption>The same when an Italian submarine has also fired at us: the red torpedo runs in from the left towards our boat, the yellow one is our own.</figcaption></figure>')
     # BUILD 57: chapter 22, chart marks (his wish)
     import legend

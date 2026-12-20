@@ -25,10 +25,10 @@ TAB = [
      'Ally', 'Dark green ship symbol in a sand ring: a British submarine or Force K. Always shown.', 0),
     (8, 1, 'Repülőgép', 'Piros repülőgép-kereszt a repülési irányban, ha már észrevetted.',
      'Aircraft', 'Red aircraft cross along its flight path, once you have spotted it.', 1),
-    (9, 1, 'Saját torpedó', 'Sárga test fehér nyomsávval, a futás irányában.',
-     'Own torpedo', 'Yellow body with a white wake, along its run.', 1),
-    (10, 1, 'Ellenséges torpedó', 'Piros test fehér nyomsávval: ránk lőtt torpedó (olasz tengeralattjáró). Fordulj el tőle vagy merülj mélyre!',
-     'Enemy torpedo', 'Red body with a white wake: a torpedo fired at us (Italian submarine). Turn away or dive deep!', 1),
+    (9, 1, 'Saját torpedó', 'Sárga teli kör fekete szegéllyel, mögötte fehér nyomsáv a futás irányával szemben. Kör, hogy ne lehessen hajónak nézni.',
+     'Own torpedo', 'Yellow filled disc with a dark rim, a white wake behind it. A disc, so it cannot be taken for a ship.', 1),
+    (10, 1, 'Ellenséges torpedó', 'Piros teli kör fehér nyomsávval: ránk lőtt torpedó (olasz tengeralattjáró). Fordulj el tőle vagy merülj mélyre!',
+     'Enemy torpedo', 'Red filled disc with a white wake: a torpedo fired at us (Italian submarine). Turn away or dive deep!', 1),
     (11, 1, 'Járőrpont', 'Fehér gyűrű: a parancsban kijelölt járőrpont (karrierben). 2 km-en belül eltűnik.',
      'Patrol point', 'White ring: the patrol point from your orders (career). It disappears within 2 km.', 0),
     (12, 1, 'Találkozási pont', 'Gyűrű ponttal: különleges küldetés (mentés, partraszállás) helyszíne.',
@@ -50,8 +50,8 @@ PANEL = [
     ('Kórházhajó', 'piros kereszt', 'Hospital ship', 'red cross', 0),
     ('Kikötő', 'kis fekete négyzet', 'Harbour', 'small black square', 0),
     ('Repülőgép', 'rövid vízszintes piros vonás, ha már észrevetted', 'Aircraft', 'short horizontal red bar, once spotted', 1),
-    ('Saját torpedó', 'rövid fekete vonás a futás irányában', 'Own torpedo', 'short black stroke along its run', 1),
-    ('Ellenséges torpedó', 'rövid piros vonás a futás irányában', 'Enemy torpedo', 'short red stroke along its run', 1),
+    ('Saját torpedó', 'kis sárga teli kör sötét szegéllyel', 'Own torpedo', 'small yellow disc with a dark rim', 1),
+    ('Ellenséges torpedó', 'kis piros teli kör sötét szegéllyel', 'Enemy torpedo', 'small red disc with a dark rim', 1),
     ('Észak', 'piros nyíl a bal felső sarokban', 'North', 'red arrow in the top left corner', 0),
     ('Lépték', 'a térkép szélessége km-ben alul; az M billentyű vált: 2 km, 11 km, az egész terület (szárazfölddel)', 'Scale', 'the width of the chart in km at the bottom; the M key switches: 2 km, 11 km, the whole area (with land)', 0),
 ]
@@ -104,7 +104,7 @@ def chapter(hu):
 <p>A kabin jobb alsó sarkában lévő kis térkép egyszerűbb jeleket használ. Csak a már látott hajókat mutatja.</p>
 <table><tr><th style="width:30%">Jel</th><th>Kinézet</th><th style="width:16%">TÉRKÉPJELÖLÉSEK</th></tr>
 ''' + prow + '''</table>
-<figure><img src="img/legpanel_hu.png" style="width:45%"><figcaption>A kis térképasztal: középen a saját hajó, előtte a saját torpedó fekete vonása, fent a célpont teherhajó kerettel, balra a ránk lőtt ellenséges torpedó piros vonása.</figcaption></figure>
+<figure><img src="img/legpanel_hu.png" style="width:45%"><figcaption>A kis térképasztal: középen a saját hajó, előtte a saját torpedó sárga köre, fent a célpont teherhajó kerettel, balra a ránk lőtt ellenséges torpedó piros köre.</figcaption></figure>
 '''
     return '''<h2 class="brk">22. Chart marks</h2>
 <p>This chapter shows every mark of the <b>TAB chart</b> and of the <b>small chart table</b> in the cabin in one place. The pictures were drawn by the game's own chart code, exactly as you see them in play (shown at double size). The <b>CHART CONTACTS</b> column says "yes" for the marks that are only shown with the CHART CONTACTS aid switched on (SETTINGS, page 3).</p>
@@ -131,5 +131,5 @@ def chapter(hu):
 <p>The small chart in the bottom right corner of the cabin uses simpler marks. It shows only ships you have already seen.</p>
 <table><tr><th style="width:30%">Mark</th><th>Looks like</th><th style="width:16%">CHART CONTACTS</th></tr>
 ''' + prow + '''</table>
-<figure><img src="img/legpanel_en.png" style="width:45%"><figcaption>The small chart table: own boat in the middle, the black stroke of our own torpedo ahead of it, the target freighter in its frame at the top, and on the left the red stroke of an enemy torpedo fired at us.</figcaption></figure>
+<figure><img src="img/legpanel_en.png" style="width:45%"><figcaption>The small chart table: own boat in the middle, the yellow disc of our own torpedo ahead of it, the target freighter in its frame at the top, and on the left the red disc of an enemy torpedo fired at us.</figcaption></figure>
 '''
