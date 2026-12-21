@@ -194,12 +194,72 @@ def ribbon_bar(img, kind, x):
         blend(img, ell(x + RIB_W / 2, RIB2_Y + RIB2_H / 2, 9, 4), col((176, 128, 60)), 1)
 
 
+# the bonus-only medals (his choice 2026-12-21: medals too, not only ribbons): a second
+# row on the left breast below the regular medals, each on a short drop of its ribbon
+MED2_Y = RIB_Y + 118
+
+
+def medal2(img, kind, x):
+    st = RIB2[kind]
+    n = len(st)
+    y0, rh = MED2_Y, 40
+    for i, c in enumerate(st):
+        blend(img, ((XS >= x + i * RIB_W / n) & (XS < x + (i + 1) * RIB_W / n + 0.5) & (YS > y0) & (YS < y0 + rh)).astype(float)
+              * smoothstep(y0 + rh, y0 + rh - 8, YS), col(c) * 0.92, 1)
+    blend(img, ((XS >= x) & (XS < x + RIB_W) & (np.abs(YS - y0 - 1) < 1.5)).astype(float), col((255, 255, 255)), 0.25)
+    if kind == 'croix':        # the bronze palm on the ribbon
+        blend(img, ell(x + RIB_W / 2, y0 + 14, 9, 4), col((176, 128, 60)), 1)
+    mx, my = x + RIB_W / 2, y0 + rh + 22
+    bronze, light = col((160, 112, 56)), col((206, 158, 86))
+    if kind == 'greek':        # bronze cross with crossed swords, crowned centre
+        for a in range(4):
+            ang = a * math.pi / 2
+            blend(img, line_mask([(mx, my), (mx + 23 * math.cos(ang), my + 23 * math.sin(ang))], 10, 1), bronze, 1)
+        for a in (math.pi / 4, 3 * math.pi / 4):
+            blend(img, line_mask([(mx - 22 * math.cos(a), my - 22 * math.sin(a)), (mx + 22 * math.cos(a), my + 22 * math.sin(a))], 3, 0.6), light, 1)
+        blend(img, ell(mx, my, 7, 7), col((40, 80, 170)), 1)
+    elif kind == 'polish':     # bronze cross with rounded arms and a sword
+        for a in range(4):
+            ang = a * math.pi / 2
+            blend(img, line_mask([(mx, my), (mx + 20 * math.cos(ang), my + 20 * math.sin(ang))], 12, 1), bronze, 1)
+            blend(img, ell(mx + 20 * math.cos(ang), my + 20 * math.sin(ang), 7, 7), bronze, 1)
+        blend(img, line_mask([(mx, my - 26), (mx, my + 26)], 3, 0.6), light, 1)
+        blend(img, ell(mx, my, 6, 6), light, 1)
+    elif kind == 'croix':      # bronze cross pattee with crossed swords
+        for a in range(4):
+            ang = a * math.pi / 2
+            p = [(mx, my), (mx + 25 * math.cos(ang - 0.38), my + 25 * math.sin(ang - 0.38)),
+                 (mx + 25 * math.cos(ang + 0.38), my + 25 * math.sin(ang + 0.38))]
+            blend(img, poly_mask(p, 1), bronze, 1)
+        for a in (math.pi / 4, 3 * math.pi / 4):
+            blend(img, line_mask([(mx - 24 * math.cos(a), my - 24 * math.sin(a)), (mx + 24 * math.cos(a), my + 24 * math.sin(a))], 3, 0.6), light, 1)
+        blend(img, ell(mx, my, 8, 8), light, 1)
+    elif kind == 'lom':        # white enamel five-armed star, red rim, green wreath
+        blend(img, ell(mx, my, 24, 24), col((40, 120, 50)), 1)
+        r0, r1 = 25, 10
+        p = [(mx + (r0 if k % 2 == 0 else r1) * math.sin(k * math.pi / 5), my - (r0 if k % 2 == 0 else r1) * math.cos(k * math.pi / 5)) for k in range(10)]
+        blend(img, poly_mask(p, 1), col((170, 30, 40)), 1)
+        p = [(mx + ((r0 - 4) if k % 2 == 0 else (r1 - 2)) * math.sin(k * math.pi / 5), my - ((r0 - 4) if k % 2 == 0 else (r1 - 2)) * math.cos(k * math.pi / 5)) for k in range(10)]
+        blend(img, poly_mask(p, 1), col((240, 240, 236)), 1)
+        blend(img, ell(mx, my, 6, 6), col((40, 60, 150)), 1)
+    else:                      # OBE: silver-gilt cross patonce, the centre medallion
+        for a in range(4):
+            ang = a * math.pi / 2
+            p = [(mx, my), (mx + 25 * math.cos(ang - 0.45), my + 25 * math.sin(ang - 0.45)),
+                 (mx + 25 * math.cos(ang + 0.45), my + 25 * math.sin(ang + 0.45))]
+            blend(img, poly_mask(p, 1), col((214, 206, 190)), 1)
+            blend(img, line_mask(p + [p[0]], 2, 0.6), col(GOLD), 1)
+        blend(img, ell(mx, my, 9, 9), col((170, 30, 40)), 1)
+        blend(img, ell(mx, my, 6, 6), col(GOLD), 1)
+    blend(img, ell(mx - 6, my - 8, 5, 4), col((255, 240, 200)), 0.5)
+
+
 def bar(img, x):
     """a bar / rosette for a second award on the ribbon"""
     blend(img, ell(x + RIB_W / 2, RIB_Y + RIB_H / 2 + 2, 7, 6), col((232, 196, 90)), 1)
 
 
-def uniform_scene(rank=None, medals=(), bars=(), ribs=()):
+def uniform_scene(rank=None, medals=(), bars=(), ribs=(), meds2=()):
     img = np.zeros((H, W, 3))
     wall(img)
     hanger(img)
@@ -212,6 +272,8 @@ def uniform_scene(rank=None, medals=(), bars=(), ribs=()):
         bar(img, x)
     for kind, x in ribs:
         ribbon_bar(img, kind, x)
+    for kind, x in meds2:
+        medal2(img, kind, x)
     vg = 1 - 0.22 * (((XS - W / 2) / W) ** 2 + ((YS - H / 2) / H) ** 2) * 2.4
     img[:] = np.clip(img * vg[..., None], 0, 255)
     return img
@@ -247,10 +309,17 @@ def render_uniform():
     meds = [small(uniform_scene(None, [(k, RIB_X)])) for k, _, _ in MEDALS]
     ribs = [small(uniform_scene(None, ribs=[(k, RIB_X)])) for k in RIB2_ORDER]
     allr = small(uniform_scene(5, ribs=[(k, RIB_X + i * RIB2_STEP) for i, k in enumerate(RIB2_ORDER)]))
+    med2 = [small(uniform_scene(None, meds2=[(k, RIB_X)])) for k in RIB2_ORDER]
+    all2 = small(uniform_scene(5, meds2=[(k, RIB_X + i * RIB_STEP) for i, k in enumerate(RIB2_ORDER)]))
     # a swatch of the decorations tiled over a whole frame: their reds, blues and
     # whites get palette entries of their own instead of being merged into navy
     crop = allm.crop((RIB_X // 2 - 4, RIB_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, RIB_Y // 2 + 60))
     crop2 = allr.crop((RIB_X // 2 - 4, RIB2_Y // 2 - 2, RIB_X // 2 + 5 * RIB2_STEP // 2, RIB2_Y // 2 + RIB2_H // 2 + 2))
+    crop3 = all2.crop((RIB_X // 2 - 4, MED2_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, MED2_Y // 2 + 50))
+    sw3 = Image.new('RGB', (640, 304))
+    for yy in range(0, 304, crop3.height):
+        for xx in range(0, 640, crop3.width):
+            sw3.paste(crop3, (xx, yy))
     sw2 = Image.new('RGB', (640, 304))
     for yy in range(0, 304, crop2.height):
         for xx in range(0, 640, crop2.width):
@@ -259,7 +328,7 @@ def render_uniform():
     for yy in range(0, 304, crop.height):
         for xx in range(0, 640, crop.width):
             sw.paste(crop, (xx, yy))
-    pl, qz = quantizer([base] + ranks + [allm] + meds + [sw, sw, sw2])
+    pl, qz = quantizer([base] + ranks + [allm] + meds + [sw, sw, sw2, sw3])
     qb = qz(base)
     bA = np.asarray(base, dtype=int)
     rk = []
@@ -284,6 +353,15 @@ def render_uniform():
         q = qz(f, False)[y0:y1, x0:x1].astype(int) + 1
         q[~d[y0:y1, x0:x1]] = 0
         rb.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0), q.astype(np.uint8).tobytes()))
+    m2 = []
+    for f in med2:
+        d = np.abs(np.asarray(f, dtype=int) - bA).sum(2) > 30
+        ys, xs = np.nonzero(d)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        q = qz(f, False)[y0:y1, x0:x1].astype(int) + 1
+        q[~d[y0:y1, x0:x1]] = 0
+        m2.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0), q.astype(np.uint8).tobytes()))
+    render_uniform.meds2 = m2
     p = np.array(pl[:660]).reshape(-1, 3)
     gold = int(np.argmin(((p - np.array((232, 196, 90))) ** 2).sum(1)))
     qimg = Image.fromarray(qb.astype(np.uint8), 'P')

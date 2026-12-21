@@ -198,8 +198,8 @@ def apply(s, hu, sub):
     else:
         s = sub(s, '<br>22. Chart marks\n', '<br>22. Chart marks<br>23. Bonus tasks and special decorations\n')
     if hu:
-        s = sub(s, '<h3>Kitüntetések</h3>\n', '<h3>Kitüntetések</h3>\n<p>Ezeken felül hat <b>különleges kitüntetés</b> csak a bónuszfeladatokért jár (5. küldetéstől, nem mindegyikben); ezek a fő szalagsor fölött, külön sorban jelennek meg (23. fejezet).</p>\n')
+        s = sub(s, '<h3>Kitüntetések</h3>\n', '<h3>Kitüntetések</h3>\n<p>Ezeken felül hat <b>különleges kitüntetés</b> csak a bónuszfeladatokért jár (5. küldetéstől, nem mindegyikben); ezek szalagja a rendes szalagok fölött, érme a rendes érmek alatt, külön sorban látszik (23. fejezet).</p>\n')
     else:
-        s = sub(s, '<h3>Decorations</h3>\n', '<h3>Decorations</h3>\n<p>On top of these, six <b>special decorations</b> are earned only with bonus tasks (from mission 5, not in every mission); they appear in a separate row above the main ribbons (chapter 23).</p>\n')
+        s = sub(s, '<h3>Decorations</h3>\n', '<h3>Decorations</h3>\n<p>On top of these, six <b>special decorations</b> are earned only with bonus tasks (from mission 5, not in every mission); their ribbons show above the regular ribbons and their medals below the regular medals, in a row of their own (chapter 23).</p>\n')
     s = sub(s, '</body>', bonus.chapter(hu) + '</body>')
     return s

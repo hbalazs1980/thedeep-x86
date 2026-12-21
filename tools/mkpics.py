@@ -75,6 +75,13 @@ for name, fn in PICS:
             c.append('static const uint8_t unib%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v - 1 if v else 0) for v in d)))
         c.append('const uint16_t uni_rib_box[5][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in rb))
         c.append('const uint8_t *const uni_rib[5] = {%s};' % ','.join('unib%d' % i for i in range(5)))
+        m2 = mkuniform.render_uniform.meds2             # the bonus-only medals (second medal row)
+        h.append('extern const uint16_t uni_med2_box[5][4];')
+        h.append('extern const uint8_t *const uni_med2[5];')
+        for i, (x, y, w, hh, d) in enumerate(m2):
+            c.append('static const uint8_t unin%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v - 1 if v else 0) for v in d)))
+        c.append('const uint16_t uni_med2_box[5][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in m2))
+        c.append('const uint8_t *const uni_med2[5] = {%s};' % ','.join('unin%d' % i for i in range(5)))
     elif name == 'sunk':
         sys.path.insert(0, os.path.join(ROOT, 'tools'))
         import mkuniform
