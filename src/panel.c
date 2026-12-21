@@ -339,7 +339,7 @@ static void draw_chart(void)
     }
     if (map_xy(sub_x, sub_y, &sx, &sy)) {
         int ex, ey;
-        if ((u8)((view_brg >> 8) - (sub_head >> 8) + 1) > 2) {   /* where we are looking (bridge/periscope): a dashed red line */
+        if (aid_map && (u8)((view_brg >> 8) - (sub_head >> 8) + 1) > 2) {   /* where we are looking (chart aid): a dashed red line */
             int k, vx, vy;
             dpt(sx, sy, 20, (view_brg >> 8), &vx, &vy);
             for (k = 4; k <= 20; k++) if ((k / 2) & 1) pset(sx + (vx - sx) * k / 20, sy + (vy - sy) * k / 20, C_RED), pset(sx + (vx - sx) * k / 20 + 1, sy + (vy - sy) * k / 20, C_RED);

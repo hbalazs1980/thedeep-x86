@@ -288,9 +288,9 @@ def apply(s, hu, sub):
         s = sub(s, 'with the bar there, the boat hovers.', 'with the end of the bar on the mark (within about two pixels either side), the boat hovers and holds her depth. (In reality the crew did this fine balancing with the trim tanks.)')
     # BUILD 88: the view direction on the cabin chart (his wish in the EP thread, EP 253)
     if hu:
-        s = sub(s, '<td>fekete pont, rövid vonal a haladási irányba</td>', '<td>fekete pont, rövid vonal a haladási irányba; ha a hídon vagy a periszkóppal máshová nézel, szaggatott piros vonal mutatja, merre nézel</td>')
-        s = sub(s, '<td>fekete pont, rövid irányvonallal</td>', '<td>fekete pont, rövid irányvonallal; szaggatott piros vonal: merre nézel</td>')
+        s = sub(s, '<td>fekete pont, rövid vonal a haladási irányba</td>', '<td>fekete pont, rövid vonal a haladási irányba; ha a hídon vagy a periszkóppal máshová nézel, szaggatott piros vonal mutatja, merre nézel (ez csak bekapcsolt TÉRKÉPJELÖLÉSEK-kel)</td>')
+        s = sub(s, '<td>fekete pont, rövid irányvonallal</td>', '<td>fekete pont, rövid irányvonallal; szaggatott piros vonal: merre nézel (TÉRKÉPJELÖLÉSEK)</td>')
     else:
-        s = sub(s, '<td>black dot, a short line along the course</td>', '<td>black dot, a short line along the course; when you look elsewhere from the bridge or through the periscope, a dashed red line shows where you are looking</td>')
-        s = sub(s, '<td>black dot with a short heading line</td>', '<td>black dot with a short heading line; dashed red line: where you are looking</td>')
+        s = sub(s, '<td>black dot, a short line along the course</td>', '<td>black dot, a short line along the course; when you look elsewhere from the bridge or through the periscope, a dashed red line shows where you are looking (only with CHART CONTACTS on)</td>')
+        s = sub(s, '<td>black dot with a short heading line</td>', '<td>black dot with a short heading line; dashed red line: where you are looking (CHART CONTACTS)</td>')
     return s
