@@ -401,20 +401,20 @@ static void destroyer_tick(u8 *ix)
 
 static int outchk(u16 v) { return v < 600 || v >= 65400; }
 
-/* a surface ship's hull (80 m, 5 m deep, as the outside view draws it) touching ours: our conning
-   tower reaches up to about 10 m above the depth gauge, so above 15 m a ship passing right over us
-   hits it.  Same as the outside view shows: no collision there means no overlap in the picture. */
+/* a surface ship's hull (80 m, 5 m deep, as the outside view draws it) touching ours: the gauge shows
+   our keel depth and the top of our standards is 10.8 m higher, so above 15.8 m a ship passing
+   right over us hits it.  Same as the outside view shows: no collision there means no overlap in the picture. */
 static void hull_touch(u8 *ix)
 {
     int dist = W16(ix, SH_DIST);
     double rb, rh, fwd, lat;
-    if (ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 75 || (sub_depth >> 8) >= 15 || (clk_sec & 3)) return;
+    if (ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 75 || sub_depth >= 4045 || (clk_sec & 3)) return;
     rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
     rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
     fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
     if (lat >= 8 || fabs(fwd) >= 40 * fabs(cos(rh)) + 6 * fabs(sin(rh)) + 29) return;
     add_damage_z(30, 1);
-    sub_depth = (15 << 8) | (sub_depth & 255);
+    sub_depth = 16 << 8;
     game_msg(S(m_ram), 2);
     snd_play(FX_BOOM, PAN_C);
 }

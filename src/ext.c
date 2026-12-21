@@ -16,6 +16,7 @@ extern u8 blow_now;
 extern int view_pal_gen;
 const u8 *view_tod_rgb(void);
 
+#define OS_KEEL 68              /* keel row of the boat picture (top of the standards: row 3, 10.8 m higher) */
 #define EXT_Y0 104              /* waterline row when surfaced */
 #define EXT_SINK 46             /* rows the boat sinks in the picture */
 #define DEEP_M 100              /* depth of the darkest water shade */
@@ -74,7 +75,8 @@ void render_ext(void)
     int amp = amp_t[sea_state & 3];
     double t = frame_cnt / 50.0;
     /* camera */
-    off = dep * OS_PX - 16;
+    off = (int)((u32)sub_depth * OS_PX >> 8) - (OS_KEEL - OS_WL);   /* true scale: our keel exactly at the gauge depth */
+    if (off < 0) off = 0;
     if (off < 0) off = 0;
     by = EXT_Y0 + (off > EXT_SINK ? EXT_SINK : off);
     ys = by - off;                               /* surface row (may be above the picture) */
@@ -283,6 +285,20 @@ void render_ext(void)
         rectfill(tx - 21, VYR(ty), 42, 4, C_BLACK);
         rectfill(tx - 19, VYR(ty), 38, 1, C_DGREY);
         for (x = 0; x < 120; x += 3) pset(tx + 22 + x + (frame_cnt & 3), VYR(ty - 2 - ((x * 7) & 3)), C_FOAM);
+    }
+    {   /* depth scale on the right edge: a tick every metre, numbers every 5 m (true scale, 6 px/m) */
+        int m;
+        for (m = 1; m <= 120; m++) {
+            int yy = ys + m * OS_PX;
+            if (yy < 0) continue;
+            if (yy >= VIEW_H - 4) break;
+            hline(m % 5 ? 634 : 626, 639, VYR(yy), C_WHITE);
+            if (!(m % 5) && yy > 40) {
+                char t[8];
+                sprintf(t, "%d", m);
+                text_sh(622 - text_w(t, 1), VYR(yy - 4), t, C_WHITE, C_BLACK, 1);
+            }
+        }
     }
     {
         char s[40];
