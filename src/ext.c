@@ -138,6 +138,70 @@ void render_ext(void)
         if (px < 0) px += 640;
         if (py > ys + 3 && py < VIEW_H) pset(px, VYR(py), C_SEA + (py - ys) * N_SEA / (DEEP_M * OS_PX) / 2);
     }
+    /* surface ships passing over us within 160 m: a dark hull 80 m long, 3 m above the water and
+       5 m below (EP 243), along our axis at dist * cos(bearing - our heading); our bow is to the right */
+    for (i = 0; i < MAX_SHIPS; i++) {
+        u8 *ix = ships[i];
+        int dist = W16(ix, SH_DIST), cx, hl, xa, xb, yt, yb, sgn, wl;
+        double rb, rh, lat, fwd, ch;
+        if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 160) continue;
+        rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
+        fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
+        rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
+        ch = cos(rh);
+        sgn = ch >= 0 ? 1 : -1;                          /* +1: her bow to the right like ours */
+        hl = (int)((40 * fabs(ch) + 6 * fabs(sin(rh))) * OS_PX);   /* seen at an angle she looks shorter */
+        if (ix[SH_STATE] == ST_SINK && ix[SH_SINK] > 60) continue;
+        cx = 320 + (int)(fwd * OS_PX);
+        xa = cx - hl; xb = cx + hl;
+        if (xb < 0 || xa >= 640) continue;
+        yt = ys - 3 * OS_PX; yb = ys + 5 * OS_PX;
+        wl = 0;
+        for (x = xa < 0 ? 0 : xa; x <= xb && x < 640; x++) {
+            double u = (double)(x - xa) / (2 * hl + 1);  /* 0 stern .. 1 bow when sgn > 0 */
+            double v = sgn > 0 ? u : 1 - u, e = fabs(ch);
+            int y1, y2, top;
+            /* sheer rising to the bow, raked stem, cut-up stern; end-on she is all midship */
+            y1 = yt - (v > 0.8 ? (int)((v - 0.8) * 5 * OS_PX * e) : 0);
+            y2 = yb;
+            if (v > 0.86) y2 = yb - (int)((v - 0.86) / 0.14 * (yb - ys + OS_PX) * e);
+            else if (v < 0.07) y2 = yb - (int)((0.07 - v) / 0.07 * 3 * OS_PX * e);
+            if (v > 0.015 && v < 0.035 && e > 0.3) y2 = yb;          /* the rudder */
+            top = y1;
+            if (y1 < 0) y1 = 0;
+            for (y = y1; y <= y2 && y < VIEW_H; y++) {
+                int c;
+                if (y < ys) {                            /* above the water: dark steel, a light sheer strake */
+                    c = y - top < 2 ? C_HULL + 6 : y > ys - 3 ? C_BLACK : C_HULL + 2;
+                    if (lat > 100) c = C_HULL + 4;
+                } else {
+                    double r = (double)(y - ys) / (yb - ys + 1);
+                    int lv = (int)(7 - 6 * r) - (int)(lat / 28);
+                    if (y >= y2 - 1) lv += 2;           /* light catching the bilge */
+                    if (y < ys + 2) lv = 0;              /* boot-topping at the waterline */
+                    if (lat > 120) {                     /* far: only a shade in the water */
+                        double m = (y - ys) / (double)OS_PX;
+                        int wi = (int)(m * N_SEA / DEEP_M) + 3;
+                        c = C_SEA + (wi > N_SEA - 1 ? N_SEA - 1 : wi);
+                    } else c = K_UW + (lv < 0 ? 0 : lv > 11 ? 11 : lv);
+                }
+                fb[VYR(y) * SCR_W + x] = c;
+            }
+            wl++;
+        }
+        {   /* her screw, turning */
+            int sx = (sgn > 0 ? xa : xb) + sgn * (int)(0.06 * 2 * hl), sy = ys + (int)(3.6 * OS_PX), h = (frame_cnt & 2) ? 14 : 6;
+            if (sx >= 2 && sx < 638 && fabs(ch) > 0.3) { rectfill(sx - 1, VYR(sy - h / 2), 3, h, K_UW + 1); rectfill(sx - 3, VYR(sy - 1), 7, 3, K_UW + 2); }
+        }
+        if (wl && ix[SH_SPD + 1]) {                      /* her screw wash, behind the stern */
+            int sx = sgn > 0 ? xa : xb, sy = ys + 4 * OS_PX, n;
+            for (n = 0; n < 30; n++) {
+                int a = (frame_cnt * 3 + n * 31) % 70, px = sx - sgn * (a + (int)(hashf(n + i * 50) * 10)), py = sy + (int)((hashf(n + 3) - 0.5) * (4 + a / 3)) - a / 5;
+                if (py <= ys) py = ys + 1;
+                if (px >= 0 && px < 640 && py < VIEW_H) pset(px, VYR(py), C_FOAM);
+            }
+        }
+    }
     /* the boat */
     x0 = 320 - (OS_X0 + (int)(29 * OS_PX));
     for (y = 0; y < OS_H; y++) {

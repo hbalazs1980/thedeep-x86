@@ -7,9 +7,15 @@
 
 int aim_best = -1;
 u8 *aim_ix;
+static u8 *aim_lock;   /* the ship chosen with O */
 #define AIM_Y (HORIZON - 30)
 
 void gun_draw(void);
+
+static int aim_cand(u8 *ix)
+{
+    return ix[SH_TYPE] && ix[SH_SEEN] == 1 && ix[SH_STATE] != ST_SINK && !ty_flag(ix, TF_ALLY) && ix[SH_DIST + 1] < 5000 / 256 + 1;
+}
 
 void aim_draw(void)
 {
@@ -23,8 +29,7 @@ void aim_draw(void)
     for (i = 0; i < MAX_SHIPS; i++) {
         u8 *ix = ships[i];
         int d;
-        if (!ix[SH_TYPE] || ix[SH_SEEN] != 1 || ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY)) continue;
-        if (ix[SH_DIST + 1] >= 5000 / 256 + 1) continue;
+        if (!aim_cand(ix)) continue;
         d = (s8)(ix[SH_BRG + 1] - (view_brg >> 8));
         if (d < 0) d = -d;
         if (d >= 21) continue;
@@ -34,6 +39,25 @@ void aim_draw(void)
         best = d;
         aim_best = i;
         aim_ix = ix;
+    }
+    if (aim_lock && aim_best >= 0) {         /* a ship picked with O stays the target while it is in the window */
+        int d = (s8)(aim_lock[SH_BRG + 1] - (view_brg >> 8));
+        if (d < 0) d = -d;
+        if (aim_cand(aim_lock) && d < 21) { aim_ix = aim_lock; aim_best = (int)((aim_lock - ships[0]) / SH_SIZE); }
+        else aim_lock = 0;
+    }
+    if (kpress[SC_O] && aim_best >= 0) {   /* O: the next ship in the window, in ship-table order, round (EP 243) */
+        int k, p0 = prev ? (int)((prev - ships[0]) / SH_SIZE) : -1;
+        for (k = 1; k <= MAX_SHIPS; k++) {
+            int j = (p0 + k + MAX_SHIPS) % MAX_SHIPS, d;
+            u8 *ix = ships[j];
+            if (!aim_cand(ix)) continue;
+            d = (s8)(ix[SH_BRG + 1] - (view_brg >> 8));
+            if (d < 0) d = -d;
+            if (d >= 21) continue;
+            aim_best = j; aim_ix = ix; aim_lock = ix;
+            break;
+        }
     }
     if (aim_best < 0) return;
     {
