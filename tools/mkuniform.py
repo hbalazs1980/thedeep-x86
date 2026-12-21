@@ -180,7 +180,8 @@ RIB2 = {
     'lom': [(236, 236, 236)] + [(120, 20, 50)] * 5 + [(236, 236, 236)],
     'obe': [(190, 190, 198)] + [(240, 110, 160)] * 2 + [(190, 190, 198)] + [(240, 110, 160)] * 2 + [(190, 190, 198)],
 }
-RIB2_ORDER = ['greek', 'polish', 'croix', 'lom', 'obe']
+RIB2_ORDER = ['greek', 'polish', 'croix', 'lom', 'obe']     # = bonus_medals() bits 0..4
+RIB2_SHOW = ['obe', 'greek', 'polish', 'croix', 'lom']      # left to right on the jacket (EP 228)
 RIB2_Y, RIB2_H, RIB2_STEP = RIB_Y - 30, 18, RIB_W + 6
 
 
@@ -211,20 +212,21 @@ def medal2(img, kind, x):
         blend(img, ell(x + RIB_W / 2, y0 + 14, 9, 4), col((176, 128, 60)), 1)
     mx, my = x + RIB_W / 2, y0 + rh + 22
     bronze, light = col((160, 112, 56)), col((206, 158, 86))
-    if kind == 'greek':        # bronze cross with crossed swords, crowned centre
+    if kind == 'greek':        # silver cross with crossed swords (EP 228)
+        silver, sl = col((196, 200, 208)), col((236, 240, 244))
         for a in range(4):
             ang = a * math.pi / 2
-            blend(img, line_mask([(mx, my), (mx + 23 * math.cos(ang), my + 23 * math.sin(ang))], 10, 1), bronze, 1)
+            blend(img, line_mask([(mx, my), (mx + 23 * math.cos(ang), my + 23 * math.sin(ang))], 10, 1), silver, 1)
         for a in (math.pi / 4, 3 * math.pi / 4):
-            blend(img, line_mask([(mx - 22 * math.cos(a), my - 22 * math.sin(a)), (mx + 22 * math.cos(a), my + 22 * math.sin(a))], 3, 0.6), light, 1)
-        blend(img, ell(mx, my, 7, 7), col((40, 80, 170)), 1)
-    elif kind == 'polish':     # bronze cross with rounded arms and a sword
+            blend(img, line_mask([(mx - 22 * math.cos(a), my - 22 * math.sin(a)), (mx + 22 * math.cos(a), my + 22 * math.sin(a))], 3, 0.6), col((150, 154, 162)), 1)
+        blend(img, ell(mx, my, 7, 7), sl, 1)
+    elif kind == 'polish':     # thick bronze cross, a silver eagle in the middle (EP 228)
         for a in range(4):
             ang = a * math.pi / 2
-            blend(img, line_mask([(mx, my), (mx + 20 * math.cos(ang), my + 20 * math.sin(ang))], 12, 1), bronze, 1)
-            blend(img, ell(mx + 20 * math.cos(ang), my + 20 * math.sin(ang), 7, 7), bronze, 1)
-        blend(img, line_mask([(mx, my - 26), (mx, my + 26)], 3, 0.6), light, 1)
-        blend(img, ell(mx, my, 6, 6), light, 1)
+            blend(img, line_mask([(mx, my), (mx + 21 * math.cos(ang), my + 21 * math.sin(ang))], 15, 1), bronze, 1)
+            blend(img, ell(mx + 21 * math.cos(ang), my + 21 * math.sin(ang), 8, 8), bronze, 1)
+        blend(img, ell(mx, my, 9, 9), col((200, 204, 212)), 1)
+        blend(img, poly_mask([(mx - 7, my - 3), (mx + 7, my - 3), (mx + 3, my + 2), (mx, my + 7), (mx - 3, my + 2)], 0.8), col((120, 124, 134)), 1)
     elif kind == 'croix':      # bronze cross pattee with crossed swords
         for a in range(4):
             ang = a * math.pi / 2
@@ -234,23 +236,22 @@ def medal2(img, kind, x):
         for a in (math.pi / 4, 3 * math.pi / 4):
             blend(img, line_mask([(mx - 24 * math.cos(a), my - 24 * math.sin(a)), (mx + 24 * math.cos(a), my + 24 * math.sin(a))], 3, 0.6), light, 1)
         blend(img, ell(mx, my, 8, 8), light, 1)
-    elif kind == 'lom':        # white enamel five-armed star, red rim, green wreath
-        blend(img, ell(mx, my, 24, 24), col((40, 120, 50)), 1)
-        r0, r1 = 25, 10
+    elif kind == 'lom':        # white enamel five-armed star, red rim, gold centre (EP 228)
+        r0, r1 = 26, 11
         p = [(mx + (r0 if k % 2 == 0 else r1) * math.sin(k * math.pi / 5), my - (r0 if k % 2 == 0 else r1) * math.cos(k * math.pi / 5)) for k in range(10)]
-        blend(img, poly_mask(p, 1), col((170, 30, 40)), 1)
-        p = [(mx + ((r0 - 4) if k % 2 == 0 else (r1 - 2)) * math.sin(k * math.pi / 5), my - ((r0 - 4) if k % 2 == 0 else (r1 - 2)) * math.cos(k * math.pi / 5)) for k in range(10)]
-        blend(img, poly_mask(p, 1), col((240, 240, 236)), 1)
-        blend(img, ell(mx, my, 6, 6), col((40, 60, 150)), 1)
-    else:                      # OBE: silver-gilt cross patonce, the centre medallion
+        blend(img, poly_mask(p, 1), col((180, 30, 40)), 1)
+        p = [(mx + ((r0 - 5) if k % 2 == 0 else (r1 - 2)) * math.sin(k * math.pi / 5), my - ((r0 - 5) if k % 2 == 0 else (r1 - 2)) * math.cos(k * math.pi / 5)) for k in range(10)]
+        blend(img, poly_mask(p, 1), col((242, 242, 238)), 1)
+        blend(img, ell(mx, my, 6, 6), col(GOLD), 1)
+    else:                      # OBE: gilt cross, a red ring in the middle (EP 228)
         for a in range(4):
             ang = a * math.pi / 2
             p = [(mx, my), (mx + 25 * math.cos(ang - 0.45), my + 25 * math.sin(ang - 0.45)),
                  (mx + 25 * math.cos(ang + 0.45), my + 25 * math.sin(ang + 0.45))]
-            blend(img, poly_mask(p, 1), col((214, 206, 190)), 1)
-            blend(img, line_mask(p + [p[0]], 2, 0.6), col(GOLD), 1)
-        blend(img, ell(mx, my, 9, 9), col((170, 30, 40)), 1)
-        blend(img, ell(mx, my, 6, 6), col(GOLD), 1)
+            blend(img, poly_mask(p, 1), col((226, 184, 74)), 1)
+            blend(img, line_mask(p + [p[0]], 2, 0.6), col((170, 128, 40)), 1)
+        blend(img, ell(mx, my, 9, 9), col((180, 30, 40)), 1)
+        blend(img, ell(mx, my, 5, 5), col(GOLD), 1)
     blend(img, ell(mx - 6, my - 8, 5, 4), col((255, 240, 200)), 0.5)
 
 
@@ -308,9 +309,9 @@ def render_uniform():
                                [RIB_X + i * RIB_STEP for i in range(4)]))
     meds = [small(uniform_scene(None, [(k, RIB_X)])) for k, _, _ in MEDALS]
     ribs = [small(uniform_scene(None, ribs=[(k, RIB_X)])) for k in RIB2_ORDER]
-    allr = small(uniform_scene(5, ribs=[(k, RIB_X + i * RIB2_STEP) for i, k in enumerate(RIB2_ORDER)]))
+    allr = small(uniform_scene(5, ribs=[(k, RIB_X + i * RIB2_STEP) for i, k in enumerate(RIB2_SHOW)]))
     med2 = [small(uniform_scene(None, meds2=[(k, RIB_X)])) for k in RIB2_ORDER]
-    all2 = small(uniform_scene(5, meds2=[(k, RIB_X + i * RIB_STEP) for i, k in enumerate(RIB2_ORDER)]))
+    all2 = small(uniform_scene(5, meds2=[(k, RIB_X + i * RIB_STEP) for i, k in enumerate(RIB2_SHOW)]))
     # a swatch of the decorations tiled over a whole frame: their reds, blues and
     # whites get palette entries of their own instead of being merged into navy
     crop = allm.crop((RIB_X // 2 - 4, RIB_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, RIB_Y // 2 + 60))

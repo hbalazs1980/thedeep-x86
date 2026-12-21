@@ -24,16 +24,16 @@ TASKS = [  # mission, HU name, EN name, HU task, EN task, HU condition, EN condi
      'a fő feladat (a partraszállás biztosítása) után 1 romboló vagy torpedónaszád elsüllyed', 'after the main task (covering the landing) 1 destroyer or torpedo boat sinks'),
 ]
 MEDALS = [  # HU, EN, HU when, EN when, ribbon HU, ribbon EN
+    ('BRIT BIRODALOM RENDJE (OBE)', 'ORDER OF THE BRITISH EMPIRE', '5 teljesített bónuszfeladat', '5 bonus tasks completed',
+     'rózsaszín szalag gyöngyszürke szegéllyel és középcsíkkal (katonai tagozat); aranyozott kereszt, közepén piros gyűrű', 'rose pink ribbon with pearl grey edges and centre stripe (military division); gilt cross with a red ring in the middle'),
     ('GÖRÖG HÁBORÚS KERESZT', 'GREEK WAR CROSS', 'az első teljesített bónuszfeladat, bármelyik', 'the first bonus task completed, any of them',
-     'kék szalag két fehér csíkkal; bronz kereszt keresztbe tett kardokkal', 'blue ribbon with two white stripes; bronze cross with crossed swords'),
+     'kék szalag két fehér csíkkal; ezüst kereszt keresztbe tett kardokkal', 'blue ribbon with two white stripes; silver cross with crossed swords'),
     ('LENGYEL VITÉZSÉGI KERESZT', 'POLISH CROSS OF VALOUR', 'a 12. küldetés bónusza (a lengyel Sokół 1941 végén a máltai flottillában szolgált)', 'the bonus of mission 12 (the Polish Sokół served in the Malta flotilla in late 1941)',
-     'karmazsin szalag két fehér csíkkal; lekerekített karú bronz kereszt karddal', 'crimson ribbon with two white stripes; bronze cross with rounded arms and a sword'),
+     'karmazsin szalag két fehér csíkkal; vastag bronz kereszt, közepén ezüst sas', 'crimson ribbon with two white stripes; thick bronze cross with a silver eagle in the middle'),
     ('FRANCIA HADIKERESZT (PÁLMA)', 'CROIX DE GUERRE WITH PALM', 'a 27. küldetés (Fáklya, Észak-Afrika) bónusza', 'the bonus of mission 27 (Torch, North Africa)',
      'zöld-piros csíkos szalag bronz pálmával; bronz talpas kereszt keresztbe tett kardokkal', 'green and red striped ribbon with a bronze palm; bronze cross pattée with crossed swords'),
     ('AMERIKAI ÉRDEMLÉGIÓ', 'LEGION OF MERIT (USA)', 'a 33. küldetés (Husky, Szicília) bónusza', 'the bonus of mission 33 (Husky, Sicily)',
-     'bíbor szalag fehér szegéllyel; fehér zománcos, piros szegélyű ötágú csillag zöld koszorún', 'purple-red ribbon with white edges; white enamel five-armed star, red rim, on a green wreath'),
-    ('BRIT BIRODALOM RENDJE (OBE)', 'ORDER OF THE BRITISH EMPIRE', '5 teljesített bónuszfeladat', '5 bonus tasks completed',
-     'rózsaszín szalag gyöngyszürke szegéllyel és középcsíkkal (katonai tagozat); ezüstös-aranyos kereszt piros közepű medalionnal', 'rose pink ribbon with pearl grey edges and centre stripe (military division); silver-gilt cross with a red-centred medallion'),
+     'bíbor szalag fehér szegéllyel; fehér zománcos, piros szegélyű ötágú csillag arany közepű', 'purple-red ribbon with white edges; white enamel five-armed star with a red rim and a gold centre'),
     ('DSO HARMADSZOR (SZALAGSÁV)', 'SECOND BAR TO THE DSO', 'mind a 10 bónuszfeladat', 'all 10 bonus tasks',
      'második arany sáv a DSO szalagján (új érem nem jár)', 'a second gold bar on the DSO ribbon (no new medal)'),
 ]
@@ -70,9 +70,9 @@ def chapter(hu):
 <p>A számolós feladatoknál a fő feladat utáni süllyedések számítanak (5., 12., 17., 20., 27., 33.). Kivétel a 7. és a 9.: ott az egész küldetés számít, így a fő feladat előtt elsüllyesztett hajó is. A 23. és a 30. feladat a kikötéskor dől el; a 30. 6 órája a bónusz bejelentésétől számít. A társak (szövetséges egységek) süllyesztései nem számítanak.</p>
 <h3>A hat különleges kitüntetés</h3>
 <p>Négyet egy-egy konkrét bónuszért, kettőt a teljesített bónuszok számáért kapsz. Mindegyiknek van történelmi alapja: szövetséges államok valóban adtak ilyet a Földközi-tengeren harcoló brit tiszteknek, a DSO második szalagsávját pedig a legjobb máltai parancsnokok kapták meg. Egy küldetés után egyszerre több is járhat, például a 12. küldetés után, ha ez az első bónuszod, a Görög és a Lengyel kereszt.</p>
-<table><tr><th style="width:30%">Kitüntetés</th><th style="width:36%">Mikor jár</th><th>A zubbonyon</th></tr>
+<table><tr><th style="width:30%">Kitüntetés</th><th style="width:36%">Mikor jár</th><th>Szalag és érem</th></tr>
 ''' + md + '''</table>
-<figure><img src="img/bnribz_hu.png" style="width:55%"><figcaption>A zubbony kitüntetései mind a tíz bónusszal (háromszoros nagyítás): felül a bónuszkitüntetések szalagsora (görög, lengyel, francia, amerikai, OBE), alatta a rendes kitüntetések, legalul ugyanebben a sorrendben a bónuszkitüntetések érmei. A DSO szalagján a két arany sáv a harmadik DSO jelvénye.</figcaption></figure>
+<figure><img src="img/bnribz_hu.png" style="width:55%"><figcaption>A zubbony kitüntetései mind a tíz bónusszal (háromszoros nagyítás): felül a bónuszkitüntetések szalagsora (OBE, görög, lengyel, francia, amerikai), alatta a rendes kitüntetések, legalul ugyanebben a sorrendben a bónuszkitüntetések érmei. A DSO szalagján a két arany sáv a harmadik DSO jelvénye.</figcaption></figure>
 <p>A bónusz nem kényelmi segítség, hanem nehezebb, választható feladat, ezért a BEÁLLÍTÁSOK-ban nincs kapcsolója.</p>
 '''
     return '''<h2 class="brk">23. Bonus tasks and special decorations</h2>
@@ -94,8 +94,8 @@ def chapter(hu):
 <p>For the counting tasks the sinkings after the main task count (5, 12, 17, 20, 27, 33). Missions 7 and 9 are the exception: there the whole mission counts, so a ship sunk before the main task counts too. Tasks 23 and 30 are decided when you dock; the 6 hours of task 30 run from the bonus announcement. Sinkings by friendly units do not count.</p>
 <h3>The six special decorations</h3>
 <p>Four are given for one particular bonus each, two for the number of bonus tasks completed. Each has a historical basis: allied states really gave such awards to British officers fighting in the Mediterranean, and the best Malta commanders received the second bar to the DSO. More than one can come after a single mission, for example the Greek and the Polish cross after mission 12 if it is your first bonus.</p>
-<table><tr><th style="width:30%">Decoration</th><th style="width:36%">When it is given</th><th>On the jacket</th></tr>
+<table><tr><th style="width:30%">Decoration</th><th style="width:36%">When it is given</th><th>Ribbon and medal</th></tr>
 ''' + md + '''</table>
-<figure><img src="img/bnribz_en.png" style="width:55%"><figcaption>The jacket's decorations with all ten bonuses (three times enlarged): at the top the row of bonus ribbons (Greek, Polish, French, American, OBE), below them the regular decorations, and at the bottom the bonus medals in the same order. The two gold bars on the DSO ribbon are the second bar.</figcaption></figure>
+<figure><img src="img/bnribz_en.png" style="width:55%"><figcaption>The jacket's decorations with all ten bonuses (three times enlarged): at the top the row of bonus ribbons (OBE, Greek, Polish, French, American), below them the regular decorations, and at the bottom the bonus medals in the same order. The two gold bars on the DSO ribbon are the second bar.</figcaption></figure>
 <p>The bonus is not a convenience aid but a harder, optional task, so it has no switch in SETTINGS.</p>
 '''
