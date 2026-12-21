@@ -11,6 +11,7 @@
 #include "gen/ownsub.h"
 static double dmin(double a, double b) { return a < b ? a : b; }
 int view_tod(void);
+int hull_hits(const u8 *ix);
 
 extern u8 blow_now;
 extern int view_pal_gen;
@@ -154,6 +155,8 @@ void render_ext(void)
         sgn = ch >= 0 ? 1 : -1;                          /* +1: her bow to the right like ours */
         hl = (int)((40 * fabs(ch) + 6 * fabs(sin(rh))) * OS_PX);   /* seen at an angle she looks shorter */
         if (ix[SH_STATE] == ST_SINK && ix[SH_SINK] > 60) continue;
+        if (sub_depth < 4045 && !hull_hits(ix)) continue;   /* shallower than 15.8 m the picture can not show her
+                                                           beside us: only the one that is hitting us (EP 245) */
         cx = 320 + (int)(fwd * OS_PX);
         xa = cx - hl; xb = cx + hl;
         if (xb < 0 || xa >= 640) continue;

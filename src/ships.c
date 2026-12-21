@@ -404,15 +404,20 @@ static int outchk(u16 v) { return v < 600 || v >= 65400; }
 /* a surface ship's hull (80 m, 5 m deep, as the outside view draws it) touching ours: the gauge shows
    our keel depth and the top of our standards is 10.8 m higher, so above 15.8 m a ship passing
    right over us hits it.  Same as the outside view shows: no collision there means no overlap in the picture. */
-static void hull_touch(u8 *ix)
+int hull_hits(const u8 *ix)
 {
     int dist = W16(ix, SH_DIST);
     double rb, rh, fwd, lat;
-    if (ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 75 || sub_depth >= 4045 || (clk_sec & 3)) return;
+    if (ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || ix[SH_STATE] == ST_SINK || dist >= 75 || sub_depth >= 4045) return 0;
     rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
     rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
     fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
-    if (lat >= 8 || fabs(fwd) >= 40 * fabs(cos(rh)) + 6 * fabs(sin(rh)) + 29) return;
+    return lat < 8 && fabs(fwd) < 40 * fabs(cos(rh)) + 6 * fabs(sin(rh)) + 29;
+}
+
+static void hull_touch(u8 *ix)
+{
+    if ((clk_sec & 3) || !hull_hits(ix)) return;
     add_damage_z(30, 1);
     sub_depth = 16 << 8;
     game_msg(S(m_ram), 2);
