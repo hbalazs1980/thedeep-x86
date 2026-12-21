@@ -17,6 +17,7 @@ void aim_draw(void)
     int32_t lead;
     s8 sg;
     gun_draw();
+    u8 *prev = aim_ix;
     aim_best = -1;
     if (!aid_aim || title_mode || cur_shape == VS_BINO) return;
     for (i = 0; i < MAX_SHIPS; i++) {
@@ -26,7 +27,10 @@ void aim_draw(void)
         if (ix[SH_DIST + 1] >= 5000 / 256 + 1) continue;
         d = (s8)(ix[SH_BRG + 1] - (view_brg >> 8));
         if (d < 0) d = -d;
-        if (d >= 21 || d >= best) continue;
+        if (d >= 21) continue;
+        if (ix == prev) d >>= 1;    /* the last target counts at half its angle: the mark stays on one
+                                        ship and does not hop between two of a convoy (EP 242) */
+        if (d >= best) continue;
         best = d;
         aim_best = i;
         aim_ix = ix;
@@ -35,7 +39,7 @@ void aim_draw(void)
     {
         u8 *ix = aim_ix;
         sg = sin_a(ix[SH_HEAD] - ix[SH_BRG + 1]);
-        lead = (int32_t)(sg < 0 ? -sg : sg) * ix[SH_SPD + 1] * 117 >> 6;
+        lead = ((int32_t)(sg < 0 ? -sg : sg) * W16(ix, SH_SPD) >> 8) * 117 >> 6;   /* speed 8.8, not whole knots (EP 242) */
         if (sg < 0) lead = -lead;
         if (difficulty) {   /* estimate error: (-1..2) x difficulty x 0.7 degrees, fixed per ship */
             u8 s = (u8)(aim_best * SH_SIZE + 0x20);

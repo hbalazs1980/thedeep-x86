@@ -301,6 +301,7 @@ static void scene_test(const char *arg)
     if (ns > MAX_SHIPS - 1) ns = MAX_SHIPS - 1;
     new_game_state();
     clk_hour = hr; clk_min = 0;
+    if (hr >= 100) { clk_hour = hr / 100; clk_min = hr % 100; }   /* hhmm, e.g. 642 = 06:42 */
     clock_tod();
     sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
     sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
