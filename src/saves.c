@@ -20,12 +20,19 @@ static int car_io(FILE *f, int wr)
     IO(car_cap); IO(car_id); IO(mis_no); IO(car_rank); IO(car_medals); IO(car_tons); IO(car_ships); IO(car_log);
     return 1;
 }
+/* after the career: the bonus tasks (files written before them simply end) */
+static void car_tail(FILE *f, int wr)
+{
+    if (wr) fwrite(&car_bonus, sizeof car_bonus, 1, f);
+    else if (fread(&car_bonus, sizeof car_bonus, 1, f) != 1) car_bonus = 0;
+}
 void career_save(void)
 {
     FILE *f = fopen("THEDEEP.CAR", "wb");
     if (!f) return;
     fwrite(car_magic, 4, 1, f);
     car_io(f, 1);
+    car_tail(f, 1);
     fclose(f);
 }
 int career_load(void)
@@ -35,6 +42,7 @@ int career_load(void)
     int ok = 0;
     if (!f) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, car_magic, 4)) ok = car_io(f, 0);
+    if (ok) car_tail(f, 0);
     fclose(f);
     car_cap[sizeof car_cap - 1] = 0;
     if (ok && mis_no >= NMIS) ok = 0;        /* a finished career cannot be continued */
@@ -150,6 +158,7 @@ void log_view(void)
                 sprintf(b, "%ld", (e[0] | e[1] << 8) * 100L); text(390 - text_w(b, 2), y, b, C_RED, 2);
                 sprintf(b, "%d", e[2] & 31); text(462 - text_w(b, 2), y, b, C_RED, 2);
                 sprintf(b, "%d", e[2] >> 5); text(526 - text_w(b, 2), y, b, C_RED, 2);
+                if (bonus_of_mission(i) >= 0 && (car_bonus >> bonus_of_mission(i) & 1)) text(540, y, "B", C_YELLOW, 2);   /* bonus task done */
             }
             if (e[3]) sprintf(b, "%d", e[3]); else strcpy(b, S(l_dash4));
             text(620 - text_w(b, 2), y, b, C_WHITE, 2);
@@ -255,6 +264,7 @@ int career_new(void)
     if (!name_entry()) { memcpy(car_cap, keep, sizeof keep); scr_close(); return 0; }
     car_id = (rnd() | (rnd() << 8)) | 1;
     mis_no = car_rank = car_medals = 0;
+    car_bonus = 0;
     car_tons = car_ships = 0;
     memset(car_log, 0, sizeof car_log);
     career_save();
@@ -375,6 +385,7 @@ static int car_slot_write(int n)
     fwrite(sav_magic, 4, 1, f);
     fwrite(&h, sizeof h, 1, f);
     car_io(f, 1);
+    car_tail(f, 1);
     fclose(f);
     return n;
 }
@@ -418,6 +429,7 @@ int menu_load_slot(void)
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = 1;
     if (ok && !(h.mode & SM_CAR)) { fclose(f); return game_load(n) ? 2 : -1; }
     if (ok) ok = car_io(f, 0);
+    if (ok) car_tail(f, 0);
     fclose(f);
     car_cap[sizeof car_cap - 1] = 0;
     if (!ok) return -1;
@@ -438,6 +450,8 @@ int game_save(int n)
     fwrite(sav_magic, 4, 1, f);
     fwrite(&h, sizeof h, 1, f);
     state_io(f, 1);
+    car_tail(f, 1);
+    bonus_io(f, 1);
     fclose(f);
     if (game_mode == GM_CAREER) career_save();    /* the career travels with the save (two captains) */
     return 1;
@@ -451,6 +465,7 @@ int game_load(int n)
     slot_name(n, fn);
     if (!(f = fopen(fn, "rb"))) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = state_io(f, 0);
+    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); }
     fclose(f);
     if (!ok) return 0;
     car_cap[sizeof car_cap - 1] = 0;

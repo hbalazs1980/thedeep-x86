@@ -140,6 +140,7 @@ static int orders_page(void)
     } else paper_line(t == MT_RECON ? S(o_recon) : t == MT_LAND ? S(o_land) : t == MT_RESC ? S(o_resc) : S(o_run), "", C_DRED);
     if (mis_rec[MR_FLAGS] & 1) paper_line(S(o_ret), "", C_INK);
     if (mis_rec[MR_FLAGS] & (F_ESUB | F_ESUB2)) paper_line(S(bo_esb), "", C_RED);
+    if (bonus_idx() >= 0) paper_line(S(b_exp), "", C_INK);
     ord_y += 4;
     sprintf(v, "%d", mis_rec[MR_LIMIT]);
     paper_line(S(o_limit), v, C_DRED);
@@ -208,6 +209,10 @@ static void debrief_page(void)
     }
     text_sh(320 - text_w(game_mode == GM_TUT ? S(s_tutok) : S(s_ok), 2) / 2, 312, game_mode == GM_TUT ? S(s_tutok) : S(s_ok), C_YELLOW, C_BLACK, 2);
     stat_lines(342);
+    if (bonus_idx() >= 0) {      /* the bonus task of a career mission */
+        const char *t = bn_st == 3 ? S(b_dok) : S(b_dno);
+        text_sh(320 - text_w(t, 2) / 2, 444, t, bn_st == 3 ? C_YELLOW : C_LGREY, C_BLACK, 2);
+    }
     text_sh(622 - text_w(S(s_space), 2), 282, S(s_space), C_YELLOW, C_BLACK, 2);
     scr_wait();
 }
@@ -254,6 +259,7 @@ static void mission_run(int resume)
             else if (game_mode == GM_RAND && !retry_f) random_mission();
             if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
             new_game();
+            bonus_reset();
             weather();
             hosp_ship();
             if (briefing()) { scr_close(); return; }      /* ESC: back to the main menu */
@@ -262,6 +268,12 @@ static void mission_run(int resume)
             apply_mission();
             wx_vis();
             sky_prepare();
+            if (getenv("THEDEEP_BTEST")) {    /* test: the main task done: 1 bonus told, 2 bonus done, 3 home with it */
+                int k = atoi(getenv("THEDEEP_BTEST"));
+                mis_state = 1; bonus_start(); bonus_tick();
+                if (k >= 2) { kills[T_DESTROYER]++; score_n++; bonus_tick(); }
+                if (k >= 3) { score_t = 83; mis_elapsed = 9 * 60 + 40; mis_result = 1; }
+            }
         } else { title_mode = 0; page_close(); panel_init(); sky_prepare(); }
         resume = 0;
         music_play(TUNE_GAME);

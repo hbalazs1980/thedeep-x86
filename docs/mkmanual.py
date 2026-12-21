@@ -2,7 +2,7 @@
 """The PC manual (HU/EN) from the Enterprise manual (docs/ep): PC chapters and texts (pctext.py),
 PC screenshots (docs/shots, figs.py).  Writes docs/out/manual_<lang>.html + img/, then PDF with Chrome."""
 import menutext
-import legend, os, re, shutil, subprocess, sys
+import legend, bonus, os, re, shutil, subprocess, sys
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
@@ -99,6 +99,8 @@ def build(lang):
     image('legend', lang)
     image('menucar', lang)
     image('cconfirm', lang)
+    for k in ('bnorders', 'bnradio', 'bnhpage', 'bndone', 'bndebr', 'bnuni'): image(k, lang)
+    bonus.make(D, OUT, lang)
     legend.make(D, OUT, lang)
     if hu:
         s = sub(s, 'valós idejű tengeralattjáró-szimulátor Enterprise-ra.', 'valós idejű tengeralattjáró-szimulátor 486-os PC-re (MS-DOS), az Enterprise 128-as eredeti teljes átirata.')

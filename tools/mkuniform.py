@@ -172,12 +172,34 @@ def medal(img, kind, x):
     blend(img, ell(mx - 6, my - 8, 5, 4), col((255, 240, 200)), 0.5)
 
 
+# bonus-only decorations (EP design 2026-12-21): a second row of ribbon bars above the medals
+RIB2 = {
+    'greek': [(30, 70, 170)] * 2 + [(236, 236, 236)] + [(30, 70, 170)] + [(236, 236, 236)] + [(30, 70, 170)] * 2,
+    'polish': [(170, 24, 40), (236, 236, 236)] + [(170, 24, 40)] * 3 + [(236, 236, 236), (170, 24, 40)],
+    'croix': [(40, 120, 60), (180, 30, 30), (40, 120, 60), (180, 30, 30), (40, 120, 60), (180, 30, 30), (40, 120, 60)],
+    'lom': [(236, 236, 236)] + [(120, 20, 50)] * 5 + [(236, 236, 236)],
+    'obe': [(190, 190, 198)] + [(240, 110, 160)] * 2 + [(190, 190, 198)] + [(240, 110, 160)] * 2 + [(190, 190, 198)],
+}
+RIB2_ORDER = ['greek', 'polish', 'croix', 'lom', 'obe']
+RIB2_Y, RIB2_H, RIB2_STEP = RIB_Y - 30, 18, RIB_W + 6
+
+
+def ribbon_bar(img, kind, x):
+    st = RIB2[kind]
+    n = len(st)
+    for i, c in enumerate(st):
+        blend(img, ((XS >= x + i * RIB_W / n) & (XS < x + (i + 1) * RIB_W / n + 0.5) & (YS > RIB2_Y) & (YS < RIB2_Y + RIB2_H)).astype(float), col(c) * 0.92, 1)
+    blend(img, ((XS >= x) & (XS < x + RIB_W) & (np.abs(YS - RIB2_Y - 1) < 1.5)).astype(float), col((255, 255, 255)), 0.25)
+    if kind == 'croix':        # the bronze palm
+        blend(img, ell(x + RIB_W / 2, RIB2_Y + RIB2_H / 2, 9, 4), col((176, 128, 60)), 1)
+
+
 def bar(img, x):
     """a bar / rosette for a second award on the ribbon"""
     blend(img, ell(x + RIB_W / 2, RIB_Y + RIB_H / 2 + 2, 7, 6), col((232, 196, 90)), 1)
 
 
-def uniform_scene(rank=None, medals=(), bars=()):
+def uniform_scene(rank=None, medals=(), bars=(), ribs=()):
     img = np.zeros((H, W, 3))
     wall(img)
     hanger(img)
@@ -188,6 +210,8 @@ def uniform_scene(rank=None, medals=(), bars=()):
         medal(img, kind, x)
     for x in bars:
         bar(img, x)
+    for kind, x in ribs:
+        ribbon_bar(img, kind, x)
     vg = 1 - 0.22 * (((XS - W / 2) / W) ** 2 + ((YS - H / 2) / H) ** 2) * 2.4
     img[:] = np.clip(img * vg[..., None], 0, 255)
     return img
@@ -221,14 +245,21 @@ def render_uniform():
     allm = small(uniform_scene(5, [(k, RIB_X + i * RIB_STEP) for i, (k, _, _) in enumerate(MEDALS)],
                                [RIB_X + i * RIB_STEP for i in range(4)]))
     meds = [small(uniform_scene(None, [(k, RIB_X)])) for k, _, _ in MEDALS]
+    ribs = [small(uniform_scene(None, ribs=[(k, RIB_X)])) for k in RIB2_ORDER]
+    allr = small(uniform_scene(5, ribs=[(k, RIB_X + i * RIB2_STEP) for i, k in enumerate(RIB2_ORDER)]))
     # a swatch of the decorations tiled over a whole frame: their reds, blues and
     # whites get palette entries of their own instead of being merged into navy
     crop = allm.crop((RIB_X // 2 - 4, RIB_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, RIB_Y // 2 + 60))
+    crop2 = allr.crop((RIB_X // 2 - 4, RIB2_Y // 2 - 2, RIB_X // 2 + 5 * RIB2_STEP // 2, RIB2_Y // 2 + RIB2_H // 2 + 2))
+    sw2 = Image.new('RGB', (640, 304))
+    for yy in range(0, 304, crop2.height):
+        for xx in range(0, 640, crop2.width):
+            sw2.paste(crop2, (xx, yy))
     sw = Image.new('RGB', (640, 304))
     for yy in range(0, 304, crop.height):
         for xx in range(0, 640, crop.width):
             sw.paste(crop, (xx, yy))
-    pl, qz = quantizer([base] + ranks + [allm] + meds + [sw, sw])
+    pl, qz = quantizer([base] + ranks + [allm] + meds + [sw, sw, sw2])
     qb = qz(base)
     bA = np.asarray(base, dtype=int)
     rk = []
@@ -245,10 +276,19 @@ def render_uniform():
         q = qz(f, False)[y0:y1, x0:x1].astype(int) + 1        # 0 = transparent
         q[~d[y0:y1, x0:x1]] = 0
         md.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0), q.astype(np.uint8).tobytes()))
+    rb = []
+    for f in ribs:
+        d = np.abs(np.asarray(f, dtype=int) - bA).sum(2) > 30
+        ys, xs = np.nonzero(d)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        q = qz(f, False)[y0:y1, x0:x1].astype(int) + 1
+        q[~d[y0:y1, x0:x1]] = 0
+        rb.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0), q.astype(np.uint8).tobytes()))
     p = np.array(pl[:660]).reshape(-1, 3)
     gold = int(np.argmin(((p - np.array((232, 196, 90))) ** 2).sum(1)))
     qimg = Image.fromarray(qb.astype(np.uint8), 'P')
     qimg.putpalette(pl)
+    render_uniform.ribs = (rb, RIB2_STEP // 2)
     return base, qimg, rk, md, gold, RIB_STEP // 2
 
 

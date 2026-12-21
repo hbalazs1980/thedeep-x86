@@ -9,16 +9,19 @@
 
 static const u8 promo_at[5] = {2, 7, 16, 26, NMIS};
 static const u8 medal_at[7] = {3, 9, 5, 13, 20, 29, NMIS};     /* bits 0..6 */
-static u8 new_rank, new_medals;
+static u8 new_rank, new_medals, new_bmed;
 
 static void give(int bit) { car_medals |= bit; new_medals |= bit; }
 
 static void award(void)
 {
     int i, c;
+    int b = bonus_idx(), old = bonus_medals(car_bonus);
     car_tons += score_t;
     car_ships += score_n;
     new_rank = new_medals = 0;
+    if (b >= 0 && bn_st == 3) car_bonus |= 1 << b;       /* the bonus task counts only for a won mission */
+    new_bmed = bonus_medals(car_bonus) & ~old;
     c = ++mis_no;
     for (i = 0; i < 5; i++) if (promo_at[i] == c && car_rank < 5) { car_rank++; new_rank = 1; }
     for (i = 0; i < 7; i++) if (medal_at[i] == c) give(1 << i);
@@ -59,8 +62,13 @@ void uniform_page(void)
         if (med_bits[i][1] && (car_medals & med_bits[i][1])) {      /* bar / oak leaf on the ribbon */
             int bx = uni_med_box[i][0] + slot * UNI_STEP + 12, by = uni_med_box[i][1] + 4;
             rectfill(bx - 1, by, 5, 3, UNI_GOLD);
+            if (i == 1 && (bonus_medals(car_bonus) & 32)) rectfill(bx - 1, by + 5, 5, 3, UNI_GOLD);   /* second bar to the DSO */
         }
         slot++;
+    }
+    {   /* the bonus-only decorations: a second row of ribbons above */
+        int bm = bonus_medals(car_bonus), k, n = 0;
+        for (k = 0; k < 5; k++) if (bm & (1 << k)) { blit_patch(uni_rib_box[k], uni_rib[k], n * UNI_RSTEP, 0, 1); n++; }
     }
     y = 312;
     {
@@ -73,11 +81,20 @@ void uniform_page(void)
     text(70, y, b, C_WHITE, 2);
     sprintf(b, "%s %ld", S(s_utons), (long)car_tons * 100);
     text(570 - text_w(b, 2), y, b, C_WHITE, 2);
+    y += 24;
+    sprintf(b, "%s%d/%d", S(b_cnt), bonus_count(car_bonus), NBONUS);
+    text(70, y, b, C_WHITE, 2);
     y += 28;
     if (new_rank) { sprintf(b, "%s %s", S(s_promo), str_tab[lang][S_r_0 + car_rank]); text(70, y, b, C_YELLOW, 2); y += 22; }
     for (i = 0; i < 8 && y < 462; i++)
         if (new_medals & (1 << i)) {
             sprintf(b, "%s %s", S(s_award), str_tab[lang][S_d_0 + i]);
+            text(70, y, b, C_YELLOW, 2);
+            y += 22;
+        }
+    for (i = 0; i < 6 && y < 462; i++)
+        if (new_bmed & (1 << i)) {
+            sprintf(b, "%s %s", S(s_award), SI(S_bm_0 + i));
             text(70, y, b, C_YELLOW, 2);
             y += 22;
         }
@@ -88,7 +105,7 @@ void uniform_page(void)
 /* main menu ZUBBONYOM: the jacket as it is now, nothing new to announce */
 void uniform_view(void)
 {
-    new_rank = 0; new_medals = 0;
+    new_rank = 0; new_medals = 0; new_bmed = 0;
     uniform_page();
 }
 
@@ -102,9 +119,10 @@ void career_award(void)
 void uniform_test(const char *a)
 {
     int r = 0, m = 0;
-    sscanf(a, "%d %d", &r, &m);
-    car_rank = r; car_medals = m; mis_no = 12; car_tons = 742;
+    int bb = 0;
+    sscanf(a, "%d %d %d", &r, &m, &bb);
+    car_rank = r; car_medals = m; mis_no = 12; car_tons = 742; car_bonus = bb;
     strcpy(car_cap, "J. ASHDOWN");
-    new_rank = 1; new_medals = m & 0x14;
+    new_rank = 1; new_medals = m & 0x14; new_bmed = bonus_medals(bb) & 3;
     uniform_page();
 }

@@ -191,4 +191,15 @@ def apply(s, hu, sub):
     else:
         s = sub(s, 'Game time is much longer (time acceleration).</td></tr>', 'Game time is much longer (time acceleration). This item always starts a <b>new career</b>, with the commander\'s name; if there is one already, the "NEW CAREER" question comes first (YES, REPLACE THE CURRENT ONE / BACK). The current career is carried on by the top item of the main menu, <b>CONTINUE CAREER</b>.</td></tr>')
         s = sub(s, '<h3>Settings: convenience aids and realistic play</h3>', '<figure class="half"><img src="img/menucar_en.png"> <img src="img/cconfirm_en.png"><figcaption>Left: the main menu when there is a career to continue: CONTINUE CAREER at the top, selected. Right: NEW GAME → CAREER (35 MISSIONS) with a career already running: it asks first.</figcaption></figure>\n<h3>Settings: convenience aids and realistic play</h3>')
+    # BUILD 62: chapter 23, bonus tasks and the bonus-only decorations (EP design 2026-12-21)
+    import bonus
+    if hu:
+        s = sub(s, '<br>22. Térképjelölések\n', '<br>22. Térképjelölések<br>23. Bónuszfeladatok és különleges kitüntetések\n')
+    else:
+        s = sub(s, '<br>22. Chart marks\n', '<br>22. Chart marks<br>23. Bonus tasks and special decorations\n')
+    if hu:
+        s = sub(s, '<h3>Kitüntetések</h3>\n', '<h3>Kitüntetések</h3>\n<p>Ezeken felül hat <b>különleges kitüntetés</b> csak a bónuszfeladatokért jár (5. küldetéstől, nem mindegyikben); ezek a fő szalagsor fölött, külön sorban jelennek meg (23. fejezet).</p>\n')
+    else:
+        s = sub(s, '<h3>Decorations</h3>\n', '<h3>Decorations</h3>\n<p>On top of these, six <b>special decorations</b> are earned only with bonus tasks (from mission 5, not in every mission); they appear in a separate row above the main ribbons (chapter 23).</p>\n')
+    s = sub(s, '</body>', bonus.chapter(hu) + '</body>')
     return s

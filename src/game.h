@@ -292,4 +292,18 @@ enum { VS_PERI, VS_RECT, VS_BINO };
 #ifndef VYR
 #define VYR(y) (VIEW_Y + (y))
 #endif
+/* bonus.c */
+#define NBONUS 10
+extern u16 car_bonus, bn_t0;
+extern u8 bn_st, bn_esc, bn_air, bn_shp;
+int bonus_idx(void);
+int bonus_of_mission(int m);
+int bonus_count(u16 b);
+int bonus_medals(u16 b);
+void bonus_reset(void);
+void bonus_start(void);
+void bonus_tick(void);
+void bonus_dock(void);
+int bonus_hline(char *b, int n);
+void bonus_io(FILE *f, int wr);
 #endif

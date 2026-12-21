@@ -10,7 +10,10 @@ extern const uint8_t pic_pal[PIC_N][220 * 3];
 #define OFF_NPATCH 3
 extern const uint16_t off_patch_box[OFF_NPATCH][4];
 extern const uint8_t *const off_patch[OFF_NPATCH];
-#define UNI_GOLD 33
+#define UNI_GOLD 34
 #define UNI_STEP 29
 extern const uint16_t uni_rank_box[6][4], uni_med_box[5][4];
 extern const uint8_t *const uni_rank[6], *const uni_med[5];
+#define UNI_RSTEP 28
+extern const uint16_t uni_rib_box[5][4];
+extern const uint8_t *const uni_rib[5];

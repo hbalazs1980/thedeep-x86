@@ -60,7 +60,10 @@ void msg_draw(void)
     panel_inval = 0;            /* msg_draw comes last of status, panel, message */
     memcpy(last, cur, sizeof cur);
     rectfill(0, MSG_Y, 640, MSG_H, C_BLACK);
-    if (msg_timer) text(0, MSG_Y + 1, msg_buf, msg_cols[msg_col & 3], 2);
+    if (msg_timer) {      /* a long message (bonus tasks) in the small font */
+        if (text_w(msg_buf, 2) <= 640) text(0, MSG_Y + 1, msg_buf, msg_cols[msg_col & 3], 2);
+        else text(0, MSG_Y + 4, msg_buf, msg_cols[msg_col & 3], 1);
+    }
 }
 
 /* ---------------------------------------------------------------- status line */

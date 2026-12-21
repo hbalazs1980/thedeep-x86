@@ -86,12 +86,14 @@ void mission_tick(void)
     if (game_mode == GM_FREE) return;
     if (!mis_state) {
         if (!objective_done() || game_mode == GM_TUT) return;
-        if (mis_rec[MR_FLAGS] & 1) { mis_state = 1; post_msg(S(m_objok), 3); return; }
+        if (mis_rec[MR_FLAGS] & 1) { mis_state = 1; post_msg(S(m_objok), 3); bonus_start(); return; }
     } else if (!docked) {
         if (game_mode == GM_TUT) return;
+        bonus_tick();
         if (mis_elapsed > mis_rec[MR_LIMIT] * 60) { mis_result = 2; post_msg(S(m_timeup), 2); }
         return;
     }
+    bonus_dock();
     mis_result = 1;
     post_msg(S(m_misok), 3);
 }
@@ -225,6 +227,12 @@ static void help_task(void)
         sprintf(b, "%02d:%02d%s%03d%c", (rc_t >> 8) & 0x7F, rc_t & 255, S(o_rcv), deg_from_byte(rc_b), CH_DEG);
         scr_text(17, 1, 2, S(o_rad));
         text(16 + text_w(S(o_rad), 2), scr_row_y(17), b, C_WHITE, 2);
+    }
+    if (bonus_hline(b, sizeof b)) {     /* the bonus task, once told */
+        int i = bonus_idx();
+        scr_text(19, 1, 2, S(b_hpg));
+        text(16 + text_w(S(b_hpg), 2), scr_row_y(19), SI(S_bt_0 + i), C_WHITE, 2);
+        text(16 + text_w(S(b_hpg), 2), scr_row_y(20), bn_st == 3 ? S(b_done) : S(b_run), bn_st == 3 ? C_GREEN : C_YELLOW, 2);
     }
     scr_text(15, 1, 2, S(h_wx));
     wx_text(b);
