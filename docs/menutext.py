@@ -293,4 +293,11 @@ def apply(s, hu, sub):
     else:
         s = sub(s, '<td>black dot, a short line along the course</td>', '<td>black dot, a short line along the course; when you look elsewhere from the bridge or through the periscope, a dashed red line shows where you are looking (only with CHART CONTACTS on)</td>')
         s = sub(s, '<td>black dot with a short heading line</td>', '<td>black dot with a short heading line; dashed red line: where you are looking (CHART CONTACTS)</td>')
+    # BUILD 90: no torpedo lead mark in the gun and Lewis sights (his wish, EP 255)
+    if hu:
+        s = sub(s, 'A periszkópban egy kis sárga ▼ jel mutatja, hová kell célozni, hogy a torpedó eltalálja a hajót (10. fejezet).', 'A hídon és a periszkópban egy kis sárga ▼ jel mutatja, hová kell célozni, hogy a torpedó eltalálja a hajót (10. fejezet). A löveg- és a géppuska-irányzékban nincs ▼, mert onnan nem lehet torpedót lőni.')
+        s = sub(s, '<li><b>Célpontváltás: <kbd>O</kbd>.</b>', '<li>A ▼ csak a hídon és a periszkópban látszik; a löveg- és a géppuska-irányzékban nincs, mert ott a <kbd>SPACE</kbd> a löveget, illetve a géppuskát süti el, torpedót onnan nem lehet indítani.</li>\n<li><b>Célpontváltás: <kbd>O</kbd>.</b>')
+    else:
+        s = sub(s, 'A small yellow ▼ mark in the periscope shows where to aim so that the torpedo hits the ship (chapter 10).', 'On the bridge and in the periscope a small yellow ▼ mark shows where to aim so that the torpedo hits the ship (chapter 10). The gun and machine-gun sights have no ▼, as no torpedo can be fired from there.')
+        s = sub(s, '<li><b>Switching targets: <kbd>O</kbd>.</b>', '<li>The ▼ shows only on the bridge and in the periscope; the gun and machine-gun sights have none, as there <kbd>SPACE</kbd> fires the gun or the machine gun and no torpedo can be fired.</li>\n<li><b>Switching targets: <kbd>O</kbd>.</b>')
     return s

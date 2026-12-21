@@ -74,7 +74,7 @@ void aim_draw(void)
         lead += W16(ix, SH_BRG);
         x = 320 + ((s16)(u16)(lead - view_brg) >> (zoom ? 2 : 4));
     }
-    if (x < 12 || x > 628) return;
+    if (x < 12 || x > 628 || gs_on) return;   /* no torpedo lead mark in the gun / Lewis sights: no torpedo from there (EP 255) */
     {   /* triangle pointing down, dark rim */
         int r;
         for (r = 0; r < 10; r++) {
