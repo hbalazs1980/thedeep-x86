@@ -208,10 +208,13 @@ static void debrief_page(void)
         rect(1, 1, 638, 478, C_BRASS + 4);
     }
     text_sh(320 - text_w(game_mode == GM_TUT ? S(s_tutok) : S(s_ok), 2) / 2, 312, game_mode == GM_TUT ? S(s_tutok) : S(s_ok), C_YELLOW, C_BLACK, 2);
-    stat_lines(342);
+    stat_lines(bonus_idx() >= 0 ? 336 : 342);
     if (bonus_idx() >= 0) {      /* the bonus task of a career mission */
-        const char *t = bn_st == 3 ? S(b_dok) : S(b_dno);
-        text_sh(320 - text_w(t, 2) / 2, 444, t, bn_st == 3 ? C_YELLOW : C_LGREY, C_BLACK, 2);
+        char t[96];
+        const char *u = bn_st == 3 ? S(b_done) : S(b_dno);
+        snprintf(t, sizeof t, "%s%s", S(b_hpg), SI(S_bt_0 + bonus_idx()));
+        text_sh(320 - text_w(t, 2) / 2, 430, t, C_WHITE, C_BLACK, 2);
+        text_sh(320 - text_w(u, 2) / 2, 450, u, bn_st == 3 ? C_YELLOW : C_LGREY, C_BLACK, 2);
     }
     text_sh(622 - text_w(S(s_space), 2), 282, S(s_space), C_YELLOW, C_BLACK, 2);
     scr_wait();

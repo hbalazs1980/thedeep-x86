@@ -82,8 +82,10 @@ void uniform_page(void)
     sprintf(b, "%s %ld", S(s_utons), (long)car_tons * 100);
     text(570 - text_w(b, 2), y, b, C_WHITE, 2);
     y += 24;
-    sprintf(b, "%s%d/%d", S(b_cnt), bonus_count(car_bonus), NBONUS);
-    text(70, y, b, C_WHITE, 2);
+    if (bonus_count(car_bonus)) {        /* only once there is one (EP 227) */
+        sprintf(b, "%s%d/%d", S(b_cnt), bonus_count(car_bonus), NBONUS);
+        text(70, y, b, C_WHITE, 2);
+    }
     y += 28;
     if (new_rank) { sprintf(b, "%s %s", S(s_promo), str_tab[lang][S_r_0 + car_rank]); text(70, y, b, C_YELLOW, 2); y += 22; }
     for (i = 0; i < 8 && y < 462; i++)

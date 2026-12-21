@@ -7,7 +7,7 @@
 #include "plat.h"
 
 u16 car_bonus;                       /* [S] career: bit i = bonus task i completed */
-u8 bn_st;                            /* 0 none, 1 to be told, 2 running, 3 completed */
+u8 bn_st;                            /* 0 none, 1 to be told, 2 running, 3 completed, 4 failed */
 u8 bn_esc, bn_air, bn_shp;           /* the counts when the main task was done */
 u16 bn_t0;                           /* mis_elapsed then */
 
@@ -76,24 +76,24 @@ static int achieved(int i, int at_dock)
 }
 static void done(int i)
 {
-    bn_st = 3;              /* car_bonus gets it with the award of the won mission */
+    bn_st = 3;              /* car_bonus gets it with the award of the won mission; no message (EP 227): the H page shows it */
     (void)i;
-    post_msg(S(b_ok), 3);
 }
 
 /* once a game minute while the main task is done and the boat is not home */
 void bonus_tick(void)
 {
     int i = bonus_idx();
-    if (i < 0 || !bn_st || bn_st == 3) return;
+    if (i < 0 || !bn_st || bn_st >= 3) return;
     if (bn_st == 1) { post_msg(S(b_rad), 3); msg_append(SI(S_bt_0 + i)); bn_st = 2; return; }
     if (achieved(i, 0)) done(i);
+    else if (bn_kind[i] == BK_FAST && mis_elapsed - bn_t0 > bn_n[i] * 60) bn_st = 4;   /* time is up: it can't come true any more */
 }
 /* docked in Malta: the tasks of the voyage home are decided here */
 void bonus_dock(void)
 {
     int i = bonus_idx();
-    if (i < 0 || bn_st == 0 || bn_st == 3) return;
+    if (i < 0 || bn_st == 0 || bn_st >= 3) return;
     if (achieved(i, 1)) done(i);
 }
 
@@ -101,8 +101,8 @@ void bonus_dock(void)
 int bonus_hline(char *b, int n)
 {
     int i = bonus_idx();
-    if (i < 0 || bn_st < 2) return 0;
-    snprintf(b, n, "%s%s  %s", S(b_hpg), SI(S_bt_0 + i), bn_st == 3 ? S(b_done) : S(b_run));
+    if (i < 0) return 0;
+    snprintf(b, n, "%s", bn_st < 2 ? S(b_aft) : bn_st == 2 ? S(b_run) : bn_st == 3 ? S(b_done) : S(b_fail));
     return 1;
 }
 

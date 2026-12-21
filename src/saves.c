@@ -144,7 +144,7 @@ void log_view(void)
             text(390 - text_w(hd[lang][2], 2), y, hd[lang][2], C_YELLOW, 2);
             text(462 - text_w(hd[lang][3], 2), y, hd[lang][3], C_YELLOW, 2);
             text(526 - text_w(hd[lang][4], 2), y, hd[lang][4], C_YELLOW, 2);
-            text(620 - text_w(tr[lang], 2), y, tr[lang], C_YELLOW, 2);
+            text(604 - text_w(tr[lang], 2), y, tr[lang], C_YELLOW, 2);
             hline(16, 623, y + 18, C_BRASS + 3);
         }
         for (i = first, row = 6; i < NMIS && row < 21; i++) {
@@ -158,10 +158,10 @@ void log_view(void)
                 sprintf(b, "%ld", (e[0] | e[1] << 8) * 100L); text(390 - text_w(b, 2), y, b, C_RED, 2);
                 sprintf(b, "%d", e[2] & 31); text(462 - text_w(b, 2), y, b, C_RED, 2);
                 sprintf(b, "%d", e[2] >> 5); text(526 - text_w(b, 2), y, b, C_RED, 2);
-                if (bonus_of_mission(i) >= 0 && (car_bonus >> bonus_of_mission(i) & 1)) text(540, y, "B", C_YELLOW, 2);   /* bonus task done */
+                if (bonus_of_mission(i) >= 0 && (car_bonus >> bonus_of_mission(i) & 1)) text(608, y, "B", C_YELLOW, 2);   /* bonus task done, after the attempts (EP 227) */
             }
             if (e[3]) sprintf(b, "%d", e[3]); else strcpy(b, S(l_dash4));
-            text(620 - text_w(b, 2), y, b, C_WHITE, 2);
+            text(604 - text_w(b, 2), y, b, C_WHITE, 2);
             row++;
         }
         sprintf(b, "%s%ld%s%s%d%s%s%d%s", S(l_tot), car_tons * 100L, S(h_brt), S(l_comma), car_ships, S(l_ships), S(l_comma), planes, S(o_lair));

@@ -228,11 +228,11 @@ static void help_task(void)
         scr_text(17, 1, 2, S(o_rad));
         text(16 + text_w(S(o_rad), 2), scr_row_y(17), b, C_WHITE, 2);
     }
-    if (bonus_hline(b, sizeof b)) {     /* the bonus task, once told */
+    if (bonus_hline(b, sizeof b)) {     /* the bonus task of a career mission, its state below (EP 227) */
         int i = bonus_idx();
         scr_text(19, 1, 2, S(b_hpg));
         text(16 + text_w(S(b_hpg), 2), scr_row_y(19), SI(S_bt_0 + i), C_WHITE, 2);
-        text(16 + text_w(S(b_hpg), 2), scr_row_y(20), bn_st == 3 ? S(b_done) : S(b_run), bn_st == 3 ? C_GREEN : C_YELLOW, 2);
+        text(16 + text_w(S(b_hpg), 2), scr_row_y(20), b, bn_st == 3 ? C_GREEN : bn_st == 4 ? C_RED : C_YELLOW, 2);
     }
     scr_text(15, 1, 2, S(h_wx));
     wx_text(b);
