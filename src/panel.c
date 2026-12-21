@@ -339,6 +339,11 @@ static void draw_chart(void)
     }
     if (map_xy(sub_x, sub_y, &sx, &sy)) {
         int ex, ey;
+        if ((u8)((view_brg >> 8) - (sub_head >> 8) + 1) > 2) {   /* where we are looking (bridge/periscope): a dashed red line */
+            int k, vx, vy;
+            dpt(sx, sy, 20, (view_brg >> 8), &vx, &vy);
+            for (k = 4; k <= 20; k++) if ((k / 2) & 1) pset(sx + (vx - sx) * k / 20, sy + (vy - sy) * k / 20, C_RED), pset(sx + (vx - sx) * k / 20 + 1, sy + (vy - sy) * k / 20, C_RED);
+        }
         dpt(sx, sy, 12, (sub_head >> 8), &ex, &ey);
         line(sx, sy, ex, ey, C_BLACK);
         disc(sx, sy, 3, C_BLACK);
@@ -361,7 +366,7 @@ void panel_draw(void)
         static int32_t last[40];
         int32_t sg[40];
         int n = 0;
-        sg[n++] = sub_depth >> 8; sg[n++] = abs16(sub_spd) >> 4; sg[n++] = sub_head >> 6; sg[n++] = telegraph;
+        sg[n++] = sub_depth >> 8; sg[n++] = abs16(sub_spd) >> 4; sg[n++] = sub_head >> 6; sg[n++] = view_brg >> 9; sg[n++] = telegraph;
         sg[n++] = battery >> 8; sg[n++] = air; sg[n++] = oxygen >> 8; sg[n++] = fuel >> 8; sg[n++] = ballast;
         sg[n++] = damage; sg[n++] = tubes[0] | tubes[1] << 8 | tubes[2] << 16 | (u32)tubes[3] << 24; sg[n++] = reserve;
         sg[n++] = tdepth; sg[n++] = rudder; sg[n++] = planes; sg[n++] = time_scale; sg[n++] = engine;
