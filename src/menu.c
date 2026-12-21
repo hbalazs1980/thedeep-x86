@@ -130,6 +130,7 @@ static int item_y(int c, int n)
     return box_y(n) + 30 + c * sp + (h - sp * n) / 2;
 }
 static u8 menu_on;
+static const char *mn_note;       /* a warning line under the title, or 0 */
 void menu_draw(void)
 {
     int c, y0 = box_y(mn_n), h = MSG_Y - y0, y;
@@ -142,6 +143,7 @@ void menu_draw(void)
     hline(0, 639, y0 + 2, C_BRASS);
     text_c(y0 + 8, SI(mn_title), C_BRASS + 7, 2);
     hline(160, 479, y0 + 27, C_BRASS + 3);
+    if (mn_note) text_c(y0 + 40, mn_note, C_RED, text_w(mn_note, 2) <= 620 ? 2 : 1);
     for (c = 0; c < mn_n; c++) {
         const char *s = item_str(mn_def[c], buf);
         int yy = item_y(c, mn_n), w = text_w(s, 2);
@@ -299,7 +301,13 @@ static int mode_menu(void)
         if (c == 2) return GM_RAND;
         /* KARRIER: a new career; one already running is only replaced after a yes (like the EP);
            continuing it is the main menu's KARRIER FOLYTATÁSA */
-        if (career_load() && menu_run(cf, 2, S_s_mcnew, 1) != 0) continue;
+        if (career_load()) {        /* warn: an unsaved career is lost (his wish, like the EP) */
+            int r;
+            mn_note = S(s_cwarn);
+            r = menu_run(cf, 2, S_s_mcnew, 1);
+            mn_note = 0;
+            if (r != 0) continue;
+        }
         if (career_new()) return GM_CAREER;
     }
 }

@@ -627,6 +627,7 @@ enum {
     S_s_dock,
     S_s_noact,
     S_s_cyes,
+    S_s_cwarn,
     S_bt_0,
     S_bt_1,
     S_bt_2,
