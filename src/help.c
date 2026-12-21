@@ -339,7 +339,7 @@ void dmg_show(void)
         sprintf(b, "%d%%", v);
         text(37 * 16 - text_w(b, 2) + 16, scr_row_y(row), b, (u8[]){0, C_GREEN, C_YELLOW, C_RED}[sec_col(i)], 2);
         if (v < 50) { e = SI(ef[i]); ec = 3; if (i == 1 && v < 25) e = S(d_e1b); }
-        scr_text1(row + 1, 10, ec, e);
+        if (v < 50) scr_text1(row + 1, 10, ec, e);   /* sections in order get no IN ORDER line (EP 251) */
     }
     if (!damage) scr_text(22, 1, 2, S(d_allok));
     else if (docked) {
