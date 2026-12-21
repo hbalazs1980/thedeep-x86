@@ -69,6 +69,144 @@ static int row_of(int ys, double m) { return ys + (int)(m * OS_PX); }
 
 static double hashf(int i) { u32 h = (u32)i * 2654435761u; h ^= h >> 15; return (h & 1023) / 1023.0; }
 
+/* ---------------------------------------------------------------- a surface ship passing over us
+   80 m long, hull 3 m above the water and 5 m below (EP 243/245), true scale 6 px/m.  Seen from the
+   side under water: plated hull with strakes and seams, boot-topping, bilge keel, rudder and a turning
+   screw; above the water the hull with portholes and hawse pipe, and her superstructure by type
+   (bridge house, funnel, masts with derricks; destroyers low with guns, two funnels). */
+static int ps_ys, ps_xa, ps_len, ps_sgn;
+static double ps_e;                     /* |cos| of her heading against ours: foreshortening */
+static void psp(int x, int y, int c) { if (x >= 0 && x < 640 && y >= 0 && y < VIEW_H) fb[VYR(y) * SCR_W + x] = c; }
+/* along-hull position (m from her stern, 0..80) -> screen x */
+static int ps_x(double m) { double v = m / 80.0; if (ps_sgn < 0) v = 1 - v; return ps_xa + (int)(v * ps_len); }
+/* a box from m0..m1 along the hull, h0..h1 metres above the water (h1 > h0) */
+static void ps_box(double m0, double m1, double h0, double h1, int c)
+{
+    int xa = ps_x(m0), xb = ps_x(m1), y0 = ps_ys - (int)(h1 * OS_PX), y1 = ps_ys - (int)(h0 * OS_PX), x, y;
+    if (xa > xb) { int t = xa; xa = xb; xb = t; }
+    if (xb - xa < 1) xb = xa + 1;
+    for (y = y0; y < y1; y++) for (x = xa; x < xb; x++) psp(x, y, c);
+}
+static void ps_mast(double m, double h0, double h1, int c)
+{
+    int x = ps_x(m), y;
+    for (y = ps_ys - (int)(h1 * OS_PX); y < ps_ys - (int)(h0 * OS_PX); y++) { psp(x, y, c); psp(x + 1, y, c); }
+}
+static void ps_line(double m0, double h0, double m1, double h1, int c)
+{
+    int x0 = ps_x(m0), y0 = ps_ys - (int)(h0 * OS_PX), x1 = ps_x(m1), y1 = ps_ys - (int)(h1 * OS_PX), n, k;
+    n = abs(x1 - x0) > abs(y1 - y0) ? abs(x1 - x0) : abs(y1 - y0);
+    if (n < 1) n = 1;
+    for (k = 0; k <= n; k++) psp(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, c);
+}
+
+static void passing_ship(u8 *ix, int ys, int far_)
+{
+    int type = ix[SH_TYPE], x, y, wl = 0;
+    int esc = type == T_DESTROYER || type == T_TORPBOAT || type == T_ALLYDD;
+    int white = type == T_HOSP;
+    int dk = far_ ? C_HULL + 4 : C_HULL + 2, mid = far_ ? C_HULL + 5 : C_HULL + 4, lt = far_ ? C_HULL + 7 : C_HULL + 7;
+    int deck = 3, xa = ps_xa, xb = ps_xa + ps_len;
+    if (white) { dk = C_HULL + 8; mid = C_HULL + 9; lt = C_HULL + 10; }
+    /* the hull, column by column */
+    for (x = xa < 0 ? 0 : xa; x <= xb && x < 640; x++) {
+        double u = (double)(x - xa) / (ps_len + 1), v = ps_sgn > 0 ? u : 1 - u, m = v * 80;
+        int top, bot, yb = ys + 5 * OS_PX;
+        double sheer = v > 0.8 ? (v - 0.8) * 6 : v < 0.12 ? (0.12 - v) * 6 : 0;   /* raised forecastle and poop */
+        top = ys - (int)((deck + sheer * ps_e) * OS_PX);
+        bot = yb;
+        if (v > 0.86) bot = yb - (int)((v - 0.86) / 0.14 * (yb - ys + OS_PX) * ps_e);              /* raked stem */
+        else if (v < 0.07) bot = yb - (int)((0.07 - v) / 0.07 * 3 * OS_PX * ps_e);                 /* cut-up stern */
+        if (v > 0.015 && v < 0.035 && ps_e > 0.3) bot = yb;                                          /* rudder */
+        for (y = top; y <= bot; y++) {
+            int c;
+            if (y < ys) {
+                int hy = ys - y;
+                c = y - top < 2 ? lt : hy < 2 ? (white ? C_HULL + 3 : C_BLACK) : dk;   /* sheer strake, boot-topping */
+                if (white && hy >= 6 && hy < 12) c = C_GREEN;                          /* hospital ship's green band */
+                if (!far_ && ((int)(m * 8) % 64) == 0 && y - top >= 2 && hy >= 2) c = mid;          /* plate seams */
+            } else {
+                double r = (double)(y - ys) / (yb - ys + 1);
+                int lv = (int)(7 - 6 * r) - (far_ ? 3 : 0);
+                if (y >= bot - 1) lv += 2;                               /* light on the bilge */
+                if (y < ys + 2) lv = 0;                                  /* boot-topping */
+                else if (!far_ && ((y - ys) % 9) == 0) lv -= 1;          /* strakes */
+                else if (!far_ && ((int)(m * 8) % 64) == 0) lv -= 1;     /* plate seams */
+                c = K_UW + (lv < 0 ? 0 : lv > 11 ? 11 : lv);
+            }
+            psp(x, y, c);
+        }
+        wl++;
+    }
+    if (!wl) return;
+    /* bilge keel along the middle, hawse pipe and anchor at the bow, portholes */
+    if (ps_e > 0.3) {
+        int y = ys + (int)(4.2 * OS_PX);
+        for (x = ps_x(ps_sgn > 0 ? 24 : 56); x != ps_x(ps_sgn > 0 ? 56 : 24); x += ps_sgn > 0 ? 1 : -1) { psp(x, y, K_UW); psp(x, y + 1, K_UW + 1); }
+        ps_box(74, 75.5, 1.4, 2.4, C_BLACK);                 /* hawse pipe */
+        ps_line(74.7, 1.4, 74.7, 0.4, C_DGREY);              /* anchor chain to the anchor */
+        ps_box(74.1, 75.3, 0.2, 0.6, C_DGREY);
+        if (!esc) { double m; for (m = 14; m < 70; m += esc ? 99 : 3.2) if (m < 34 || m > 46) ps_box(m, m + 0.5, 1.6, 2.0, white ? C_HULL + 2 : C_HULL + 8); }
+        {   /* the screw: four blades turning */
+            int sx = ps_x(4.5), sy = ys + (int)(3.4 * OS_PX), ph = frame_cnt & 3, h = ph == 0 ? 16 : ph == 2 ? 6 : 11;
+            rectfill(sx - 1, VYR(sy - h / 2), 3, h, K_UW + 1);
+            rectfill(sx - 3, VYR(sy - 2), 7, 4, K_UW + 2);
+            psp(sx, sy, K_UW + 4);
+        }
+        ps_box(1.2, 4.0, -4.8, -1.5, K_UW + 2);              /* rudder blade */
+        if (white) { double m; for (m = 26; m < 60; m += 26) { ps_box(m, m + 2.4, 0.5, 1.0, C_RED); ps_box(m + 0.95, m + 1.45, 0.05, 1.45, C_RED); } }   /* red crosses */
+    }
+    /* the superstructure (only where the sky is in the picture) */
+    if (ys - 24 * OS_PX > VIEW_H || ys < 0) return;
+    {
+        int fc = white ? C_HULL + 9 : mid, fl = white ? C_HULL + 10 : lt, fun = white ? C_HULL + 8 : C_HULL + 3;
+        if (esc) {      /* a destroyer / torpedo boat: low, bridge forward, two raked funnels, guns, a mast */
+            ps_box(52, 62, deck + 0.4, deck + 3.4, fc); ps_box(55, 61, deck + 3.4, deck + 5.6, fc);
+            ps_box(55, 61, deck + 5.0, deck + 5.6, fl);
+            ps_box(54.5, 61.5, deck + 4.1, deck + 4.6, C_BLACK);             /* bridge windows */
+            ps_box(36, 40, deck, deck + 7.0, fun); ps_box(36, 40, deck + 6.2, deck + 7.0, C_BLACK);
+            ps_box(26, 30, deck, deck + 6.4, fun); ps_box(26, 30, deck + 5.6, deck + 6.4, C_BLACK);
+            ps_box(64, 67, deck, deck + 1.8, fc); ps_line(66, deck + 1.2, 71, deck + 1.6, C_BLACK);   /* A gun */
+            ps_box(12, 15, deck, deck + 1.8, fc); ps_line(13, deck + 1.2, 8, deck + 1.6, C_BLACK);    /* Y gun */
+            ps_box(18, 24, deck, deck + 1.2, fc);                                                      /* torpedo tubes */
+            ps_mast(50, deck + 5.6, deck + 14, C_BLACK); ps_line(50, deck + 12, 47, deck + 12, C_BLACK);
+            ps_line(50, deck + 14, 4, deck + 1, C_DGREY);                                              /* aerial */
+        } else {        /* merchant / tanker / hospital: bridge house, funnel, masts and derricks */
+            double bm = type == T_TANKER ? 50 : 40;                 /* tankers: bridge forward of midships, engines aft */
+            double fm = type == T_TANKER ? 8 : bm - 8;
+            ps_box(bm - 7, bm + 7, deck, deck + 2.6, fc); ps_box(bm - 6, bm + 6, deck + 2.6, deck + 5.0, fc);
+            ps_box(bm - 4, bm + 5, deck + 5.0, deck + 7.2, fc); ps_box(bm - 4.5, bm + 5.5, deck + 7.0, deck + 7.4, fl);
+            for (x = 0; x < 6; x++) ps_box(bm - 3.4 + x * 1.5, bm - 2.6 + x * 1.5, deck + 5.8, deck + 6.6, C_BLACK);   /* bridge windows */
+            ps_box(bm - 6.5, bm + 6.5, deck + 2.4, deck + 2.7, fl);      /* boat deck rail */
+            ps_box(bm - 5, bm - 2, deck + 2.7, deck + 3.6, white ? C_HULL + 8 : C_HULL + 9);   /* lifeboats */
+            ps_box(bm + 1, bm + 4, deck + 2.7, deck + 3.6, white ? C_HULL + 8 : C_HULL + 9);
+            if (type == T_TANKER) { ps_box(4, 16, deck, deck + 3.2, fc); ps_box(4, 16, deck + 3.0, deck + 3.4, fl); }
+            ps_box(fm - 2.5, fm + 2.5, deck + 2.6, deck + 10.5, fun);    /* funnel with its black top */
+            ps_box(fm - 2.5, fm + 2.5, deck + 9.2, deck + 10.5, C_BLACK);
+            if (white) ps_box(fm - 2.5, fm + 2.5, deck + 5.5, deck + 7.0, C_RED);
+            if (type == T_TANKER) {   /* catwalk and one mast */
+                ps_box(16, 70, deck + 1.6, deck + 1.8, C_DGREY);
+                ps_mast(66, deck, deck + 13, C_BLACK);
+            } else {                  /* two masts with derricks over the holds, forecastle */
+                ps_mast(62, deck, deck + 15, C_BLACK); ps_mast(20, deck, deck + 14, C_BLACK);
+                ps_line(62, deck + 1, 70, deck + 9, C_DGREY); ps_line(62, deck + 1, 54, deck + 8, C_DGREY);
+                ps_line(20, deck + 1, 28, deck + 8, C_DGREY); ps_line(20, deck + 1, 12, deck + 8, C_DGREY);
+                ps_box(61, 63, deck, deck + 1.2, fc); ps_box(19, 21, deck, deck + 1.2, fc);   /* winch houses */
+                ps_line(62, deck + 15, 79, deck + 1.5, C_DGREY); ps_line(20, deck + 14, 1, deck + 2, C_DGREY);   /* stays */
+                ps_line(62, deck + 14, 20, deck + 13, C_DGREY);                                                    /* aerial */
+            }
+            if (ix[SH_SPD + 1] && !white) {   /* smoke from the funnel, drifting aft */
+                int n;
+                for (n = 0; n < 40; n++) {
+                    double a = ((frame_cnt + n * 13) % 80) / 80.0;
+                    int px = ps_x(fm - ps_sgn * 0 - a * 18) , py = ps_ys - (int)((deck + 10.5 + a * 4) * OS_PX) - (int)(hashf(n) * 8 * (a + 0.3));
+                    psp(px + (int)(hashf(n + 9) * 10) - 5, py, a < 0.4 ? C_DGREY : C_GREY);
+                }
+            }
+        }
+    }
+}
+
 void render_ext(void)
 {
     int dep = sub_depth >> 8, off, by, ys, y, x, i, x0, pal_k;
@@ -145,7 +283,7 @@ void render_ext(void)
        5 m below (EP 243), along our axis at dist * cos(bearing - our heading); our bow is to the right */
     for (i = 0; i < MAX_SHIPS; i++) {
         u8 *ix = ships[i];
-        int dist = W16(ix, SH_DIST), cx, hl, xa, xb, yt, yb, sgn, wl;
+        int dist = W16(ix, SH_DIST), cx, hl, xa, xb, sgn, wl;
         double rb, rh, lat, fwd, ch;
         if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 160) continue;   /* (ships.c hull_touch: overlapping hulls are a collision) */
         rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
@@ -160,44 +298,9 @@ void render_ext(void)
         cx = 320 + (int)(fwd * OS_PX);
         xa = cx - hl; xb = cx + hl;
         if (xb < 0 || xa >= 640) continue;
-        yt = ys - 3 * OS_PX; yb = ys + 5 * OS_PX;
-        wl = 0;
-        for (x = xa < 0 ? 0 : xa; x <= xb && x < 640; x++) {
-            double u = (double)(x - xa) / (2 * hl + 1);  /* 0 stern .. 1 bow when sgn > 0 */
-            double v = sgn > 0 ? u : 1 - u, e = fabs(ch);
-            int y1, y2, top;
-            /* sheer rising to the bow, raked stem, cut-up stern; end-on she is all midship */
-            y1 = yt - (v > 0.8 ? (int)((v - 0.8) * 5 * OS_PX * e) : 0);
-            y2 = yb;
-            if (v > 0.86) y2 = yb - (int)((v - 0.86) / 0.14 * (yb - ys + OS_PX) * e);
-            else if (v < 0.07) y2 = yb - (int)((0.07 - v) / 0.07 * 3 * OS_PX * e);
-            if (v > 0.015 && v < 0.035 && e > 0.3) y2 = yb;          /* the rudder */
-            top = y1;
-            if (y1 < 0) y1 = 0;
-            for (y = y1; y <= y2 && y < VIEW_H; y++) {
-                int c;
-                if (y < ys) {                            /* above the water: dark steel, a light sheer strake */
-                    c = y - top < 2 ? C_HULL + 6 : y > ys - 3 ? C_BLACK : C_HULL + 2;
-                    if (lat > 100) c = C_HULL + 4;
-                } else {
-                    double r = (double)(y - ys) / (yb - ys + 1);
-                    int lv = (int)(7 - 6 * r) - (int)(lat / 28);
-                    if (y >= y2 - 1) lv += 2;           /* light catching the bilge */
-                    if (y < ys + 2) lv = 0;              /* boot-topping at the waterline */
-                    if (lat > 120) {                     /* far: only a shade in the water */
-                        double m = (y - ys) / (double)OS_PX;
-                        int wi = (int)(m * N_SEA / DEEP_M) + 3;
-                        c = C_SEA + (wi > N_SEA - 1 ? N_SEA - 1 : wi);
-                    } else c = K_UW + (lv < 0 ? 0 : lv > 11 ? 11 : lv);
-                }
-                fb[VYR(y) * SCR_W + x] = c;
-            }
-            wl++;
-        }
-        {   /* her screw, turning */
-            int sx = (sgn > 0 ? xa : xb) + sgn * (int)(0.06 * 2 * hl), sy = ys + (int)(3.6 * OS_PX), h = (frame_cnt & 2) ? 14 : 6;
-            if (sx >= 2 && sx < 638 && fabs(ch) > 0.3) { rectfill(sx - 1, VYR(sy - h / 2), 3, h, K_UW + 1); rectfill(sx - 3, VYR(sy - 1), 7, 3, K_UW + 2); }
-        }
+        ps_ys = ys; ps_xa = xa; ps_len = xb - xa; ps_sgn = sgn; ps_e = fabs(ch);
+        passing_ship(ix, ys, lat > 90);
+        wl = 1;
         if (wl && ix[SH_SPD + 1]) {                      /* her screw wash, behind the stern */
             int sx = sgn > 0 ? xa : xb, sy = ys + 4 * OS_PX, n;
             for (n = 0; n < 30; n++) {
