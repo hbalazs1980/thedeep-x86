@@ -141,7 +141,7 @@ void menu_draw(void)
     hline(0, 639, y0 + 1, C_BRASS + 3);
     hline(0, 639, y0 + 2, C_BRASS);
     text_c(y0 + 8, SI(mn_title), C_BRASS + 7, 2);
-    hline(160, 479, y0 + 27, C_BRASS + 3);
+    { int tw = text_w(SI(mn_title), 2) / 2 + 12; if (tw < 160) tw = 160; hline(320 - tw, 319 + tw, y0 + 27, C_BRASS + 3); }
     for (c = 0; c < mn_n; c++) {
         const char *s = item_str(mn_def[c], buf);
         int yy = item_y(c, mn_n), w = text_w(s, 2);
