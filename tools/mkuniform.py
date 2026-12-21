@@ -11,6 +11,7 @@ import os, sys, math
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mkofficer as MO
 from mkofficer import (W, H, XS, YS, fbm, vnoise, col, blend, smoothstep, ell, poly_mask, line_mask, fblur)
 
 NAVY = (28, 32, 58)
@@ -22,7 +23,7 @@ SLEEVES = (-1, 1)
 
 def sleeve_x(side, y):
     """centre of a sleeve at height y (it hangs a little outwards)"""
-    return CX + side * (300 + 0.10 * (y - 120))
+    return CX + side * (430 + 0.10 * (y - 120))      # wide apart: the medals fit on the breast (his wish)
 
 
 def wall(img):
@@ -45,8 +46,8 @@ def hanger(img):
 
 def jacket(img):
     sy = 120
-    body = poly_mask([(CX - 150, 60), (CX - 330, 110), (CX - 360, 200), (CX - 330, H), (CX + 330, H), (CX + 360, 200),
-                      (CX + 330, 110), (CX + 150, 60)], 2)
+    body = poly_mask([(CX - 150, 60), (CX - 440, 110), (CX - 470, 200), (CX - 440, H), (CX + 440, H), (CX + 470, 200),
+                      (CX + 440, 110), (CX + 150, 60)], 2)
     jl = 0.5 + 0.5 * smoothstep(CX - 400, CX + 400, XS) * 0.6 + 0.3 * np.exp(-((XS - CX + 120) / 300) ** 2)
     cloth = col(NAVY) * (0.6 + 0.6 * jl)[..., None] * (0.9 + 0.14 * fbm(W, H, 4, 91, 3))[..., None]
     blend(img, body, cloth, 1)
@@ -68,7 +69,7 @@ def jacket(img):
             blend(img, ell(bx - 3, by - 4, 3, 2.4), col((255, 244, 200)), 1)
             blend(img, line_mask([(bx - 4, by + 1), (bx + 4, by + 1)], 1.5, 0.4), col((120, 86, 30)), 0.8)
     # breast pocket welt (left breast, our right) under the ribbons
-    blend(img, line_mask([(CX + 150, 300), (CX + 262, 296)], 4, 1), col((14, 16, 30)), 0.7)
+    blend(img, line_mask([(CX + 124, 446), (CX + 324, 442)], 4, 1), col((14, 16, 30)), 0.7)
     # sleeves hanging at the sides
     for side in SLEEVES:
         top = 110
@@ -81,7 +82,7 @@ def jacket(img):
         blend(img, sl, col(NAVY) * shade[..., None] * (0.9 + 0.14 * fbm(W, H, 4, 92, 3))[..., None], 1)
         # seam with the body and folds at the elbow
         blend(img, line_mask([(sleeve_x(side, top) - side * 90, top), (sleeve_x(side, H) - side * 90, H)], 6, 3), col((8, 10, 22)), 0.6)
-        blend(img, line_mask([(CX + side * 196, 108), (CX + side * 320, 84), (CX + side * 404, 150)], 4, 3), col((70, 80, 124)), 0.35)
+        blend(img, line_mask([(CX + side * 196, 108), (CX + side * 430, 84), (CX + side * 514, 150)], 4, 3), col((70, 80, 124)), 0.35)
         for k in range(3):
             y = 300 + k * 26
             blend(img, line_mask([(sleeve_x(side, y) - 60, y), (sleeve_x(side, y) + 50, y + 14)], 3, 3), col((10, 12, 26)), 0.4)
@@ -130,8 +131,18 @@ RIBBONS = {
     'afr': [(210, 190, 140), (30, 40, 120), (190, 30, 30), (100, 150, 220), (210, 190, 140)],
 }
 MEDALS = [('vc', 0x40, 0x00), ('dso', 0x10, 0x20), ('dsc', 0x04, 0x08), ('star', 0x01, 0x80), ('afr', 0x02, 0x00)]
-RIB_X, RIB_Y = CX + 150, 210        # first ribbon (2x), step RIB_STEP
-RIB_W, RIB_H, RIB_STEP = 50, 22, 58
+RIB_X, RIB_Y = CX + 118, 210        # first ribbon (2x), step RIB_STEP: all five between the buttons and the sleeve
+RIB_W, RIB_H, RIB_STEP = 40, 22, 46
+MED_K = 0.8                         # medal size
+
+
+def shrink(mx, my):
+    """draw the next shapes MED_K times smaller round (mx, my)"""
+    MO.XS, MO.YS = mx + (XS - mx) / MED_K, my + (YS - my) / MED_K
+
+
+def unshrink():
+    MO.XS, MO.YS = XS, YS
 
 
 def medal(img, kind, x):
@@ -141,7 +152,8 @@ def medal(img, kind, x):
         blend(img, ((XS >= x + i * RIB_W / 5) & (XS < x + (i + 1) * RIB_W / 5 + 0.5) & (YS > RIB_Y) & (YS < RIB_Y + RIB_H + 34)).astype(float)
               * smoothstep(RIB_Y + RIB_H + 34, RIB_Y + RIB_H + 26, YS), col(c) * 0.92, 1)
     blend(img, ((XS >= x) & (XS < x + RIB_W) & (np.abs(YS - RIB_Y - 1) < 1.5)).astype(float), col((255, 255, 255)), 0.25)
-    mx, my = x + RIB_W / 2, RIB_Y + RIB_H + 54
+    mx, my = x + RIB_W / 2, RIB_Y + RIB_H + 50
+    shrink(mx, my)
     if kind == 'vc':          # bronze cross pattee
         c = col((150, 104, 50))
         for a in range(4):
@@ -170,6 +182,7 @@ def medal(img, kind, x):
         blend(img, poly_mask(p, 1), col((176, 128, 60)), 1)
         blend(img, ell(mx, my, 9, 9), col((210, 160, 80)), 1)
     blend(img, ell(mx - 6, my - 8, 5, 4), col((255, 240, 200)), 0.5)
+    unshrink()
 
 
 # bonus-only decorations (EP design 2026-12-21): a second row of ribbon bars above the medals
@@ -210,7 +223,8 @@ def medal2(img, kind, x):
     blend(img, ((XS >= x) & (XS < x + RIB_W) & (np.abs(YS - y0 - 1) < 1.5)).astype(float), col((255, 255, 255)), 0.25)
     if kind == 'croix':        # the bronze palm on the ribbon
         blend(img, ell(x + RIB_W / 2, y0 + 14, 9, 4), col((176, 128, 60)), 1)
-    mx, my = x + RIB_W / 2, y0 + RIB_H + 54
+    mx, my = x + RIB_W / 2, y0 + RIB_H + 50
+    shrink(mx, my)
     bronze, light = col((160, 112, 56)), col((206, 158, 86))
     if kind == 'greek':        # silver cross with crossed swords (EP 228)
         silver, sl = col((196, 200, 208)), col((236, 240, 244))
@@ -253,6 +267,7 @@ def medal2(img, kind, x):
         blend(img, ell(mx, my, 9, 9), col((180, 30, 40)), 1)
         blend(img, ell(mx, my, 5, 5), col(GOLD), 1)
     blend(img, ell(mx - 6, my - 8, 5, 4), col((255, 240, 200)), 0.5)
+    unshrink()
 
 
 def bar(img, x):

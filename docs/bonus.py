@@ -40,7 +40,7 @@ MEDALS = [  # HU, EN, HU when, EN when, ribbon HU, ribbon EN
 
 
 def make(D, OUT, lang):
-    im = Image.open('%s/shots/bnribbon_%s.png' % (D, lang)).convert('RGB').crop((388, 98, 542, 216))
+    im = Image.open('%s/shots/bnribbon_%s.png' % (D, lang)).convert('RGB').crop((372, 98, 500, 216))
     im.resize((im.width * 3, im.height * 3), Image.NEAREST).save('%s/img/bnribz_%s.png' % (OUT, lang))
 
 

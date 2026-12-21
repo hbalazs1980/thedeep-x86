@@ -60,7 +60,7 @@ void uniform_page(void)
         if (!(car_medals & med_bits[i][0])) continue;
         blit_patch(uni_med_box[i], uni_med[i], slot * UNI_STEP, 0, 1);
         if (med_bits[i][1] && (car_medals & med_bits[i][1])) {      /* bar / oak leaf on the ribbon */
-            int bx = uni_med_box[i][0] + slot * UNI_STEP + 12, by = uni_med_box[i][1] + 4;
+            int bx = uni_med_box[i][0] + slot * UNI_STEP + 9, by = uni_med_box[i][1] + 4;
             rectfill(bx - 1, by, 5, 3, UNI_GOLD);
             if (i == 1 && (bonus_medals(car_bonus) & 32)) rectfill(bx - 1, by + 5, 5, 3, UNI_GOLD);   /* second bar to the DSO */
         }
