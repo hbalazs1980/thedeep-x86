@@ -169,7 +169,7 @@ static void passing_ship(u8 *ix, int ys, int far_)
             ps_box(64, 67, deck, deck + 1.8, fc); ps_line(66, deck + 1.2, 71, deck + 1.6, C_BLACK);   /* A gun */
             ps_box(12, 15, deck, deck + 1.8, fc); ps_line(13, deck + 1.2, 8, deck + 1.6, C_BLACK);    /* Y gun */
             ps_box(18, 24, deck, deck + 1.2, fc);                                                      /* torpedo tubes */
-            ps_mast(50, deck + 5.6, deck + 14, C_BLACK); ps_line(50, deck + 12, 47, deck + 12, C_BLACK);
+            ps_mast(50, deck + 5.6, deck + 14, C_BLACK);
             ps_line(50, deck + 14, 4, deck + 1, C_DGREY);                                              /* aerial */
         } else {        /* merchant / tanker / hospital: bridge house, funnel, masts and derricks */
             double bm = type == T_TANKER ? 50 : 40;                 /* tankers: bridge forward of midships, engines aft */
