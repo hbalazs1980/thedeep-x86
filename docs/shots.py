@@ -94,6 +94,9 @@ SHOTS = {
   'u_r3': ({'THEDEEP_UNIFORM': '3 0'}, 'wait 30;shot'),
   'u_r4': ({'THEDEEP_UNIFORM': '4 0'}, 'wait 30;shot'),
   'u_r5': ({'THEDEEP_UNIFORM': '5 0'}, 'wait 30;shot'),
+  'harbx1':   (still('10 0 0 5800 59200 225 0 0'), 'wait 30;shot'),
+  'harbl':    (still('10 2 0 5800 59200 220 0 0'), 'wait 30;shot'),
+  'harbr':    (still('10 2 0 5800 59200 232 0 0'), 'wait 30;shot'),
   'progress': ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;shot'),
   'hof':      ({'THEDEEP_LOG': '1'}, 'wait 40;press SPACE;wait 30;shot'),
 }
