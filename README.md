@@ -1,7 +1,7 @@
 # THE DEEP – PC 486 DOS változat
 
 Valós idejű tengeralattjáró-szimulátor: a Királyi Haditengerészet HMS UNDERTOW nevű U-osztályú tengeralattjárója Máltáról, 1940–1944.
-Az Enterprise 128-as THE DEEP teljes átirata 486-os PC-re: ugyanaz a 35 küldetés, a karrier, a kiképzés és a szabad őrjárat,
+Az Enterprise 128-as THE DEEP teljes átirata 486-os PC-re: ugyanaz a 35 küldetéses karrier 10 bónuszfeladattal, kadéttól sorhajókapitányig 13 kitüntetéssel, a kiképzés és a szabad őrjárat,
 új, részletes **640×480-as, 256 színű VGA grafikával** és **Sound Blaster** hanggal.
 
 ## Rendszerkövetelmény

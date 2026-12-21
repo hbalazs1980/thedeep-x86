@@ -108,7 +108,7 @@ CH21 = {'hu': '''<h2 class="brk">21. A technológia és a kihívások</h2>
 <p>Ez a fejezet a PC-s átirat hátterét mutatja be. A játékhoz nem kell elolvasni.</p>
 <h3>Az eredeti: Enterprise 128</h3>
 <p>A THE DEEP eredetileg Enterprise 128-ra készült, Z80 assemblyben (128 KB RAM, 4 színű periszkópkép soronkénti palettákkal).
-A PC-s változat ennek a játéknak a teljes átirata: ugyanaz a 35 küldetés, ugyanazok a hajók, fegyverek, szabályok, a kiképzés és a karrier.
+A PC-s változat ennek a játéknak a teljes átirata: ugyanaz a 35 küldetés, ugyanazok a hajók, fegyverek, szabályok, a kiképzés és a karrier: 35 küldetéses karrier 10 bónuszfeladattal, kadéttól sorhajókapitányig 13 kitüntetéssel.
 A szövegek, a küldetések, a térkép és a tengerfenék adatai közvetlenül az Enterprise-os forrásból készülnek, így a két változat tartalma egyezik.</p>
 <h3>C és 32 bites védett mód</h3>
 <p>A PC-s program C nyelven készült (DJGPP, GCC 12), 486-os processzorra optimalizálva, a legforróbb rajzoló részek assemblyben.
@@ -135,7 +135,7 @@ Ezzel készült a kézikönyv összes képe is. A DOS-os változatot DOSBoxban t
 <p>This chapter describes the background of the PC version. You do not need it to play.</p>
 <h3>The original: Enterprise 128</h3>
 <p>THE DEEP was first written for the Enterprise 128 in Z80 assembly (128 KB RAM, a 4-colour periscope picture with per-row palettes).
-The PC version is a complete port of that game: the same 35 missions, ships, weapons, rules, training and career.
+The PC version is a complete port of that game: the same 35 missions, ships, weapons, rules, training and career: a 35-mission career with 10 bonus tasks, from Midshipman to Captain with 13 decorations.
 The texts, missions, chart and seabed data are generated straight from the Enterprise source, so both versions have the same content.</p>
 <h3>C and 32-bit protected mode</h3>
 <p>The PC program is written in C (DJGPP, GCC 12), optimised for the 486, with the hottest drawing code in assembly.
