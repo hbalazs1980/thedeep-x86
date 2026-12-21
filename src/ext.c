@@ -144,7 +144,7 @@ void render_ext(void)
         u8 *ix = ships[i];
         int dist = W16(ix, SH_DIST), cx, hl, xa, xb, yt, yb, sgn, wl;
         double rb, rh, lat, fwd, ch;
-        if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 160) continue;
+        if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 160) continue;   /* (ships.c hull_touch: overlapping hulls are a collision) */
         rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
         fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
         rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
