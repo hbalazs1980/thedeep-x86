@@ -8,7 +8,7 @@ F = {
                    'Left: the main menu; right: choosing the game mode (NEW GAME).'),
  'v26__settings.png': (['settings', 'settings2'], 'A három oldalas BEÁLLÍTÁSOK almenü első két oldala: balra nehézség, nyelv, irányítás, billentyűk; jobbra zene, játékzene, égbolt, szonárcsippanás. A 3. oldalon a célzási segéd és a térképjelölések.',
                        'The first two pages of the three-page SETTINGS submenu: left difficulty, language, controls, keys; right music, game music, sky, sonar ping. Page 3 holds the aiming aid and the chart contacts.'),
- 'v17__keys.png': (['keys'], 'A billentyűk oldala: a LASSABB kiválasztva, a játék az új billentyűt várja (NYOMD MEG AZ ÚJ BILLENTYŰT!).',
+ 'v17__keys.png': (['keys'], 'A billentyűk oldala: a LASSABB kiválasztva, a játék az új billentyűt várja (NYOMJ ÚJ BILLENTYŰT!).',
                    'The keys page: SLOWER selected, the game waits for the new key (PRESS THE NEW KEY!).'),
  'v51__slots.png': (['savemenu', 'slots'], 'Balra a főmenü JÁTÉKÁLLÁS almenüje (betöltés, mentés), jobbra az öt mentési hely betöltéskor (F2 játék közben, vagy a főmenüből).',
                     'Left: the SAVED GAMES submenu of the main menu (load, save); right: the five save slots when loading (F2 in the game, or from the main menu).'),

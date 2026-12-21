@@ -236,4 +236,14 @@ def apply(s, hu, sub):
         s = sub(s, 'i.e. turn the periscope line under the yellow ▼, chapter 10), <kbd>SPACE</kbd> torpedo (it runs where the periscope looks)', 'i.e. looking ahead, turn the boat until the yellow ▼ is on the line, chapter 10), <kbd>SPACE</kbd> torpedo (it always runs along the bow)')
         s = sub(s, "shows where to put the periscope's vertical line to fire.", "shows the direction the torpedo has to be fired in. Looking ahead (<kbd>R</kbd>) the vertical line is the bow: turn the boat until the ▼ is on the line.")
         s = sub(s, 'with 2, one along the view and one just to the right', 'with 2, one along the bow and one just to the right')
+    # BUILD 77: EP 240: shorter Hungarian labels, the 63-element harbour (Floriana, dockyard crane)
+    if hu:
+        for a, b in (('KILÉPÉS A JÁTÉKBÓL', 'KILÉPÉS'), ('BILLENTYŰK ÁTDEFINIÁLÁSA', 'BILLENTYŰK'),
+                     ('JÁTÉKÁLLÁS BETÖLTÉSE', 'BETÖLTÉS'), ('JÁTÉKÁLLÁS MENTÉSE', 'MENTÉS'),
+                     ('NYOMD MEG AZ ÚJ BILLENTYŰT!', 'NYOMJ ÚJ BILLENTYŰT!'),
+                     ('T IDŐGYORSÍTÁS', 'T GYORSÍT'), ('F1 MENTÉS  F2 BETÖLTÉS', 'F1 MENT  F2 BETÖLT')):
+            s = s.replace(a, b)
+        s = sub(s, 'két harangtornya. A rajz valódi arányokon alapul (kb. 860 m széles)', 'két harangtornya, utána <b>Floriana</b> házai, a jobb szélen pedig a hajógyár darujának gémje. A rajz valódi arányokon alapul (63 elem, kb. 1,6 km széles)')
+    else:
+        s = sub(s, "two belfries of St John's Co-Cathedral. The drawing is based on the real proportions (about 860 m wide)", "two belfries of St John's Co-Cathedral, then the houses of <b>Floriana</b> and, at the right-hand end, the jib of the dockyard crane. The drawing is based on the real proportions (63 elements, about 1.6 km wide)")
     return s

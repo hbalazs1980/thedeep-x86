@@ -889,14 +889,22 @@ static void mound_paint(int c)
    Fort Ricasoli's long low wall, the breakwater light, the entrance with Fort St Angelo
    deep inside, St Elmo light and Fort St Elmo's bastion, then Valletta on its bastions:
    houses, the Carmelite dome, St Paul's spire, the co-cathedral's two belfries.
-   Units 16 m wide, 4 m high; the dock mark is at unit 24 (mid entrance). */
-enum { HK_WALL, HK_LIGHT, HK_GAP, HK_FAR, HK_FART, HK_HOUSE, HK_DOME, HK_SPIRE, HK_BELF };
+   EP 240: 63 blocks, 1.6 km (Ricasoli, breakwater light, St Angelo, St Elmo, Valletta,
+   the Carmelite dome, St Paul's spire, St John's towers, Floriana, the dockyard crane).
+   Units 16 m wide, 4 m high (drawn the same size, as the EP); the mark (St Angelo) is at unit 28. */
+enum { HK_WALL, HK_LIGHT, HK_GAP, HK_FAR, HK_FART, HK_TOWER, HK_CRANE, HK_HOUSE, HK_DOME, HK_SPIRE, HK_BELF };
 static const u8 hb_el[][3] = {
-    {8, 3, HK_WALL}, {7, 4, HK_WALL}, {3, 1, HK_WALL}, {1, 5, HK_LIGHT}, {2, 0, HK_GAP},
-    {3, 5, HK_FAR}, {1, 7, HK_FART}, {2, 0, HK_GAP}, {1, 6, HK_LIGHT}, {1, 1, HK_WALL},
-    {6, 4, HK_WALL}, {3, 8, HK_WALL}, {2, 10, HK_HOUSE}, {1, 12, HK_HOUSE}, {1, 15, HK_DOME},
-    {1, 12, HK_HOUSE}, {3, 10, HK_HOUSE}, {1, 18, HK_SPIRE}, {3, 9, HK_HOUSE}, {1, 13, HK_BELF},
-    {2, 10, HK_HOUSE}, {1, 13, HK_BELF}};
+    {2, 1, HK_WALL}, {3, 2, HK_WALL}, {4, 3, HK_WALL}, {1, 4, HK_TOWER}, {4, 3, HK_WALL}, {2, 4, HK_WALL},
+    {1, 2, HK_WALL}, {3, 1, HK_WALL}, {1, 3, HK_WALL}, {1, 6, HK_LIGHT}, {1, 2, HK_WALL}, {2, 0, HK_GAP},
+    {1, 3, HK_FAR}, {2, 5, HK_FAR}, {1, 7, HK_FART}, {1, 8, HK_FART}, {1, 7, HK_FART}, {2, 5, HK_FAR},
+    {1, 3, HK_FAR}, {2, 0, HK_GAP}, {1, 2, HK_WALL}, {1, 7, HK_LIGHT}, {2, 1, HK_WALL}, {1, 2, HK_WALL},
+    {2, 3, HK_WALL}, {4, 4, HK_WALL}, {1, 6, HK_WALL}, {2, 4, HK_WALL}, {1, 5, HK_WALL}, {2, 6, HK_WALL},
+    {1, 8, HK_WALL}, {2, 9, HK_WALL}, {1, 10, HK_WALL}, {2, 9, HK_WALL}, {1, 11, HK_HOUSE}, {1, 13, HK_HOUSE},
+    {1, 15, HK_HOUSE}, {1, 16, HK_DOME}, {1, 15, HK_HOUSE}, {1, 13, HK_HOUSE}, {2, 10, HK_HOUSE}, {1, 11, HK_HOUSE},
+    {2, 10, HK_HOUSE}, {1, 12, HK_HOUSE}, {1, 14, HK_HOUSE}, {1, 20, HK_SPIRE}, {1, 14, HK_HOUSE}, {2, 10, HK_HOUSE},
+    {1, 9, HK_HOUSE}, {2, 10, HK_HOUSE}, {1, 14, HK_HOUSE}, {1, 15, HK_BELF}, {2, 11, HK_HOUSE}, {1, 15, HK_BELF},
+    {1, 14, HK_HOUSE}, {2, 9, HK_HOUSE}, {2, 8, HK_HOUSE}, {3, 5, HK_HOUSE}, {1, 4, HK_HOUSE}, {2, 5, HK_HOUSE},
+    {2, 0, HK_GAP}, {2, 3, HK_WALL}, {1, 10, HK_CRANE}};
 static void hcol(int x, int h, int c)              /* one column of a building, h rows above the horizon */
 {
     int yy, ylo = VYR(HORIZON - 1);
@@ -921,10 +929,10 @@ static void harbour_draw(int zm)
     int xc, d8, k, night = is_night(), u0;
     int32_t pw, ph, x;                    /* 1/256 pixel per unit across, per unit up */
     if (!coast_at((int32_t)PORT_X - sub_x, (int32_t)PORT_Y - sub_y, 6000, &xc, &d8)) return;
-    pw = (int32_t)16 * 10432 * zm * 5 / 2 / d8;   /* 40.75 px per m at d8 = 1, x256; the town 2.5 x wide and */
-    ph = (int32_t)4 * 10432 * zm * 3 / d8;        /* 3 x high, like the hills: it has to read over them */
+    pw = (int32_t)16 * 10432 * zm * 13 / 10 / d8;  /* 40.75 px per m at d8 = 1, x256; 1.3 x wide, and a */
+    ph = pw / 2;                                /* 4 m height unit 2/3 of a width unit: 2.7 x high */
     if (pw < 64) return;                  /* under a quarter pixel a unit: too far to matter */
-    x = ((int32_t)xc << 8) - 24 * pw;
+    x = ((int32_t)xc << 8) - 28 * pw;
     u0 = (int)(pw >> 8); if (u0 < 1) u0 = 1;
     for (k = 0; k < (int)(sizeof hb_el / sizeof hb_el[0]); k++) {
         int kind = hb_el[k][2], xa = (int)(x >> 8), xb = (int)((x + hb_el[k][0] * pw) >> 8), xx;
@@ -947,6 +955,10 @@ static void harbour_draw(int zm)
                 c = night ? C_LAND + 15 : C_LAND + 1;
                 if (kind == HK_FAR && (xx < w / 6 || xx >= w - w / 6)) h = H * 3 / 4;
                 if (kind == HK_FART && (xx < w / 4 || xx >= w - w / 4)) h = H * 2 / 3;
+                break;
+            case HK_TOWER: if (t256 > 170) c = sh; break;
+            case HK_CRANE:                /* dockyard crane: a mast and its jib */
+                h = (t256 > 100 && t256 < 156) ? H : 0;
                 break;
             case HK_LIGHT:                /* slim white tower */
                 if (t256 < 80 || t256 > 176) h = H / 5; else c = night ? C_LAND + 15 : C_LAND + 0;
@@ -982,16 +994,23 @@ static void harbour_draw(int zm)
             hcol(X, h, c);
         }
         if (!night && kind == HK_LIGHT && H > 2) hpix(xa + w / 2, H, C_LAND + 15);       /* lantern */
+        if (kind == HK_CRANE) {          /* the jib reaching out over the water to the right */
+            int jl = (int)(2 * pw >> 8), j;
+            for (j = 0; j < jl; j++) { hpix(xa + w / 2 + j, H - 1, night ? C_LAND + 15 : C_LAND + 12); hpix(xa + w / 2 + j, H - 2 - (jl - j) / 4, night ? C_LAND + 15 : C_LAND + 12); }
+        }
         if (kind >= HK_HOUSE) {          /* Valletta stands on its bastions: the lower rows are the wall */
             int hb2 = (int)(7 * ph >> 8), yy;
+            if (hb2 > H * 7 / 10) hb2 = H * 7 / 10;
             for (xx = 0; xx < w; xx++) for (yy = 0; yy < hb2; yy++) hpix(xa + xx, yy, night ? C_LAND + 15 : (yy == hb2 - 1 ? C_LAND + 1 : C_LAND + 4));
             if (!night && u0 >= 2 && kind == HK_HOUSE)                                   /* windows above it */
                 for (yy = hb2 + 2; yy < H - 2; yy += 3)
                     for (xx = 1; xx < w - 1; xx += 2) hpix(xa + xx, yy, dk);
         }
-        if (!night && kind == HK_WALL && u0 >= 2 && H > 6) {                            /* embrasures */
-            int yy = H - 3;
-            for (xx = 2; xx < w - 2; xx += 4) hpix(xa + xx, yy, dk);
+        if (!night && kind == HK_WALL && u0 >= 2 && H > 6) {                            /* embrasures, masonry courses, the sea-washed foot */
+            int yy;
+            for (xx = 2; xx < w - 2; xx += 4) hpix(xa + xx, H - 3, dk);
+            for (yy = 3; yy < H - 4; yy += 4) for (xx = 1 + (yy & 4); xx < w - 1; xx += 9) hpix(xa + xx, yy, C_LAND + 5);
+            for (xx = 0; xx < w; xx++) hpix(xa + xx, 0, C_LAND + 12);
         }
         if (!night && kind == HK_WALL && H > 2) for (xx = 0; xx < w; xx++) hpix(xa + xx, H - 1 - (xx < w / 8 + 1 || xx >= w - w / 8 - 1 ? 9999 : 0), C_LAND + 1);   /* cornice */
         x += hb_el[k][0] * pw;

@@ -29,7 +29,7 @@ EMM386 vagy más memóriakezelő mellett is fut. 8 MB-os gépen kb. 6,5 MB szaba
 </table>
 <p>Telepítés: másold a fájlokat egy könyvtárba (pl. <kbd>C:\\THEDEEP</kbd>), lépj be, és indítsd:</p>
 <p style="margin-left:16pt"><kbd>CD \\THEDEEP</kbd><br><kbd>THEDEEP</kbd></p>
-<p>A lemez legyen írható, különben a mentés nem működik. A főmenü <b>KILÉPÉS A JÁTÉKBÓL</b> pontja visszaad a DOS-ba.</p>
+<p>A lemez legyen írható, különben a mentés nem működik. A főmenü <b>KILÉPÉS</b> pontja visszaad a DOS-ba.</p>
 <p><b>Minta CONFIG.SYS és AUTOEXEC.BAT.</b> Az <kbd>INDITO\\MSDOS6</kbd> és az <kbd>INDITO\\DRDOS5</kbd> könyvtárban egy-egy kész
 indítófájl-pár van egy AWE64-es 486-oshoz. Ne másold rá vakon a sajátodra: vesd össze vele, és az útvonalakat (<kbd>C:\\DOS</kbd>,
 <kbd>C:\\DRDOS</kbd>, <kbd>C:\\CTCM</kbd>, <kbd>C:\\SB16</kbd>) igazítsd a gépedhez. Az MS-DOS 6-os változat induláskor menüt ad:

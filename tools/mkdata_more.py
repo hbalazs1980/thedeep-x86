@@ -26,7 +26,7 @@ def export_strings(G, write):
                ('s_unoc', 'CSAK KARRIER ESETÉN ELÉRHETŐ', 'ONLY AVAILABLE IN A CAREER'),
                ('s_msav', 'JÁTÉKÁLLÁS', 'SAVED GAMES'),
                ('s_mprog', 'ELŐREHALADÁS', 'PROGRESS'),
-               ('s_mgsav', 'JÁTÉKÁLLÁS MENTÉSE', 'SAVE GAME'),
+               ('s_mgsav', 'MENTÉS', 'SAVE GAME'),
                ('s_mprev', 'ELŐZŐ OLDAL', 'PREVIOUS PAGE'),
                ('s_mnext', 'KÖVETKEZŐ OLDAL', 'NEXT PAGE'),
                ('s_set1', 'BEÁLLÍTÁSOK  1/3', 'SETTINGS  1/3'),
