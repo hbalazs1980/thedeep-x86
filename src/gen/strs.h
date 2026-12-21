@@ -611,6 +611,7 @@ enum {
     S_s_muni,
     S_s_unoc,
     S_s_msav,
+    S_s_mprog,
     S_s_mgsav,
     S_s_mprev,
     S_s_mnext,

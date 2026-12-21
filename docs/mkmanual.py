@@ -99,6 +99,8 @@ def build(lang):
     image('legend', lang)
     image('menucar', lang)
     image('cconfirm', lang)
+    image('progress', lang)
+    image('menu', lang)
     for k in ('bnorders', 'bnradio', 'bnhpage', 'bndone', 'bndebr', 'bnuni'): image(k, lang)
     bonus.make(D, OUT, lang)
     legend.make(D, OUT, lang)

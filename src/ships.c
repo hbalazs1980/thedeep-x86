@@ -565,7 +565,7 @@ void fire_torpedo(void)
     if (reserve) { reserve--; *tube = 180; }
     ix[0] = 1;
     memcpy(ix + 2, sub_obj + 2, 6);
-    dir = (view_mode == 0) ? view_brg : sub_head;
+    dir = sub_head;                          /* always the bow tubes' way, wherever you look (his choice, EP 238) */
     ix[8] = (dir + 128) >> 8;
     W16(ix, 9) = 4570;
     c = 0;
@@ -577,6 +577,7 @@ void fire_torpedo(void)
     if (rnd() < b) c |= 2;
     ix[11] = c;
     fired_t = 60;
+    peri_rel = 0;                            /* the view swings ahead to watch it run */
     game_msg(S(m_fire), 1);
     snd_play(FX_TORP, PAN_C);
 }

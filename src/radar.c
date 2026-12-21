@@ -78,7 +78,7 @@ void rad_keys(void)
 }
 
 /* SPACE released: the transmitter in the radar view, else a torpedo salvo of
-   salvo_n + 1 torpedoes fanned 1.4 degrees apart round the aim */
+   salvo_n + 1 torpedoes fanned 1.4 degrees apart round the bow */
 void sv_fire(void)
 {
     int n, off, i;
@@ -90,11 +90,11 @@ void sv_fire(void)
     off = -(salvo_n >> 1);
     vb = view_brg; sh = sub_head;
     for (i = 0; i < n; i++) {
-        view_brg = vb + (off + i) * 256;
         sub_head = sh + (off + i) * 256;
         fire_torpedo();
     }
-    view_brg = vb; sub_head = sh;
+    sub_head = sh;
+    view_brg = peri_rel ? vb : sh;
 }
 
 /* ---------------------------------------------------------------- 4 / 5 / 6 */

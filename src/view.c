@@ -883,20 +883,22 @@ static void mound_paint(int c)
     }
     for (x = dmin; x <= VYR(HORIZON - 1); x++) dirty[x] = 1;
 }
+#define NEAR_R 3900               /* near coast cells drawn within this range (m) */
 static void coast_draw(void)
 {
     static const u16 kt[4] = {0, 1200, 2250, 3750};
-    int i, j, zm = zoom ? 4 : 1, cx0 = (sub_x >> 10) - 2, cy0 = (sub_y >> 10) - 2;
+    int i, j, zm = zoom ? 4 : 1, cx0 = ((int32_t)sub_x - NEAR_R) >> 10, cy0 = ((int32_t)sub_y - NEAR_R) >> 10;
+    int nx = (((int32_t)sub_x + NEAR_R) >> 10) - cx0 + 1, ny = (((int32_t)sub_y + NEAR_R) >> 10) - cy0 + 1;   /* every cell within reach (EP 238: the harbour's south shore was missing) */
     if ((sub_depth >> 8) >= 15) return;
     if (!crest_t[1]) crest_init();
     memset(hbuf, 0, sizeof hbuf);
-    for (j = 0; j < 5; j++)
-        for (i = 0; i < 5; i++) {
+    for (j = 0; j < ny; j++)
+        for (i = 0; i < nx; i++) {
             int cx = cx0 + i, cy = cy0 + j, t, xc, d8, w, hh, c;
             if (cx < 0 || cy < 0 || cx > 63 || cy > 63) continue;
             t = (L_land_map[cy * 16 + (cx >> 2)] >> ((cx & 3) * 2)) & 3;
             if (!t) continue;
-            if (!coast_at((int32_t)cx * 1024 + 512 - sub_x, (int32_t)cy * 1024 + 512 - sub_y, 2600, &xc, &d8)) continue;
+            if (!coast_at((int32_t)cx * 1024 + 512 - sub_x, (int32_t)cy * 1024 + 512 - sub_y, NEAR_R, &xc, &d8)) continue;
             w = 20862 / d8 * zm;                 /* half width (PC pixels) */
             hh = kt[t] / d8 * zm * 2;
             if (hh > 68) hh = 68;

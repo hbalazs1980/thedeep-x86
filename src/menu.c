@@ -309,9 +309,27 @@ static int mode_menu(void)
 }
 
 /* the title loop: -> 1 start a mission (game_mode set), 2 a game was loaded, 0 exit */
+/* ELŐREHALADÁS / PROGRESS (EP 238): the log with the hall of fame and the jacket */
+static void progress_menu(void)
+{
+    static const int pm[3] = {S_s_mlog, S_s_muni, S_s_mback};
+    int c = 0;
+    for (;;) {
+        c = menu_run(pm, 3, S_s_mprog, c);
+        if (c < 0 || c == 2) return;
+        if (c == 0) { log_view(); title_screen(); page_close(); }
+        else {      /* the jacket of the saved career, with the march */
+            if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); continue; }
+            music_play(TUNE_VICTORY);
+            uniform_view();
+            music_title();
+            title_screen(); page_close();
+        }
+    }
+}
+
 int main_menu(void)
 {
-    static const int base[6] = {S_s_mnew, S_s_msav, S_s_mlog, S_s_muni, S_y_mset, S_s_mexit};
     int mm[7], n, c = 0, g, i, id = -1, car;
     engine_vol = 0;
     if (tr_back) {   /* after a lesson: straight back to KIKÉPZÉS */
@@ -319,11 +337,15 @@ int main_menu(void)
         if (train_menu() >= 0) { game_mode = GM_TUT; return 1; }
     }
     for (;;) {
-        /* KARRIER FOLYTATÁSA on top while a career can be continued (like the EP) */
+        /* with a career: KARRIER FOLYTATÁSA on top and ELŐREHALADÁS (EP 238) */
         car = career_load();
         n = 0;
         if (car) mm[n++] = S_s_mccont;
-        for (i = 0; i < 6; i++) mm[n++] = base[i];
+        mm[n++] = S_s_mnew;
+        mm[n++] = S_s_msav;
+        if (car) mm[n++] = S_s_mprog;
+        mm[n++] = S_y_mset;
+        mm[n++] = S_s_mexit;
         c = 0;
         for (i = 0; i < n; i++) if (mm[i] == id) c = i;
         if (id == -2) c = 0;                       /* back from row 0: CONTINUE CAREER (or NEW GAME) */
@@ -342,14 +364,7 @@ int main_menu(void)
         case S_s_msav:
             if (save_menu() == 2) return 2;
             break;
-        case S_s_mlog: log_view(); title_screen(); page_close(); break;
-        case S_s_muni:   /* the jacket of the saved career, any time, with the march */
-            if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); break; }
-            music_play(TUNE_VICTORY);
-            uniform_view();
-            music_title();
-            title_screen(); page_close();
-            break;
+        case S_s_mprog: progress_menu(); break;
         case S_y_mset: set_menu(); break;
         case S_s_mexit: return 0;
         }

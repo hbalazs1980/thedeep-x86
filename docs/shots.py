@@ -16,7 +16,7 @@ SHOTS = {
   # name: (env, script)  'shot' marks the picture
   'splash':   ({}, 'wait 60;shot'),
   'menu':     ({}, 'wait 40;press SPACE;wait 40;shot'),
-  'settings': ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 30;shot'),
+  'settings': ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 30;shot'),
   'modes':    ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 30;shot'),
   'fpmenu':   ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20;press DOWN;wait 4;press ENTER;wait 30;shot'),
   'trainmenu':({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20;press ENTER;wait 30;shot'),
@@ -25,8 +25,8 @@ SHOTS = {
   'menucar':  ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20;shot'),
   'cconfirm': ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;shot'),
   'savemenu': ({}, 'wait 40;press SPACE;wait 30;press DOWN;wait 4;press ENTER;wait 30;shot'),
-  'settings2':({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 20' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 30;shot'),
-  'settings3':({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 20' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 20' + ';press DOWN;wait 4' * 5 + ';press ENTER;wait 30;shot'),
+  'settings2':({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 20' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 30;shot'),
+  'settings3':({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 20' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 20' + ';press DOWN;wait 4' * 5 + ';press ENTER;wait 30;shot'),
   'keys':     ({'THEDEEP_PAGE': 'k'}, 'wait 30;press DOWN;wait 4;press ENTER;wait 10;shot'),
   'echo':     ({'THEDEEP_PAGE': 'e'}, 'wait 30;shot'),
   'officer':  ({'THEDEEP_BRIEF': '1'}, 'wait 160;shot'),
@@ -94,7 +94,7 @@ SHOTS = {
   'u_r3': ({'THEDEEP_UNIFORM': '3 0'}, 'wait 30;shot'),
   'u_r4': ({'THEDEEP_UNIFORM': '4 0'}, 'wait 30;shot'),
   'u_r5': ({'THEDEEP_UNIFORM': '5 0'}, 'wait 30;shot'),
-  'uniview':  ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 10;shot'),
+  'progress': ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;shot'),
   'hof':      ({'THEDEEP_LOG': '1'}, 'wait 40;press SPACE;wait 30;shot'),
 }
 def run(name, env, script, lang):
