@@ -9,7 +9,9 @@
 #include "gen/sprites.h"
 
 static short peri_m[VIEW_H];      /* periscope ellipse: left margin per row */
-static short bino_m[VIEW_H];      /* binocular: half width of each eyepiece per row */
+static short bino_m[VIEW_H];      /* binocular: half width of each of the two overlapping circles per row (a lying 8, one picture, like the EP) */
+#define BINO_C1 256
+#define BINO_C2 384
 static u16 cld_drift;
 
 u8 hp_rows;                        /* unused (the EP needed band palettes for the red crosses) */
@@ -157,7 +159,7 @@ static void shapes_init(void)
         double w = sqrt(dmax(0, 1 - dy * dy));
         peri_m[y] = (short)(320 - 300 * pow(w, 0.6));
         dy = (y + 0.5 - VIEW_H / 2.0) / (VIEW_H / 2.0 - 4);
-        bino_m[y] = (short)(150 * sqrt(dmax(0, 1 - dy * dy)));
+        bino_m[y] = (short)(126 * sqrt(dmax(0, 1 - dy * dy)));
     }
 }
 
@@ -187,10 +189,10 @@ static void housing(void)
             if (m > 2) { pset(m - 1, yy, C_STEEL + 6); pset(m - 2, yy, C_STEEL + 4); pset(640 - m, yy, C_STEEL); pset(641 - m, yy, C_STEEL + 2); }
         } else if (cur_shape == VS_BINO) {
             int hw = bino_m[y];
-            int c1 = 165, c2 = 475;
+            int c1 = BINO_C1, c2 = BINO_C2;
             if (hw <= 0) { hline(0, 639, yy, shade); continue; }
             hline(0, c1 - hw - 1, yy, shade);
-            if (c1 + hw < c2 - hw) hline(c1 + hw + 1, c2 - hw - 1, yy, shade);
+            if (c1 + hw < c2 - hw) hline(c1 + hw + 1, c2 - hw - 1, yy, shade);     /* the waist of the 8 */
             hline(c2 + hw + 1, 639, yy, shade);
             pset(c1 - hw - 1, yy, C_STEEL + 6); pset(c2 + hw + 1, yy, C_STEEL);
         }
@@ -1346,7 +1348,7 @@ static void row_span(int y, int *x0, int *x1)
 {
     *x0 = 0; *x1 = 640;
     if (cur_shape == VS_PERI && !title_mode) { int m = peri_m[y] - 2; if (m > 0) { *x0 = m; *x1 = 640 - m; } }
-    else if (cur_shape == VS_BINO) { int hw = bino_m[y]; *x0 = 165 - hw - 1; *x1 = 475 + hw + 2; if (*x0 > *x1) *x0 = *x1; }
+    else if (cur_shape == VS_BINO) { int hw = bino_m[y]; *x0 = BINO_C1 - hw - 1; *x1 = BINO_C2 + hw + 2; if (hw <= 0) *x0 = *x1 = 320; }
     *x0 &= ~7; *x1 = (*x1 + 7) & ~7;       /* whole 8-pixel blocks (view_motion) */
     if (*x0 < 0) *x0 = 0;
     if (*x1 > 640) *x1 = 640;
