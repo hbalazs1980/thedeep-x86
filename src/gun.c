@@ -219,6 +219,32 @@ static void sbox(int x, int y, int w, int h, int base)
     }
 }
 
+/* the layer's telescope beside the breech, parallel to the barrel: a tube narrowing
+   towards the muzzle, lit along its top, a bracket to the breech and, nearest the eye,
+   the dark rubber eyecup with the grey lens (his wish via EP 237: more realistic) */
+static void gs_scope(void)
+{
+    int ye = 198, xe = 266, yt = 172, y;
+    for (y = yt; y <= ye; y++) {           /* parallel to the barrel: it runs to the horizon in the middle */
+        int cx = xe + (ye - y) * (320 - xe) / (ye - HORIZON), w = 2 + (y - yt) * 5 / (ye - yt);
+        hline(cx - w, cx + w, VYR(y), C_STEEL + 1);
+        hline(cx - w + 1, cx, VYR(y), C_STEEL + 3);
+        pset(cx - w / 2, VYR(y), C_STEEL + 5);
+        pset(cx + w, VYR(y), C_STEEL);
+    }
+    rectfill(xe + (ye - yt) * (320 - xe) / (ye - HORIZON) - 2, VYR(yt - 1), 5, 2, C_GLASS + 1);   /* objective lens */
+    {   int ym = (yt + ye) / 2, cm = xe + (ye - ym) * (320 - xe) / (ye - HORIZON);
+        sbox(cm - 6, ym - 1, 13, 4, C_STEEL + 2);                    /* clamp ring */
+        sbox(cm + 6, ym, 280 - cm - 6, 5, C_STEEL);                  /* bracket to the breech */
+    }
+    for (y = -7; y <= 7; y++) {                                      /* eyecup (rubber) and lens */
+        int w = (int)(10 * sqrt(1 - y * y / 49.0));
+        hline(xe - w, xe + w, VYR(ye + 4 + y), C_BLACK);
+        if (y > -6 && y < 6) { int wl = (int)(5 * sqrt(1 - y * y / 25.0)); hline(xe - wl, xe + wl, VYR(ye + 4 + y), C_STEEL + 3); }
+    }
+    pset(xe - 2, VYR(ye + 2), C_STEEL + 5);                          /* glint */
+}
+
 /* the gun sight: the 12-pdr from behind as the layer sees it, the barrel
    rising with the set range; or the Lewis from behind with its ring sight */
 static void gs_draw(void)
@@ -238,9 +264,8 @@ static void gs_draw(void)
         rectfill(316, VYR(gs_mz - 2), 9, 3, C_STEEL + 2);          /* muzzle ring */
         sbox(280, 184, 81, 40, C_STEEL);                            /* breech */
         sbox(232, 206, 177, 18, C_STEEL);                           /* cradle */
-        sbox(226, 190, 54, 10, C_STEEL + 1);                        /* layer's telescope */
-        rectfill(222, VYR(192), 5, 6, C_GLASS + 2);
         rectfill(300, VYR(190), 41, 4, C_STEEL + 4);                /* breech block lever */
+        gs_scope();
     } else {
         sbox(264, 188, 113, 12, C_STEEL);                           /* drum magazine */
         hline(268, 372, VYR(189), C_STEEL + 5);
