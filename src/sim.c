@@ -60,7 +60,7 @@ void handle_input(void)
             if (KT(A_DOWN)) planes = 2;
         }
     }
-    if ((KT(A_FLOOD) || bl_flood) && ballast < 254) ballast += 2;
+    if ((KT(A_FLOOD) || bl_flood) && ballast < 246) ballast += 2;
     blow_now = (KT(A_BLOW) || bl_blow) && air && ballast >= 3;
     if (KT(A_BLOW) || bl_blow) {
         if (!air) {
@@ -234,7 +234,7 @@ static void resources(void)
 
 static void crush_check(void)
 {
-    if (sec_cond[5] < 50 && !(clk_sec & 3) && ballast != 255) ballast++;
+    if (sec_cond[5] < 50 && !(clk_sec & 3) && ballast < 247) ballast++;
     if (DEPTH < 100) return;
     if (DEPTH >= CRUSH_D || !sec_cond[5]) { game_over = 1; return; }
     alarm_t = ALARM_T;
@@ -316,7 +316,8 @@ void sub_tick(void)
     { u16 x = sub_x, y = sub_y; clamp1(&x); clamp1(&y); sub_x = x; sub_y = y; }
     if (edge_f) { sub_head ^= 0x8000; post_msg(S(m_edge), 2); }
     /* depth */
-    tv = ((s8)(ballast - 128)) >> 1;
+    /* ballast 120..135 is neutral (the red mark +-1 px on the tube), elsewhere (ballast-128)/2 in steps of 16 (EP 250) */
+    tv = (((int)ballast - 120) >> 4) * 8;
     {
         int p = ((u16)abs16(sub_spd)) >> 5;
         if (planes < 0) tv -= p; else if (planes > 0) tv += p;
