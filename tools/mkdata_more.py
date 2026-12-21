@@ -40,8 +40,8 @@ def export_strings(G, write):
                ('s_autook', 'A KARRIER AUTOMATIKUSAN ELMENTVE, HELY: ', 'CAREER SAVED AUTOMATICALLY, SLOT: '),
                ('s_dock', 'D:', 'D:'),
                ('s_noact', 'CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES', 'ONLY POSSIBLE WITH AN ACTIVE CAREER'),
-               ('s_cyes', 'IGEN, ÚJ KARRIERT KEZDEK', 'YES, START A NEW CAREER'),
-               ('s_cwarn', 'MENTÉS NÉLKÜL A MOSTANI KARRIER ELVÉSZ!', 'IF NOT SAVED, THE CURRENT CAREER IS LOST!'),
+               ('s_cyes', 'ÚJ KARRIER INDÍTÁSA', 'START A NEW CAREER'),
+               ('s_cwarn', 'MENTÉS NÉLKÜL A MOSTANI KARRIER ELVÉSZ!', 'THE CURRENT CAREER IS LOST IF NOT SAVED!'),
                # bonus tasks and the bonus-only decorations (EP design 2026-12-21; final texts from the EP build)
                ('bt_0', 'SÜLLYESZD EL A KÍSÉRŐT IS!', 'SINK THE ESCORT TOO!'),
                ('bt_1', 'EGY SZÁLLÍTÓ SE ÉRJEN CÉLBA!', 'LET NO TRANSPORT GET THROUGH!'),
