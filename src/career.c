@@ -66,12 +66,11 @@ void uniform_page(void)
         }
         slot++;
     }
-    {   /* the bonus-only decorations: a row of ribbons above, their medals in a second row below (like EP) */
+    {   /* the bonus-only decorations: rows 3-4 under the regular ribbons and medals, each medal on its own ribbon */
         static const u8 show[5] = {4, 0, 1, 2, 3};     /* OBE first, then the foreign ones (EP 228) */
         int bm = bonus_medals(car_bonus), j, k, n = 0;
         for (j = 0; j < 5; j++)
             if (bm & (1 << (k = show[j]))) {
-                blit_patch(uni_rib_box[k], uni_rib[k], n * UNI_RSTEP, 0, 1);
                 blit_patch(uni_med2_box[k], uni_med2[k], n * UNI_STEP, 0, 1);
                 n++;
             }

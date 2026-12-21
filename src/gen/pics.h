@@ -14,8 +14,5 @@ extern const uint8_t *const off_patch[OFF_NPATCH];
 #define UNI_STEP 29
 extern const uint16_t uni_rank_box[6][4], uni_med_box[5][4];
 extern const uint8_t *const uni_rank[6], *const uni_med[5];
-#define UNI_RSTEP 28
-extern const uint16_t uni_rib_box[5][4];
-extern const uint8_t *const uni_rib[5];
 extern const uint16_t uni_med2_box[5][4];
 extern const uint8_t *const uni_med2[5];

@@ -197,20 +197,20 @@ def ribbon_bar(img, kind, x):
 
 # the bonus-only medals (his choice 2026-12-21: medals too, not only ribbons): a second
 # row on the left breast below the regular medals, each on a short drop of its ribbon
-MED2_Y = RIB_Y + 118
+MED2_Y = RIB_Y + 112
 
 
 def medal2(img, kind, x):
     st = RIB2[kind]
     n = len(st)
-    y0, rh = MED2_Y, 40
+    y0, rh = MED2_Y, RIB_H + 34       # the same ribbon drop as the regular medals
     for i, c in enumerate(st):
         blend(img, ((XS >= x + i * RIB_W / n) & (XS < x + (i + 1) * RIB_W / n + 0.5) & (YS > y0) & (YS < y0 + rh)).astype(float)
               * smoothstep(y0 + rh, y0 + rh - 8, YS), col(c) * 0.92, 1)
     blend(img, ((XS >= x) & (XS < x + RIB_W) & (np.abs(YS - y0 - 1) < 1.5)).astype(float), col((255, 255, 255)), 0.25)
     if kind == 'croix':        # the bronze palm on the ribbon
         blend(img, ell(x + RIB_W / 2, y0 + 14, 9, 4), col((176, 128, 60)), 1)
-    mx, my = x + RIB_W / 2, y0 + rh + 22
+    mx, my = x + RIB_W / 2, y0 + RIB_H + 54
     bronze, light = col((160, 112, 56)), col((206, 158, 86))
     if kind == 'greek':        # silver cross with crossed swords (EP 228)
         silver, sl = col((196, 200, 208)), col((236, 240, 244))
@@ -308,28 +308,21 @@ def render_uniform():
     allm = small(uniform_scene(5, [(k, RIB_X + i * RIB_STEP) for i, (k, _, _) in enumerate(MEDALS)],
                                [RIB_X + i * RIB_STEP for i in range(4)]))
     meds = [small(uniform_scene(None, [(k, RIB_X)])) for k, _, _ in MEDALS]
-    ribs = [small(uniform_scene(None, ribs=[(k, RIB_X)])) for k in RIB2_ORDER]
-    allr = small(uniform_scene(5, ribs=[(k, RIB_X + i * RIB2_STEP) for i, k in enumerate(RIB2_SHOW)]))
     med2 = [small(uniform_scene(None, meds2=[(k, RIB_X)])) for k in RIB2_ORDER]
     all2 = small(uniform_scene(5, meds2=[(k, RIB_X + i * RIB_STEP) for i, k in enumerate(RIB2_SHOW)]))
     # a swatch of the decorations tiled over a whole frame: their reds, blues and
     # whites get palette entries of their own instead of being merged into navy
     crop = allm.crop((RIB_X // 2 - 4, RIB_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, RIB_Y // 2 + 60))
-    crop2 = allr.crop((RIB_X // 2 - 4, RIB2_Y // 2 - 2, RIB_X // 2 + 5 * RIB2_STEP // 2, RIB2_Y // 2 + RIB2_H // 2 + 2))
-    crop3 = all2.crop((RIB_X // 2 - 4, MED2_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, MED2_Y // 2 + 50))
+    crop3 = all2.crop((RIB_X // 2 - 4, MED2_Y // 2 - 2, RIB_X // 2 + 5 * RIB_STEP // 2, MED2_Y // 2 + 60))
     sw3 = Image.new('RGB', (640, 304))
     for yy in range(0, 304, crop3.height):
         for xx in range(0, 640, crop3.width):
             sw3.paste(crop3, (xx, yy))
-    sw2 = Image.new('RGB', (640, 304))
-    for yy in range(0, 304, crop2.height):
-        for xx in range(0, 640, crop2.width):
-            sw2.paste(crop2, (xx, yy))
     sw = Image.new('RGB', (640, 304))
     for yy in range(0, 304, crop.height):
         for xx in range(0, 640, crop.width):
             sw.paste(crop, (xx, yy))
-    pl, qz = quantizer([base] + ranks + [allm] + meds + [sw, sw, sw2, sw3])
+    pl, qz = quantizer([base] + ranks + [allm] + meds + [sw, sw, sw3, sw3])
     qb = qz(base)
     bA = np.asarray(base, dtype=int)
     rk = []
@@ -346,14 +339,6 @@ def render_uniform():
         q = qz(f, False)[y0:y1, x0:x1].astype(int) + 1        # 0 = transparent
         q[~d[y0:y1, x0:x1]] = 0
         md.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0), q.astype(np.uint8).tobytes()))
-    rb = []
-    for f in ribs:
-        d = np.abs(np.asarray(f, dtype=int) - bA).sum(2) > 30
-        ys, xs = np.nonzero(d)
-        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        q = qz(f, False)[y0:y1, x0:x1].astype(int) + 1
-        q[~d[y0:y1, x0:x1]] = 0
-        rb.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0), q.astype(np.uint8).tobytes()))
     m2 = []
     for f in med2:
         d = np.abs(np.asarray(f, dtype=int) - bA).sum(2) > 30
@@ -367,7 +352,6 @@ def render_uniform():
     gold = int(np.argmin(((p - np.array((232, 196, 90))) ** 2).sum(1)))
     qimg = Image.fromarray(qb.astype(np.uint8), 'P')
     qimg.putpalette(pl)
-    render_uniform.ribs = (rb, RIB2_STEP // 2)
     return base, qimg, rk, md, gold, RIB_STEP // 2
 
 

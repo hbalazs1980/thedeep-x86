@@ -40,7 +40,7 @@ MEDALS = [  # HU, EN, HU when, EN when, ribbon HU, ribbon EN
 
 
 def make(D, OUT, lang):
-    im = Image.open('%s/shots/bnribbon_%s.png' % (D, lang)).convert('RGB').crop((388, 82, 542, 214))
+    im = Image.open('%s/shots/bnribbon_%s.png' % (D, lang)).convert('RGB').crop((388, 98, 542, 216))
     im.resize((im.width * 3, im.height * 3), Image.NEAREST).save('%s/img/bnribz_%s.png' % (OUT, lang))
 
 
@@ -63,7 +63,7 @@ def chapter(hu):
 <p>Aki nem törődik a bónusszal, annak semmi sem változik: hazamegy, és a küldetés ugyanúgy sikeres. A rendes rangok és kitüntetések továbbra is a fő feladatokért járnak. Ha a bónusz közben elsüllyednek, az a szokásos veszteség, a küldetést újra kell kezdeni. A bónusz csak a megnyert küldetéssel együtt számít. A teljesített bónuszt a hadinapló a küldetés sorában, a próbák száma után sárga <b>B</b> betűvel jelzi.</p>
 <figure class="half"><img src="img/bnorders_hu.png"> <img src="img/bnradio_hu.png"><figcaption>Balra: az 5. küldetés parancsa, alul „+ NEM KÖTELEZŐ BÓNUSZFELADAT VÁRHATÓ”. Jobbra: a fő feladat után az üzenetsorban a bónusz: „BÓNUSZ: SÜLLYESZD EL A KÍSÉRŐT IS!”</figcaption></figure>
 <figure class="half"><img src="img/bnhpage_hu.png"> <img src="img/bndone_hu.png"><figcaption>A H lap alján a bónusz sora: balra FOLYAMATBAN, jobbra a kísérő elsüllyesztése után TELJESÍTVE.</figcaption></figure>
-<figure class="half"><img src="img/bndebr_hu.png"> <img src="img/bnuni_hu.png"><figcaption>Balra: a kiértékelés alján a bónuszfeladat és TELJESÍTVE. Jobbra: a zubbony lapja: „BÓNUSZFELADATOK: 1/10”, és az 5. küldetés rendes kitüntetése mellett az első bónuszért járó Görög háborús kereszt. A szalagja a zubbonyon a rendes szalagok fölött látszik, az érme pedig a rendes érmek alatt, külön sorban.</figcaption></figure>
+<figure class="half"><img src="img/bndebr_hu.png"> <img src="img/bnuni_hu.png"><figcaption>Balra: a kiértékelés alján a bónuszfeladat és TELJESÍTVE. Jobbra: a zubbony lapja: „BÓNUSZFELADATOK: 1/10”, és az 5. küldetés rendes kitüntetése mellett az első bónuszért járó Görög háborús kereszt. A zubbonyon a rendes szalagok és érmek alatt, a harmadik sorban a szalagja, a negyedikben az érme látszik.</figcaption></figure>
 <h3>A tíz bónuszfeladat</h3>
 <table><tr><th style="width:24%">Küldetés</th><th style="width:30%">Bónuszfeladat</th><th>Mikor teljesül</th></tr>
 ''' + t + '''</table>
@@ -72,7 +72,7 @@ def chapter(hu):
 <p>Négyet egy-egy konkrét bónuszért, kettőt a teljesített bónuszok számáért kapsz. Mindegyiknek van történelmi alapja: szövetséges államok valóban adtak ilyet a Földközi-tengeren harcoló brit tiszteknek, a DSO második szalagsávját pedig a legjobb máltai parancsnokok kapták meg. Egy küldetés után egyszerre több is járhat, például a 12. küldetés után, ha ez az első bónuszod, a Görög és a Lengyel kereszt.</p>
 <table><tr><th style="width:30%">Kitüntetés</th><th style="width:36%">Mikor jár</th><th>Szalag és érem</th></tr>
 ''' + md + '''</table>
-<figure><img src="img/bnribz_hu.png" style="width:55%"><figcaption>A zubbony kitüntetései mind a tíz bónusszal (háromszoros nagyítás): felül a bónuszkitüntetések szalagsora (OBE, görög, lengyel, francia, amerikai), alatta a rendes kitüntetések, legalul ugyanebben a sorrendben a bónuszkitüntetések érmei. A DSO szalagján a két arany sáv a harmadik DSO jelvénye.</figcaption></figure>
+<figure><img src="img/bnribz_hu.png" style="width:55%"><figcaption>A zubbony kitüntetései mind a tíz bónusszal (háromszoros nagyítás): 1. sor a rendes kitüntetések szalagjai, 2. sor a rendes érmek, 3. sor a bónuszkitüntetések szalagjai (OBE, görög, lengyel, francia, amerikai), 4. sor a bónuszérmek. A DSO szalagján a két arany sáv a harmadik DSO jelvénye.</figcaption></figure>
 <p>A bónusz nem kényelmi segítség, hanem nehezebb, választható feladat, ezért a BEÁLLÍTÁSOK-ban nincs kapcsolója.</p>
 '''
     return '''<h2 class="brk">23. Bonus tasks and special decorations</h2>
@@ -87,7 +87,7 @@ def chapter(hu):
 <p>If you ignore the bonus nothing changes: you go home and the mission is just as successful. The regular ranks and decorations are still given for the main tasks. Being sunk during the bonus is the usual loss, and the mission has to be played again. A bonus only counts together with the won mission. The patrol log marks a completed bonus with a yellow <b>B</b> after the number of attempts in the mission's row.</p>
 <figure class="half"><img src="img/bnorders_en.png"> <img src="img/bnradio_en.png"><figcaption>Left: the orders for mission 5, "+ AN OPTIONAL BONUS TASK WILL FOLLOW" at the bottom. Right: after the main task the bonus on the message line: "BONUS: SINK THE ESCORT TOO!"</figcaption></figure>
 <figure class="half"><img src="img/bnhpage_en.png"> <img src="img/bndone_en.png"><figcaption>The bonus line at the bottom of the H page: left IN PROGRESS, right DONE after the escort has been sunk.</figcaption></figure>
-<figure class="half"><img src="img/bndebr_en.png"> <img src="img/bnuni_en.png"><figcaption>Left: the bonus task and DONE at the bottom of the debriefing. Right: the jacket page: "BONUS TASKS: 1/10", and beside the regular decoration of mission 5 the Greek War Cross for the first bonus. Its ribbon shows on the jacket above the regular ribbons, its medal below the regular medals, in a row of its own.</figcaption></figure>
+<figure class="half"><img src="img/bndebr_en.png"> <img src="img/bnuni_en.png"><figcaption>Left: the bonus task and DONE at the bottom of the debriefing. Right: the jacket page: "BONUS TASKS: 1/10", and beside the regular decoration of mission 5 the Greek War Cross for the first bonus. On the jacket it sits below the regular ribbons and medals: its ribbon in the third row, its medal in the fourth.</figcaption></figure>
 <h3>The ten bonus tasks</h3>
 <table><tr><th style="width:24%">Mission</th><th style="width:30%">Bonus task</th><th>When it is done</th></tr>
 ''' + t + '''</table>
@@ -96,6 +96,6 @@ def chapter(hu):
 <p>Four are given for one particular bonus each, two for the number of bonus tasks completed. Each has a historical basis: allied states really gave such awards to British officers fighting in the Mediterranean, and the best Malta commanders received the second bar to the DSO. More than one can come after a single mission, for example the Greek and the Polish cross after mission 12 if it is your first bonus.</p>
 <table><tr><th style="width:30%">Decoration</th><th style="width:36%">When it is given</th><th>Ribbon and medal</th></tr>
 ''' + md + '''</table>
-<figure><img src="img/bnribz_en.png" style="width:55%"><figcaption>The jacket's decorations with all ten bonuses (three times enlarged): at the top the row of bonus ribbons (OBE, Greek, Polish, French, American), below them the regular decorations, and at the bottom the bonus medals in the same order. The two gold bars on the DSO ribbon are the second bar.</figcaption></figure>
+<figure><img src="img/bnribz_en.png" style="width:55%"><figcaption>The jacket's decorations with all ten bonuses (three times enlarged): row 1 the regular ribbons, row 2 the regular medals, row 3 the bonus ribbons (OBE, Greek, Polish, French, American), row 4 the bonus medals. The two gold bars on the DSO ribbon are the second bar.</figcaption></figure>
 <p>The bonus is not a convenience aid but a harder, optional task, so it has no switch in SETTINGS.</p>
 '''
