@@ -60,7 +60,17 @@ void handle_input(void)
             if (KT(A_DOWN)) planes = 2;
         }
     }
-    if ((KT(A_FLOOD) || bl_flood) && ballast < 246) ballast += 2;
+    {   /* flooding: every tap counts (+4, even one between two frames), held +2 per 1/50 s of real time,
+           so slow frames do not flood slower (EP 258) */
+        static u16 fl_last;
+        u16 now = frame_cnt, de = (u16)(now - fl_last);
+        int add = 0;
+        fl_last = now;
+        if (de > 10) de = 10;
+        if (KH(A_FLOOD)) add = 4;
+        else if (KT(A_FLOOD) || bl_flood) add = 2 * (int)de;
+        if (add) ballast = ballast + add > 247 ? 247 : ballast + add;
+    }
     blow_now = (KT(A_BLOW) || bl_blow) && air && ballast >= 3;
     if (KT(A_BLOW) || bl_blow) {
         if (!air) {

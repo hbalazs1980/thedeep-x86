@@ -12,7 +12,7 @@
 #include "fx.h"
 
 static double dmin2(double a, double b) { return a < b ? a : b; }
-#define AIR_SEE 9000            /* lookouts report the plane at 9 km (EP 256: 6 km left no time to dive) */
+#define AIR_SEE 12000           /* lookouts report the plane at 12 km, as soon as it comes (EP 258: 6 and 9 km left no time to dive) */
 #define HB_TIME 200
 #define A_PI 3.14159265358979
 
@@ -309,8 +309,8 @@ static void ar_rel(void)
 
 static void ar_spawn(u8 a)
 {
-    pa_x = pa_tx + 9000.0 * sin_a(a) / 128;
-    pa_y = pa_ty - 9000.0 * cos_a(a) / 128;
+    pa_x = pa_tx + 12000.0 * sin_a(a) / 128;
+    pa_y = pa_ty - 12000.0 * cos_a(a) / 128;
     if (pa_x < 200) pa_x = 200;
     if (pa_x > 65000) pa_x = 65000;
     if (pa_y < 200) pa_y = 200;
@@ -481,7 +481,7 @@ static void ar_act(void)
     }
     if (pa_st != 3) {
         double want, dt;
-        if ((sub_depth >> 8) < 6 && pa_dist < 9000) snd_amb(FX_PLANE, PAN_C);   /* on the surface we hear it coming */
+        if ((sub_depth >> 8) < 6 && pa_dist < 12000) snd_amb(FX_PLANE, PAN_C);   /* on the surface we hear it coming */
         if (ar_tpos()) { pa_st = 3; goto leave; }
         want = atan2((double)pa_tx - pa_x, pa_y - (double)pa_ty);
         steer(want);
@@ -509,7 +509,7 @@ leave:
     if (pa_lt == 50 && pa_pass) {               /* the floatplane turns back */
         pa_pass = 0; pa_lt = 0; pa_st = 1;
         if (pa_seen) post_msg(S(y_aturn), 2);
-    } else if (pa_lt >= 130 && pa_dist >= 9000) {
+    } else if (pa_lt >= 130 && pa_dist >= 12000) {
         pa_st = pa_seen = 0;
         return;
     }

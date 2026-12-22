@@ -300,17 +300,22 @@ def apply(s, hu, sub):
     else:
         s = sub(s, 'A small yellow ▼ mark in the periscope shows where to aim so that the torpedo hits the ship (chapter 10).', 'On the bridge and in the periscope a small yellow ▼ mark shows where to aim so that the torpedo hits the ship (chapter 10). The gun and machine-gun sights have no ▼, as no torpedo can be fired from there.')
         s = sub(s, '<li><b>Switching targets: <kbd>O</kbd>.</b>', '<li>The ▼ shows only on the bridge and in the periscope; the gun and machine-gun sights have none, as there <kbd>SPACE</kbd> fires the gun or the machine gun and no torpedo can be fired.</li>\n<li><b>Switching targets: <kbd>O</kbd>.</b>')
-    # BUILD 92: plane alarm at 9 km (EP 256); difficulty kept in THEDEEP.CFG
+    # BUILD 92/93: plane comes from 12 km, alarm at once (EP 256/258); difficulty kept in THEDEEP.CFG
     if hu:
-        s = sub(s, '(9 km-ről; 6 km-nél szól a riasztó', '(9 km-ről; már 9 km-nél szól a riasztó')
-        s = sub(s, 'Repülőgépet vettünk észre 6 km-en belül;', 'Repülőgépet vettünk észre 9 km-en belül;')
-        s = sub(s, 'jóval azelőtt, hogy szemmel (6 km) észrevennéd.', 'jóval azelőtt, hogy szemmel (9 km) észrevennéd.')
-        s = sub(s, '(6 km-en belül, a riasztás után)', '(9 km-en belül, a riasztás után)')
+        s = sub(s, '(9 km-ről; 6 km-nél szól a riasztó', '(12 km-ről; a riasztó rögtön szól')
+        s = sub(s, 'Repülőgépet vettünk észre 6 km-en belül;', 'Repülőgépet vettünk észre 12 km-en belül;')
+        s = sub(s, 'jóval azelőtt, hogy szemmel (6 km) észrevennéd.', 'jóval azelőtt, hogy szemmel (12 km) észrevennéd.')
+        s = sub(s, '(6 km-en belül, a riasztás után)', '(12 km-en belül, a riasztás után)')
         s = sub(s, 'Az átdefiniált billentyűk és a menü beállításai (nyelv, nehézség, irányítás, zene, segítségek).', 'Az átdefiniált billentyűk és a menü beállításai (nyelv, nehézség, irányítás, zene, segítségek). A nehézség is itt marad meg a következő indításra; nem a karrierbe vagy a játékállásba mentődik, hanem mindig a beállított szint érvényes.')
     else:
-        s = sub(s, '(from 9 km; at 6 km the alarm sounds', '(from 9 km; the alarm already sounds at 9 km')
-        s = sub(s, 'An aircraft spotted within 6 km;', 'An aircraft spotted within 9 km;')
-        s = sub(s, 'long before you could spot it by eye (6 km).', 'long before you could spot it by eye (9 km).')
-        s = sub(s, '(within 6 km, after the alarm)', '(within 9 km, after the alarm)')
+        s = sub(s, '(from 9 km; at 6 km the alarm sounds', '(from 12 km; the alarm sounds at once')
+        s = sub(s, 'An aircraft spotted within 6 km;', 'An aircraft spotted within 12 km;')
+        s = sub(s, 'long before you could spot it by eye (6 km).', 'long before you could spot it by eye (12 km).')
+        s = sub(s, '(within 6 km, after the alarm)', '(within 12 km, after the alarm)')
         s = sub(s, 'Redefined keys and the menu settings (language, difficulty, controls, music, aids).', 'Redefined keys and the menu settings (language, difficulty, controls, music, aids). The difficulty is kept here for the next start too; it is not saved into the career or a saved game, the level set in the menu always applies.')
+    # BUILD 93: every W tap floods (EP 258)
+    if hu:
+        s = sub(s, '<td>Ballaszt: elárasztás (merülés) / kifúvás sűrített levegővel (emelkedés)</td>', '<td>Ballaszt: elárasztás (merülés) / kifúvás sűrített levegővel (emelkedés). A <kbd>W</kbd> minden rövid lenyomása számít (kb. 1,6% vizet enged be), nyomva tartva folyamatosan áraszt, a gép sebességétől függetlenül.</td>')
+    else:
+        s = sub(s, '<td>Ballast: flood (dive) / blow with compressed air (surface)</td>', '<td>Ballast: flood (dive) / blow with compressed air (surface). Every short tap of <kbd>W</kbd> counts (it lets in about 1.6 % water); held down it floods steadily, whatever the speed of the computer.</td>')
     return s
