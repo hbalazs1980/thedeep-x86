@@ -334,7 +334,12 @@ void sub_tick(void)
         if (planes < 0) tv -= p; else if (planes > 0) tv += p;
     }
     de = sub_vz;
-    sub_vz = (s16)(de + ((tv - de) >> 3));
+    {   /* ease toward the target; the arithmetic shift never reaches it from below (it stopped at
+           -7: the boat kept rising slowly at neutral ballast), so the last step is one unit */
+        int st = (tv - de) >> 3;
+        if (!st && tv > de) st = 1;
+        sub_vz = (s16)(de + st);
+    }
     floor_tick();
     {
         int32_t nd = (int32_t)sub_depth + sub_vz;
