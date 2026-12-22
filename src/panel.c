@@ -37,7 +37,7 @@ static void rlog_start(const char *s)
     rlog_cur = -1;
     if (title_mode || s == S(y_rn7)) return;
     if (!strncmp(s, r, nr)) rlog_skip = nr;
-    else if (!strncmp(s, p, np) || s == S(b_rad)) rlog_skip = 0;     /* recce plane, bonus order */
+    else if (!strncmp(s, p, np) || s == S(b_rad) || s == S(y_rmal)) rlog_skip = 0;    /* recce plane, bonus order, Malta */
     else return;
     memmove(rlog_s[1], rlog_s[0], sizeof rlog_s[0] * (RLOG_N - 1));
     memmove(&rlog_t[1], &rlog_t[0], sizeof rlog_t[0] * (RLOG_N - 1));
