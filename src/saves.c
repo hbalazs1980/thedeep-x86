@@ -275,7 +275,7 @@ int career_new(void)
 static const char sav_magic[4] = {'T', 'D', 'X', 'S'};
 typedef struct { u8 mode, mis, day, hour, min; char name[sizeof car_cap]; } slot_hdr;
 
-static void slot_name(int n, char *fn) { sprintf(fn, "THEDEEP%d.SAV", n); }
+static void slot_name(int n, char *fn) { sprintf(fn, "THEDEEP%d.SAV", (n & 0xFF) % 10); }   /* slots 1..5; the bound keeps gcc -Wformat-overflow quiet */
 static int slot_head(int n, slot_hdr *h)
 {
     char fn[16], m[4];
