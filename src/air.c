@@ -12,7 +12,7 @@
 #include "fx.h"
 
 static double dmin2(double a, double b) { return a < b ? a : b; }
-#define AIR_SEE 6000
+#define AIR_SEE 9000            /* lookouts report the plane at 9 km (EP 256: 6 km left no time to dive) */
 #define HB_TIME 200
 #define A_PI 3.14159265358979
 
