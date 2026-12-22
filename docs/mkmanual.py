@@ -100,7 +100,7 @@ def build(lang):
     image('menucar', lang)
     image('cconfirm', lang)
     image('progress', lang)
-    for k in ('harbx1', 'harbl', 'harbr', 'seadawn', 'seadusk', 'extship', 'extdd'): image(k, lang)
+    for k in ('harbx1', 'harbl', 'harbr', 'seadawn', 'seadusk', 'extship', 'extdd', 'rain', 'rainn'): image(k, lang)
     image('menu', lang)
     for k in ('bnorders', 'bnradio', 'bnhpage', 'bndone', 'bndebr', 'bnuni'): image(k, lang)
     bonus.make(D, OUT, lang)

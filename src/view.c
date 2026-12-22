@@ -1372,6 +1372,25 @@ static void row_span(int y, int *x0, int *x1)
     if (*x0 < 0) *x0 = 0;
     if (*x1 > 640) *x1 = 640;
 }
+/* ---------------------------------------------------------------- rain (fog 3): short slanted
+   streaks on the bridge, in the periscope and the binoculars; light grey by day, dim blue-grey at
+   night.  Not in the outside view or on the hydrophone (as on the EP and the Amiga). */
+static void rain_draw(void)
+{
+    int i, k, night = clk_hour < 6 || clk_hour >= 19, c = night ? C_DGREY : C_LGREY;
+    if (fog != 3 || title_mode) return;
+    for (i = 0; i < 30; i++) {
+        u32 h = (u32)i * 2654435761u;
+        int len = zoom ? 18 : 10 + (h >> 7 & 7);
+        int x = (int)((h >> 3) % 700) - 30 + (frame_cnt * 3 + i * 17) % 40;
+        int y = (int)((h >> 13) % (VIEW_H + 40) + frame_cnt * (zoom ? 22 : 14) + i * 7) % (VIEW_H + 40) - 30;
+        for (k = 0; k < len; k++) {
+            int yy = y + k, xx = x - k / 3;
+            if (yy >= 0 && yy < VIEW_H && xx >= 0 && xx < 640 && ((k + i) & 3) != 3) fb[VYR(yy) * SCR_W + xx] = c;
+        }
+    }
+}
+
 static void sky_sea(void)
 {
     int y, x;
@@ -1671,6 +1690,7 @@ void render_view(void)
     else if (view_mode == 0) {
         draw_periscope();
         view_overlay();
+        rain_draw();
         if (cur_shape == VS_RECT) bridge_front();
         housing();
         if (!title_mode) draw_labels();

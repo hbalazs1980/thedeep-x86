@@ -318,4 +318,13 @@ def apply(s, hu, sub):
         s = sub(s, '<td>Ballaszt: elárasztás (merülés) / kifúvás sűrített levegővel (emelkedés)</td>', '<td>Ballaszt: elárasztás (merülés) / kifúvás sűrített levegővel (emelkedés). A <kbd>W</kbd> minden rövid lenyomása számít (kb. 1,6% vizet enged be), nyomva tartva folyamatosan áraszt, a gép sebességétől függetlenül.</td>')
     else:
         s = sub(s, '<td>Ballast: flood (dive) / blow with compressed air (surface)</td>', '<td>Ballast: flood (dive) / blow with compressed air (surface). Every short tap of <kbd>W</kbd> counts (it lets in about 1.6 % water); held down it floods steadily, whatever the speed of the computer.</td>')
+    # BUILD 96: rain streaks drawn (like the EP and the Amiga)
+    h = '<h3>Időjárás: hullámzás, borús ég, eső és köd</h3>' if hu else re.search(r'<h3>Weather[^<]*</h3>', s).group(0) if re.search(r'<h3>Weather[^<]*</h3>', s) else 'NOPE'
+    i = s.find(h)
+    if i < 0: print('NOT FOUND weather h3')
+    else:
+        j = s.find('</table>', i) + len('</table>')
+        fig = ('\n<figure class="half"><img src="img/rain_hu.png"> <img src="img/rainn_hu.png"><figcaption>Eső a hídról nappal (balra) és éjjel (jobbra): rövid, ferde esőcsíkok, nappal világosszürkék, éjjel halványak.</figcaption></figure>' if hu else
+               '\n<figure class="half"><img src="img/rain_en.png"> <img src="img/rainn_en.png"><figcaption>Rain from the bridge by day (left) and at night (right): short slanting streaks, light grey by day, dim at night.</figcaption></figure>')
+        s = s[:j] + fig + s[j:]
     return s
