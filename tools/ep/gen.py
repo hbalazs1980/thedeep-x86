@@ -393,7 +393,7 @@ STRINGS = [
  ('o_resc', 'MENTSD KI A LELŐTT PILÓTÁKAT', 'RESCUE THE DOWNED AIRMEN'),
  ('o_ret', 'UTÁNA TÉRJ VISSZA A KIKÖTŐBE', 'THEN RETURN TO THE HARBOUR'),
  ('o_limit', 'IDŐKERET (ÓRA):', 'TIME LIMIT (HOURS):'),
- ('o_esc', 'KÍSÉRŐ ROMBOLÓK:', 'ESCORT DESTROYERS:'),
+ ('o_esc', 'A KONVOJ KÍSÉRŐI:', 'CONVOY ESCORTS:'),
  ('o_start', 'INDULÁS:', 'START TIME:'),
  ('s_night', ' - ÉJSZAKA', ' - NIGHT'),
  ('s_ok', 'KÜLDETÉS TELJESÍTVE', 'MISSION ACCOMPLISHED'),

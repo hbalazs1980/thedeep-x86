@@ -327,4 +327,9 @@ def apply(s, hu, sub):
         fig = ('\n<figure class="half"><img src="img/rain_hu.png"> <img src="img/rainn_hu.png"><figcaption>Eső a hídról nappal (balra) és éjjel (jobbra): rövid, ferde esőcsíkok, nappal világosszürkék, éjjel halványak.</figcaption></figure>' if hu else
                '\n<figure class="half"><img src="img/rain_en.png"> <img src="img/rainn_en.png"><figcaption>Rain from the bridge by day (left) and at night (right): short slanting streaks, light grey by day, dim at night.</figcaption></figure>')
         s = s[:j] + fig + s[j:]
+    # BUILD 97: EP 263 "A KONVOJ KÍSÉRŐI" (they are not your escort)
+    if hu:
+        s = sub(s, 'a kísérő rombolók száma', 'az ellenséges konvoj kísérő rombolóinak száma (A KONVOJ KÍSÉRŐI; ezek nem a te kísérőid)')
+    else:
+        s = sub(s, 'the number of escorting destroyers', 'the number of destroyers escorting the enemy convoy (CONVOY ESCORTS; they are not escorting you)')
     return s
