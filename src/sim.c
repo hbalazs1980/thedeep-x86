@@ -118,7 +118,7 @@ void handle_input(void)
     if (KH(A_BINO) && DEPTH < 6) { bino ^= 1; zoom = bino; need_pal = 1; }
     if (KH(A_SMAP)) { map_scale = (map_scale + 1) % 3; }
     if (KH(A_WARP)) { time_scale = (time_scale + 1) % 5; }
-    if (KH(A_WARPDN) && time_scale) time_scale = time_scale == 4 ? 0 : time_scale - 1;   /* X32 -> X1 at once, else X16 -> X8 -> X4 -> X1 */
+    if (KH(A_WARPDN)) time_scale = (time_scale + 4) % 5;   /* back down X32 -> X16 -> X8 -> X4 -> X1, from X1 round to X32 */
     nf_keys();
     if (KH(A_RADIO1)) radio_key(1);
     if (KH(A_RADIO2)) radio_key(2);
