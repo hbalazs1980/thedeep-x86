@@ -94,7 +94,9 @@ void new_game_state(void)
 }
 void new_game(void)
 {
+    u8 les = tut_les;           /* the lesson the training menu picked: gs_clear() would reset it */
     new_game_state();
+    tut_les = les;
     memset(ships, 0, sizeof ships);
     sea_state = fog = 0;    /* wx_init: weather from the setup / random */
     panel_init();

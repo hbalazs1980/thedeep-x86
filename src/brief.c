@@ -121,7 +121,8 @@ int brief_officer(int id)
     hline(12, 627, BR_LY - 8, C_BRASS + 4);
     rect(1, 1, 638, 478, C_BRASS + 4);
     text_sh(18, BR_TY, title, C_YELLOW, C_BLACK, 2);
-    text_sh(622 - text_w(date, 2), BR_TY, date, C_CREAM, C_BLACK, 2);
+    if (18 + text_w(title, 2) + 16 <= 622 - text_w(date, 2)) text_sh(622 - text_w(date, 2), BR_TY, date, C_CREAM, C_BLACK, 2);
+    else text_sh(622 - text_w(date, 1), BR_TY + 4, date, C_CREAM, C_BLACK, 1);   /* a long title: the place in the small font, no overlap */
     for (i = 0; i < OFF_NPATCH; i++) {
         int x = off_patch_box[i][0], yy = off_patch_box[i][1] + BR_Y0, w = off_patch_box[i][2], h = off_patch_box[i][3], r;
         br_save[i] = malloc(w * h);
