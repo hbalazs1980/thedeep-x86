@@ -283,9 +283,9 @@ def apply(s, hu, sub):
         s = sub(s, 'Running fast is noisy: moving slowly makes you harder to hear.</li>', 'Running fast is noisy: moving slowly makes you harder to hear. Under water (below 15 m, or with the periscope down) the escorts\' hydrophones hear you from about <b>350 m + 160 m for every knot</b>; once one is hunting you (active ASDIC), +700 m. With the echo sounder on +2.5 km, less in a storm, half below 80 m. For a while after you fire a torpedo they know where you are from 5 km. A more skilled enemy (by mission and difficulty) hears about 25 % farther per level.</li>')
     # BUILD 86: EP 250: a neutral band round the ballast mark
     if hu:
-        s = sub(s, 'ha a csík odáig ér, a hajó lebeg.', 'ha a csík vége a jelen van (a jel két oldalán kb. 2 képpontnyi sávban), a hajó lebeg, és tartja a mélységét. (A valóságban ezt a finom kiegyensúlyozást a kiegyenlítő tankokkal a legénység végezte.)')
+        s = sub(s, 'ha a csík odáig ér, a hajó lebeg.', 'ha a csík vége a jelen van (a jel körüli, mindkét oldalon kb. 7 képpontnyi sávban), a hajó lebeg, és tartja a mélységét. (A valóságban ezt a finom kiegyensúlyozást a kiegyenlítő tankokkal a legénység végezte.)')
     else:
-        s = sub(s, 'with the bar there, the boat hovers.', 'with the end of the bar on the mark (within about two pixels either side), the boat hovers and holds her depth. (In reality the crew did this fine balancing with the trim tanks.)')
+        s = sub(s, 'with the bar there, the boat hovers.', 'with the end of the bar on the mark (within about seven pixels either side), the boat hovers and holds her depth. (In reality the crew did this fine balancing with the trim tanks.)')
     # BUILD 88: the view direction on the cabin chart (his wish in the EP thread, EP 253)
     if hu:
         s = sub(s, '<td>fekete pont, rövid vonal a haladási irányba</td>', '<td>fekete pont, rövid vonal a haladási irányba; ha a hídon vagy a periszkóppal máshová nézel, szaggatott piros vonal mutatja, merre nézel (ez csak bekapcsolt TÉRKÉPJELÖLÉSEK-kel)</td>')

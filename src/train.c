@@ -89,7 +89,7 @@ static int cond(int st)
     case 19: return !peri_up;
     case 20: return engine == 0;
     case 21: return depth() >= 12;
-    case 22: return depth() >= 10 && depth() <= 20 && ballast >= 116 && ballast <= 140;
+    case 22: return depth() >= 10 && depth() <= 20 && ballast >= 112 && ballast <= 143;
     case 23: return echo_on;
     case 24: return depth() >= 40;
     case 25: return !echo_on;
