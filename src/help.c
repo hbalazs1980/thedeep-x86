@@ -80,6 +80,15 @@ void mission_tick(void)
     echo_tick();
     if (rad_tx) radar_esm();
     if (game_mode == GM_TUT) tut_go();
+    /* back in the dock with the objective done (or a breakthrough): end at once,
+       not at the next game minute (his "slow to notice", EP 268) */
+    if (docked && !mis_result && (game_mode == GM_CAREER || game_mode == GM_RAND) &&
+        (mis_state || mis_rec[MR_TYPE] == MT_RUN)) {
+        bonus_dock();
+        mis_result = 1;
+        post_msg(S(m_misok), 3);
+        return;
+    }
     if (clk_min == prev_min) return;
     prev_min = clk_min;
     mis_elapsed++;
