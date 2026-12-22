@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /* THE DEEP x86 - mission logic and the in-game pages: mtick.asm, help.asm, helpo.asm,
    helpk.asm, dmg.asm (H task/hint, K keys, D damage report) */
 #include <string.h>
@@ -31,7 +32,8 @@ int objective_done(void)
         for (i = 0; i < MAX_SHIPS; i++) {
             u8 *ix = ships[i];
             if (ix[SH_TYPE] && ix[SH_TYPE] < T_DESTROYER && W16(ix, SH_DIST) < 6000) {
-                if (++mis_rcn >= 15) { post_msg(S(m_recon), 3); return 1; }
+                if (++mis_rcn == 1 && game_mode != GM_TUT) post_msg(S(m_rcn1), 3);   /* once, when the shadowing starts */
+                if (mis_rcn >= 15) return 1;   /* the report goes; "REPORT SENT" a minute after FELADAT KÉSZ (EP 265) */
                 return 0;
             }
         }
@@ -85,10 +87,17 @@ void mission_tick(void)
     phase_tick();
     if (game_mode == GM_FREE) return;
     if (!mis_state) {
+        /* reconnaissance (EP 265, his wish): until the report is sent any attack that alarms the
+           convoy (torpedo hit, a ship sunk, a companion attacking on the attack signal) fails it */
+        if (getenv("THEDEEP_RCNTEST") && atoi(getenv("THEDEEP_RCNTEST")) == 1) conv_alert = 1;   /* test: attacked early */
+        if (mis_rec[MR_TYPE] == MT_RECON && game_mode != GM_TUT && conv_alert) {
+            mis_result = 2; post_msg(S(m_rcnatk), 2); return;
+        }
         if (!objective_done() || game_mode == GM_TUT) return;
         if (mis_rec[MR_FLAGS] & 1) { mis_state = 1; post_msg(S(m_objok), 3); bonus_start(); return; }
     } else if (!docked) {
         if (game_mode == GM_TUT) return;
+        if (mis_rec[MR_TYPE] == MT_RECON && mis_rcn == 15) { mis_rcn++; post_msg(S(m_recon), 3); }
         bonus_tick();
         if (mis_elapsed > mis_rec[MR_LIMIT] * 60) { mis_result = 2; post_msg(S(m_timeup), 2); }
         return;
@@ -176,6 +185,7 @@ static void help_task(void)
     if (game_mode != GM_FREE && game_mode != GM_TUT) {
         int t = mis_rec[MR_TYPE], g = mis_rec[MR_GOAL];
         if (mis_rec[MR_FLAGS] & 1) scr_text(4, 1, 1, S(h_ret));
+        if (t == MT_RECON) scr_text(5, 1, mis_state ? 2 : 3, mis_state ? S(o_rcnok) : S(o_rcnno));   /* when attacking is allowed (EP 265) */
         scr_text(6, 1, 1, S(h_prog));
         if (t == MT_TONS || t == MT_FLEET) {
             tons(n1, t == MT_FLEET ? score_t + team_t : score_t); tons(n2, g * 10L);
@@ -187,7 +197,7 @@ static void help_task(void)
             const u8 *r; u16 x, y;
             int lim = 15;
             if (t >= MT_LAND && t != MT_SUB) { sp_point(&x, &y, &r); lim = r[2] & 0x7F; }
-            sprintf(b, "%d%s%d%s", mis_rcn, S(h_of), lim, S(h_min));
+            sprintf(b, "%d%s%d%s", mis_rcn > lim ? lim : mis_rcn, S(h_of), lim, S(h_min));
         } else strcpy(b, "-");
         text(16 + text_w(S(h_prog), 2), scr_row_y(6), b, C_RED, 2);
         scr_text(7, 1, 1, S(h_left));

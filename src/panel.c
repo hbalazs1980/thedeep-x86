@@ -1,6 +1,8 @@
 /* THE DEEP x86 - cabin panel: dials, glass tube gauges, lamps, chart table,
  * status line and message line (port of panel.asm, new 640x480 artwork) */
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "game.h"
 
 u16 msg_timer;
@@ -23,6 +25,7 @@ void post_msg(const char *s, int col)
 {
     if (msg_timer && col == msg_col && s == pm_last && !strcmp(s, msg_buf)) { msg_timer = 300; return; }
     pm_last = s;
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "msg %d %02d:%02d %s\n", col, clk_hour, clk_min, s);
     msg_col = col;
     strncpy(msg_buf, s, sizeof msg_buf - 1);
     msg_buf[sizeof msg_buf - 1] = 0;

@@ -138,8 +138,9 @@ static int orders_page(void)
         sprintf(v, "%d", mis_rec[MR_GOAL]);
         paper_line(t == MT_TANK ? S(o_tank) : t == MT_DEST ? S(o_dest) : S(bo_sub), v, C_DRED);
     } else paper_line(t == MT_RECON ? S(o_recon) : t == MT_LAND ? S(o_land) : t == MT_RESC ? S(o_resc) : S(o_run), "", C_DRED);
+    if (t == MT_RECON) paper_line("", S(o_rcnb), C_RED);    /* no attack before the report (EP 265) */
     if (mis_rec[MR_FLAGS] & 1) paper_line(S(o_ret), "", C_INK);
-    if (mis_rec[MR_FLAGS] & (F_ESUB | F_ESUB2)) paper_line(S(bo_esb), "", C_RED);
+    if (mis_rec[MR_FLAGS] & (F_ESUB | F_ESUB2)) paper_line("", S(bo_esb), C_RED);
     if (bonus_idx() >= 0) paper_line(S(b_exp), "", C_INK);
     ord_y += 4;
     sprintf(v, "%d", mis_rec[MR_LIMIT]);
@@ -241,7 +242,7 @@ static int fail_page(int kind)
         music_play(TUNE_SAD);
         scr_open(0);
         if (kind == 4) { scr_ctext(1, 3, S(s_hosp1)); scr_ctext(3, 1, S(s_hosp2)); scr_ctext(4, 1, S(s_hosp3)); }
-        else { scr_ctext(2, 3, S(s_fail)); scr_ctext(4, 1, S(s_tout)); }
+        else { scr_ctext(2, 3, S(s_fail)); scr_ctext(4, 1, mis_rec[MR_TYPE] == MT_RECON && conv_alert && !mis_state ? S(o_rcnf) : S(s_tout)); }
         stat_lines(scr_row_y(6));
     }
     scr_ctext(23, 2, S(s_retry));
@@ -276,6 +277,12 @@ static void mission_run(int resume)
                 mis_state = 1; bonus_start(); bonus_tick();
                 if (k >= 2) { kills[T_DESTROYER]++; score_n++; bonus_tick(); }
                 if (k >= 3) { score_t = 83; mis_elapsed = 9 * 60 + 40; mis_result = 1; }
+            }
+            if (getenv("THEDEEP_RCNTEST")) {  /* test (reconnaissance): 1 attacked early, 2 shadowing for a minute, 3 report sent */
+                int k = atoi(getenv("THEDEEP_RCNTEST"));
+                if (k == 2) mis_rcn = 1;
+                if (k == 4) { mis_rcn = 1; post_msg(S(m_rcn1), 3); }
+                if (k == 3) { mis_rcn = 15; mis_state = 1; }
             }
         } else { title_mode = 0; page_close(); panel_init(); sky_prepare(); }
         resume = 0;
