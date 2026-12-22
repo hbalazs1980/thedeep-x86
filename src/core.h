@@ -3,6 +3,7 @@
  * the original labels so that the EP CLAUDE.md stays a useful reference. */
 #ifndef CORE_H
 #define CORE_H
+#include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 #include "gen/strs.h"
@@ -108,6 +109,12 @@ extern u8 ext_view, bino, gun_ammo, mg_ay, mg_fl, alarm_t, salvo_n, oil_used, oi
 extern u16 mg_rnd, gd_mt;
 extern u8 rp_on, rp_acc, rp_p, rc_b;
 extern u16 rc_t;
+#define RLOG_N 32                   /* the radio log on the H page, newest first */
+#define RLOG_W 52
+extern u8 rlog_n;                   /* entries kept */
+extern u16 rlog_t[RLOG_N];          /* hh:mm of each (hour << 8 | min) */
+extern char rlog_s[RLOG_N][RLOG_W]; /* the text without the "RÁDIÓ: " prefix */
+void rlog_io(FILE *f, int wr);
 extern u8 flash_t, flash_col;
 extern u8 title_mode;          /* 1 title demo, 2 game over screen */
 extern u8 tut_les, tr_back, tut_air;

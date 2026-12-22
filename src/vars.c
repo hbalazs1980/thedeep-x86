@@ -34,6 +34,9 @@ u8 ext_view, bino, gun_ammo, mg_ay = 30, mg_fl, alarm_t, salvo_n, oil_used, oil_
 u16 mg_rnd, gd_mt;
 u8 rp_on, rp_acc, rp_p, rc_b;
 u16 rc_t;
+u8 rlog_n;
+u16 rlog_t[RLOG_N];
+char rlog_s[RLOG_N][RLOG_W];
 u8 flash_t, flash_col;
 u8 title_mode;
 u8 tut_les, tr_back, tut_air;
@@ -161,6 +164,7 @@ void gs_clear(void)
     memset(&rp_p, 0, sizeof rp_p);
     memset(&rc_b, 0, sizeof rc_b);
     memset(&rc_t, 0, sizeof rc_t);
+    rlog_n = 0;
     memset(&flash_t, 0, sizeof flash_t);
     memset(&flash_col, 0, sizeof flash_col);
     memset(&title_mode, 0, sizeof title_mode);

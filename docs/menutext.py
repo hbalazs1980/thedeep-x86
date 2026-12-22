@@ -355,4 +355,17 @@ def apply(s, hu, sub):
     i = s.find(h)
     if i < 0: print('NOT FOUND special missions h3')
     else: s = s[:i] + rc + fg + s[i:]
+    # BUILD 99: the radio log on the H page (EP wish: every radio message, newest first, paged)
+    if hu:
+        i = s.find('<p><b>Az utolsó konvojjelentés.</b>')
+        rp = ('<p><b>Rádiónapló.</b> A rádióüzenetek csak rövid ideig látszanak az üzenetsoron. Hogy később is meglegyenek, a <kbd>H</kbd> lap alján, a RÁDIÓ: felirat alatt ott van <b>az összes rádióüzenet</b> a küldetés elejétől, az idejével együtt, <b>a legújabb legfelül</b>: a konvojjelentések („08:20 KONVOJ A KÖRZETBEN, IRÁNY 355°”), a felderítő gép jelentései, a társhajók és Málta üzenetei, a saját jelentésed és a támadási jel, valamint a bónuszfeladat. Ha nem fér ki egy lapra, a RÁDIÓ: sor jobb szélén az oldalszám látszik („1/3 ▲▼”), és a <kbd>▲</kbd> <kbd>▼</kbd> (vagy a <kbd>PgUp</kbd> <kbd>PgDn</kbd>) nyilakkal lapozhatsz. A napló a legutóbbi 32 üzenetet őrzi meg. Az irányokat a jelentés pillanatában mérték a hajódtól, és a konvoj azóta haladt; ha messzire mentél, igazítsd hozzá. A napló a játékállás mentésébe (<kbd>F1</kbd>) is bekerül; a korábbi mentések is betölthetők, azokban a napló üresen indul.</p>\n'
+              '<figure><img src="img/radlog2_hu.png" style="width:60%"><figcaption>A rádiónapló második oldala (2/3), a <kbd>▼</kbd> lenyomása után: régebbi üzenetek.</figcaption></figure>')
+    else:
+        i = s.find('<p><b>The last convoy report.</b>')
+        rp = ('<p><b>Radio log.</b> Radio messages are shown only briefly on the message line. So that you still have them later, the bottom of the <kbd>H</kbd> page lists <b>every radio message</b> since the start of the mission under RADIO:, with its time, <b>newest on top</b>: the convoy reports ("08:20 CONVOY IN THE AREA, BEARING 355°"), the recce plane reports, the messages of friendly boats and Malta, your own report and attack signal, and the bonus task. If they do not fit on one page, the page number is shown at the right of the RADIO: line ("1/3 ▲▼"), and the <kbd>▲</kbd> <kbd>▼</kbd> arrows (or <kbd>PgUp</kbd> <kbd>PgDn</kbd>) turn the pages. The log keeps the last 32 messages. Bearings were taken from your boat at the time of each report, and the convoy has moved on since; if you have gone far, allow for it. The log is also kept in a saved game (<kbd>F1</kbd>); older saves still load, with an empty log.</p>\n'
+              '<figure><img src="img/radlog2_en.png" style="width:60%"><figcaption>The second page of the radio log (2/3), after pressing <kbd>▼</kbd>: older messages.</figcaption></figure>')
+    if i < 0: print('NOT FOUND last convoy report')
+    else:
+        j = s.find('</p>', i) + 4
+        s = s[:i] + rp + s[j:]
     return s

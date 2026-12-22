@@ -172,6 +172,7 @@ void phase_tick(void)
 /* ---------------------------------------------------------------- H page */
 static char *num(char *b, long v) { sprintf(b, "%ld", v); return b; }
 static void tons(char *o, long h) { if (h) sprintf(o, "%ld00", h); else strcpy(o, "0"); }
+static int h_rpage, h_rpages;     /* radio log page on the H page */
 static void help_task(void)
 {
     static const int objs[9] = {S_h_o0, S_h_o1, S_h_o2, S_h_o3, S_h_o4, S_h_o5, S_h_o6, S_h_o7, S_h_o8};
@@ -233,17 +234,30 @@ static void help_task(void)
         scr_text(13, 1, 1, SI(c));
     }
     if (game_mode == GM_TUT) help_tut();
-    if (rc_t & 0x8000) {
-        sprintf(b, "%02d:%02d%s%03d%c", (rc_t >> 8) & 0x7F, rc_t & 255, S(o_rcv), deg_from_byte(rc_b), CH_DEG);
-        scr_text(17, 1, 2, S(o_rad));
-        text(16 + text_w(S(o_rad), 2), scr_row_y(17), b, C_WHITE, 2);
-    }
+    row = 17;
     if (bonus_hline(b, sizeof b)) {     /* the bonus task of a career mission, its state below (EP 227) */
         int i = bonus_idx();
-        scr_text(19, 1, 2, S(b_hpg));
-        text(16 + text_w(S(b_hpg), 2), scr_row_y(19), SI(S_bt_0 + i), C_WHITE, 2);
-        text(16 + text_w(S(b_hpg), 2), scr_row_y(20), b, bn_st == 3 ? C_GREEN : bn_st == 4 ? C_RED : C_YELLOW, 2);
+        scr_text(17, 1, 2, S(b_hpg));
+        text(16 + text_w(S(b_hpg), 2), scr_row_y(17), SI(S_bt_0 + i), C_WHITE, 2);
+        text(16 + text_w(S(b_hpg), 2), scr_row_y(18), b, bn_st == 3 ? C_GREEN : bn_st == 4 ? C_RED : C_YELLOW, 2);
+        row = 19;
     }
+    if (rlog_n) {                       /* every radio message, newest first, paged with the arrows */
+        int per = 22 - row, pages = (rlog_n + per - 1) / per, i, x = 16;
+        if (h_rpage >= pages) h_rpage = pages - 1;
+        scr_text(row, 1, 2, S(o_rad));
+        if (pages > 1) {
+            sprintf(b, "%d/%d %c%c", h_rpage + 1, pages, CH_UP, CH_DOWN);
+            text(624 - text_w(b, 2), scr_row_y(row), b, C_YELLOW, 2);
+        }
+        for (i = 0; i < per && h_rpage * per + i < rlog_n; i++) {
+            int k = h_rpage * per + i;
+            sprintf(b, "%02d:%02d %s", rlog_t[k] >> 8, rlog_t[k] & 255, rlog_s[k]);
+            while (strlen(b) > 8 && text_w(b, 2) > 624 - x) b[strlen(b) - 1] = 0;    /* never past the frame */
+            text(x, scr_row_y(row + 1 + i), b, i || h_rpage ? C_LGREY : C_WHITE, 2);
+        }
+        h_rpages = pages;
+    } else h_rpages = 1;
     scr_text(15, 1, 2, S(h_wx));
     wx_text(b);
     text(16 + text_w(S(h_wx), 2), scr_row_y(15), b, C_WHITE, 2);
@@ -267,10 +281,21 @@ static void help_keys(void)
 }
 void help_show(int pg)
 {
+    h_rpage = 0;
     for (;;) {
+        int k;
         scr_open(0);
         if (pg == 0) help_task(); else help_keys();
-        if (scr_wait() || pg) break;
+        for (;;) {                      /* the H page: arrows / PgUp PgDn page the radio log */
+            frame_present();
+            kbd_edges();
+            if (kpress[SC_ESC] || (scr_xk >= 0 && kpress[scr_xk])) { k = 1; break; }
+            if (kpress[SC_SPACE] || kpress[SC_ENTER]) { k = 0; break; }
+            if (!pg && (kpress[SC_UP] || kpress[SC_PGUP]) && h_rpage > 0) { h_rpage--; k = 2; break; }
+            if (!pg && (kpress[SC_DOWN] || kpress[SC_PGDN]) && h_rpage + 1 < h_rpages) { h_rpage++; k = 2; break; }
+        }
+        if (k == 2) continue;
+        if (k || pg) break;
         pg = 1;
     }
     scr_close();

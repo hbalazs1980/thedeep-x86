@@ -278,6 +278,21 @@ static void mission_run(int resume)
                 if (k >= 2) { kills[T_DESTROYER]++; score_n++; bonus_tick(); }
                 if (k >= 3) { score_t = 83; mis_elapsed = 9 * 60 + 40; mis_result = 1; }
             }
+            if (getenv("THEDEEP_RLOG")) {     /* test: n radio messages in the log (H page paging) */
+                int n = atoi(getenv("THEDEEP_RLOG")), i;
+                char t[32];
+                for (i = 0; i < n; i++) {
+                    clk_hour = 6 + i / 6; clk_min = (i * 10) % 60;
+                    switch (i % 5) {
+                    case 0: sprintf(t, " %03d%c", 300 + i, CH_DEG); post_msg(S(m_convoy), 1); msg_append(t); break;
+                    case 1: post_msg(S(s_radio), 1); msg_append("UPHOLDER"); msg_append(S(r_cont)); sprintf(t, " %03d%c %2d", 120 + i, CH_DEG, 4 + i % 9); msg_append(t); msg_append(S(s_km)); break;
+                    case 2: sprintf(t, " %03d%c, %d KM", 280 + i, CH_DEG, 12 + i); post_msg(S(m_scout), 1); msg_append(t); break;
+                    case 3: post_msg(S(s_radio), 1); msg_append("URGE"); msg_append(S(r_hit)); break;
+                    default: post_msg(S(s_radio), 1); msg_append(S(r_sortie)); break;
+                    }
+                }
+                clk_hour = 8; clk_min = 0;
+            }
             if (getenv("THEDEEP_RCNTEST")) {  /* test (reconnaissance): 1 attacked early, 2 shadowing for a minute, 3 report sent */
                 int k = atoi(getenv("THEDEEP_RCNTEST"));
                 if (k == 2) mis_rcn = 1;

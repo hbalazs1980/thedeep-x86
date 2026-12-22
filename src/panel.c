@@ -21,6 +21,36 @@ static int bg_ok, bg_lang = -1;
 static const int msg_cols[4] = {C_WHITE, C_YELLOW, C_RED, C_CYAN};
 
 /* ---------------------------------------------------------------- messages */
+/* the radio log: every "RÁDIÓ: ..." and recce plane message, newest in entry 0;
+   msg_append() keeps the open entry in step with the message line */
+static int rlog_cur = -1, rlog_skip;
+static void rlog_sync(void)
+{
+    if (rlog_cur < 0) return;
+    strncpy(rlog_s[0], msg_buf + rlog_skip, RLOG_W - 1);
+    rlog_s[0][RLOG_W - 1] = 0;
+}
+static void rlog_start(const char *s)
+{
+    const char *r = S(s_radio), *p = S(m_scout);
+    size_t nr = strlen(r), np = strchr(p, ':') ? (size_t)(strchr(p, ':') - p + 1) : strlen(p);
+    rlog_cur = -1;
+    if (title_mode || s == S(y_rn7)) return;
+    if (!strncmp(s, r, nr)) rlog_skip = nr;
+    else if (!strncmp(s, p, np) || s == S(b_rad)) rlog_skip = 0;     /* recce plane, bonus order */
+    else return;
+    memmove(rlog_s[1], rlog_s[0], sizeof rlog_s[0] * (RLOG_N - 1));
+    memmove(&rlog_t[1], &rlog_t[0], sizeof rlog_t[0] * (RLOG_N - 1));
+    if (rlog_n < RLOG_N) rlog_n++;
+    rlog_t[0] = clk_hour << 8 | clk_min;
+    rlog_cur = 0;
+}
+void rlog_io(FILE *f, int wr)       /* after the other save tails; an old save has none */
+{
+    if (wr) { fwrite(&rlog_n, 1, 1, f); fwrite(rlog_t, sizeof rlog_t, 1, f); fwrite(rlog_s, sizeof rlog_s, 1, f); return; }
+    if (fread(&rlog_n, 1, 1, f) != 1 || fread(rlog_t, sizeof rlog_t, 1, f) != 1 || fread(rlog_s, sizeof rlog_s, 1, f) != 1 || rlog_n > RLOG_N) rlog_n = 0;
+    rlog_cur = -1;
+}
 void post_msg(const char *s, int col)
 {
     if (msg_timer && col == msg_col && s == pm_last && !strcmp(s, msg_buf)) { msg_timer = 300; return; }
@@ -30,6 +60,8 @@ void post_msg(const char *s, int col)
     strncpy(msg_buf, s, sizeof msg_buf - 1);
     msg_buf[sizeof msg_buf - 1] = 0;
     msg_timer = 300;
+    rlog_start(s);
+    rlog_sync();
 }
 void game_msg(const char *s, int col) { if (!title_mode) post_msg(s, col); }
 void game_msg_n(const char *s, int col, const char *tail) { if (!title_mode) { post_msg(s, col); msg_append(tail); } }
@@ -38,6 +70,7 @@ void msg_append(const char *s)
     size_t n = strlen(msg_buf);
     strncat(msg_buf, s, sizeof msg_buf - 1 - n);
     pm_last = NULL;
+    rlog_sync();
 }
 void msg_num(long n, int digits)
 {

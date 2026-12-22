@@ -280,6 +280,8 @@ void echo_show(void);
 
 /* text helpers (EP-coded strings) */
 #define CH_DEG ((char)EQ_CH_DEG)
+#define CH_UP ((char)EQ_CH_UP)
+#define CH_DOWN ((char)EQ_CH_DOWN)
 
 /* profiling (THEDEEP_BENCH) */
 extern u32 prof_acc[12], prof_last; extern int prof_on;

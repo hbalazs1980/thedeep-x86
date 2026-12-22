@@ -48,7 +48,7 @@ F = {
  'v40__harbour.png': (['harbour'], 'A Grand Harbour a binokulárban: házsorok, a világítótorony, a kupola.', 'Grand Harbour in the binoculars: rows of houses, the lighthouse, the dome.'),
  'v46__keys.png': (['kpage'], 'A K lap: a billentyűkiosztás játék közben, legalul a rögzített gombok (4/5/6/7).',
                    'The K page: the key layout during the game, the fixed keys (4/5/6/7) at the bottom.'),
- 'v49__help.png': (['help'], 'A H lap: feladat, a következő lépés, tipp és időjárás.', 'The H page: task, next step, tip and weather.'),
+ 'v49__help.png': (['help'], 'A H lap: feladat, a következő lépés, tipp, időjárás és alul a rádiónapló, a legújabb üzenet legfelül (1/3 ▲▼: három oldal, a nyilakkal lapozható).', 'The H page: task, next step, tip, weather and at the bottom the radio log, newest message on top (1/3 ▲▼: three pages, page with the arrows).'),
  'x_p1.png': (['peri4'], 'Periszkópmélységben (12 m), felemelt periszkóppal, X4 nagyítással.', 'At periscope depth (12 m) with the periscope up, zoom X4.'),
  'v19__echo.png': (['echo'], 'A mélységmérő oldala (L): a fenék sötét csíkja, alatta a fenék, kék vonal a saját mélységünk, piros a 150 m-es összeroppanási mélység.',
                    'The echo sounder page (L): the dark trace of the seabed, our own depth in blue, the 150 m crush depth in red.'),
