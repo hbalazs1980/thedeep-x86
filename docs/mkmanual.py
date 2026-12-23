@@ -36,6 +36,10 @@ def image(ref, lang):
     dst = '%s_%s%s.png' % (name, lang, '_v' if crop else '')
     im = Image.open(src).convert('RGB')
     if crop: im = im.crop((110, 66, 530, 150)).resize((840, 168), Image.LANCZOS)   # the ship in the periscope
+    elif name.startswith('ds'):   # one D page section of the boat (bow tower battery engine stern hull), metres from the stern post
+        m0, m1 = ((44, 61), (25, 38), (34, 48), (10, 27), (-4, 13), (-4, 61))[int(name[2])]
+        im = im.crop((146 + 6 * m0, 70, 146 + 6 * m1, 160))
+        im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
     elif name.startswith('dmg'): im = im.crop((60, 40, 580, 200)).resize((1040, 320), Image.LANCZOS)   # the boat in the outside view
     elif name.startswith('u_r'): im = im.crop((90, 220, 210, 298)).resize((240, 156), Image.LANCZOS)   # the sleeve lace
     im.save(OUT + '/img/' + dst)
@@ -102,6 +106,8 @@ def build(lang):
     image('etorpmap', lang)
     image('legend', lang)
     for k in ('lhnight', 'lhbino', 'lhgozo', 'lhmap', 'lhmap1', 'dmg1', 'dmg2', 'dmg3', 'dmg4'): image(k, lang)
+    for z in range(6):
+        for l in (70, 40, 15): image('ds%d_%d' % (z, l), lang)
     image('menucar', lang)
     image('cconfirm', lang)
     image('progress', lang)

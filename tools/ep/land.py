@@ -76,7 +76,7 @@ for c in range(16000 // CELL, 48640 // CELL + 1):
 # horizon features: x m, y m, radius m, height m, shape (255 = peak, 120 = plateau)
 FEAT = [
     (1000, 62700, 7000, 250, 70),     # Malta: four hills fitted to the land map (EP 289)
-    (300, 58300, 7300, 215, 70),
+    (600, 59200, 7300, 215, 70),
     (4000, 55000, 3400, 150, 90),
     (4900, 63200, 3300, 120, 70),
     (800, 51200, 3000, 170, 120),     # Gozo
