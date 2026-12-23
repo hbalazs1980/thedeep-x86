@@ -15,7 +15,7 @@ rm -f "$DEST/THEDEEP.ZIP"; (cd "$DEST/THEDEEP" && zip -q -9 -r ../THEDEEP.ZIP *)
 # bundle can be played on the PC without building it; its EXE names the code commit before it
 N=$(git rev-list --count HEAD); H=$(git rev-parse --short=7 HEAD)
 rm -rf kesz/THEDEEP; mkdir -p kesz; cp -r "$DEST/THEDEEP" kesz/THEDEEP
-git add -A kesz
+git add -A -f kesz
 git diff --cached --quiet || git commit -q -m "Prebuilt game (kesz/THEDEEP): BUILD $N $H
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
