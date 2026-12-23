@@ -375,4 +375,15 @@ def apply(s, hu, sub):
     else:
         s = sub(s, '<td>The quiet background theme during missions. When it is off', '<td>The quiet background tunes during missions (six tunes taking turns, see the Music paragraph). When it is off')
         s = sub(s, 'a quiet repeating theme during the mission;', 'quiet background tunes during the mission: <b>six different ones</b> (the old patrol tune, "Silent Depth", "Patrol March", "The Hunt", "Dawn" and "Malta"), each with its own instruments (strings, flute, brass, pizzicato double bass, timpani); every mission starts with the next one, and after a tune has played twice the next one follows during the mission too;')
+    # BUILD 111: history scenes (EP 276), chapter 24
+    import cine
+    if hu:
+        s = sub(s, '<br>23. Bónuszfeladatok és különleges kitüntetések\n', '<br>23. Bónuszfeladatok és különleges kitüntetések<br>24. Történelmi átvezetők\n')
+        s = sub(s, '<tr><td>SZONÁRCSIPPANÁS: BE / KI</td>', '<tr><td>TÖRTÉNELEM: BE / KI</td><td>A karrier nyolc rajzolt, mozgó történelmi jelenete (1., 6., 11. ... 31. küldetés előtt és a 35. után, 24. fejezet). Kikapcsolva nem jönnek; az ELŐREHALADÁS → TÖRTÉNELEM pontban így is újranézhetők.</td></tr>\n<tr><td>SZONÁRCSIPPANÁS: BE / KI</td>')
+        s = sub(s, '<b>ZUBBONYOM</b> (a karrier egyenruhája a rangjelzéssel és a kitüntetésekkel, induló zenével) és <b>VISSZA</b>.', '<b>ZUBBONYOM</b> (a karrier egyenruhája a rangjelzéssel és a kitüntetésekkel, induló zenével), <b>TÖRTÉNELEM</b> (a már elért történelmi jelenetek újranézése, 24. fejezet) és <b>VISSZA</b>.')
+    else:
+        s = sub(s, '<br>23. Bonus tasks and special decorations\n', '<br>23. Bonus tasks and special decorations<br>24. History scenes\n')
+        s = sub(s, '<tr><td>SONAR PING: ON / OFF</td>', '<tr><td>HISTORY: ON / OFF</td><td>The eight drawn, animated history scenes of the career (before missions 1, 6, 11 ... 31 and after 35, chapter 24). When off they do not play; PROGRESS → HISTORY still replays them.</td></tr>\n<tr><td>SONAR PING: ON / OFF</td>')
+        s = sub(s, '<b>MY UNIFORM</b> (the career\'s uniform with the rank lace and the decorations, to a march) and <b>BACK</b>.', '<b>MY UNIFORM</b> (the career\'s uniform with the rank lace and the decorations, to a march), <b>HISTORY</b> (replay the history scenes reached so far, chapter 24) and <b>BACK</b>.')
+    s = sub(s, '</body>', cine.chapter(hu) + '</body>')
     return s

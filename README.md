@@ -3,6 +3,7 @@
 Valós idejű tengeralattjáró-szimulátor: a Királyi Haditengerészet HMS UNDERTOW nevű U-osztályú tengeralattjárója Máltáról, 1940–1944.
 Az Enterprise 128-as THE DEEP teljes átirata 486-os PC-re: ugyanaz a 35 küldetéses karrier 10 bónuszfeladattal, kadéttól sorhajókapitányig 13 kitüntetéssel, a kiképzés és a szabad őrjárat,
 új, részletes **640×480-as, 256 színű VGA grafikával** és **Sound Blaster** hanggal.
+A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Tarantótól a hazatérésig, zenével; átugorható, kikapcsolható, az ELŐREHALADÁS menüben újranézhető).
 
 ## Rendszerkövetelmény
 
@@ -35,11 +36,11 @@ Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 | Fájl | Mi ez |
 |---|---|
 | `THEDEEP.ZIP` | A játék egyben, DOS-ra másolható |
-| `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `THEDEEP.MAP`, `THEDEEP.PIC`, `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
-| `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (21 fejezet, PC-s képernyőképekkel) |
+| `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `THEDEEP.MAP`, `THEDEEP.PIC`, `THEDEEP.CIN` (a történelmi átvezetők), `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
+| `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (24 fejezet, PC-s képernyőképekkel) |
 | `THEDEEP_PC_manual.pdf` | English manual |
 | `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86` |
-| `kepek/` | Képernyőképek a fejlesztés közben |
+| `kepek/` | Képernyőképek a fejlesztés közben; `atvezetok_mind_pc.mp4`: a nyolc történelmi átvezető egyben |
 
 ## Leggyakoribb billentyűk
 

@@ -260,6 +260,7 @@ static int name_entry(void)
 int career_new(void)
 {
     char keep[sizeof car_cap];
+    { void cine_reset(void); cine_reset(); }      /* a new career shows the history scenes again */
     memcpy(keep, car_cap, sizeof keep);
     if (!name_entry()) { memcpy(car_cap, keep, sizeof keep); scr_close(); return 0; }
     car_id = (rnd() | (rnd() << 8)) | 1;

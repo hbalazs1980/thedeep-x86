@@ -253,6 +253,9 @@ static int fail_page(int kind)
 static int mission_end(void);
 
 /* the game, then its end; resume = a loaded game goes on where it was */
+/* the history scene before career missions 1, 6, 11 ... 31 (not again for a retried mission) */
+static int cin_last = -1;
+void cine_reset(void) { cin_last = -1; }
 static void mission_run(int resume)
 {
     retry_f = 0;
@@ -266,6 +269,10 @@ static void mission_run(int resume)
             bonus_reset();
             weather();
             hosp_ship();
+            if (game_mode == GM_CAREER && cin_on && mis_no % 5 == 0 && mis_no < NMIS && mis_no != cin_last && !retry_f) {
+                cin_last = mis_no;
+                cine_play(mis_no / 5);
+            }
             if (briefing()) { scr_close(); return; }      /* ESC: back to the main menu */
             title_mode = 0;
             page_close();
@@ -328,6 +335,7 @@ const char *mis_date(int i)
 void career_done(void)
 {
     int y;
+    if (cin_on) cine_play(7);          /* homecoming (fictional, the manual says so) */
     music_play(TUNE_FINALE);
     page_open();
     pic_show(PIC_FINALE, 0);

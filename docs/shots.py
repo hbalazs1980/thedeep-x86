@@ -112,7 +112,11 @@ SHOTS = {
   'harbr':    (still('10 2 0 5800 59200 240 0 0'), 'wait 30;shot'),
   'progress': ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;shot'),
   'hof':      ({'THEDEEP_LOG': '1'}, 'wait 40;press SPACE;wait 30;shot'),
+  'set2':     ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 30' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 30;shot'),
+  'history':  ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 30;shot'),
 }
+for _k, _t in enumerate((8.6, 8.4, 8.0, 8.8, 8.2, 8.0, 7.6, 11.6)):     # the history scenes, one still each
+    SHOTS['cine%d' % _k] = ({'THEDEEP_CINE': str(_k)}, 'wait %d;shot' % int(_t * 50))
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name

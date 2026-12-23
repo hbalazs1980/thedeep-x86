@@ -1,7 +1,7 @@
 /* THE DEEP x86 - game variables (vars.asm) */
 #include "game.h"
 
-u8 lang = 0, difficulty = 1, ctrl_mode = 1, music_on = 1, mus_game = 1, sky_on = 1, aid_aim = 1, aid_map = 1, son_on = 1;
+u8 lang = 0, difficulty = 1, ctrl_mode = 1, music_on = 1, mus_game = 1, sky_on = 1, aid_aim = 1, aid_map = 1, son_on = 1, cin_on = 1;
 u8 game_mode = GM_FREE, mis_no, mis_rec[16], car_rank, car_medals;
 u16 car_tons, car_ships, car_id;
 char car_cap[24];

@@ -11,6 +11,7 @@
 #include "game.h"
 #include "gfx.h"
 void palette_init(void);
+unsigned long plat_free(void);
 
 #define CW 640
 #define CH 352
@@ -26,6 +27,8 @@ static int nfrm;
 static slot_t sl[NSLOT];
 static rect_t prev[NSLOT], cur[NSLOT];
 static u8 cpal[224 * 3];
+static u32 st_max, st_sum;
+static long st_n;
 
 static int rd16(const u8 *p) { return p[0] | p[1] << 8; }
 static long rd32(const u8 *p) { return p[0] | p[1] << 8 | (long)p[2] << 16 | (long)p[3] << 24; }
@@ -168,6 +171,7 @@ int cine_play(int n)
     f0 = frame_cnt;
     while (!done) {
         u16 now;
+        u32 w0 = plat_us();
         kbd_edges();
         if (!out && skip_key()) { out = 1; skipped = 1; fade = 256; }
         /* events up to tick t */
@@ -252,10 +256,19 @@ int cine_play(int n)
         } else if (t < 24) {
             pal_fade(t * 256 / 24); gfx_present();
         } else { pal_fade(256); gfx_present(); }
+        {   /* test (THEDEEP_CINETEST): drawing time per frame */
+            u32 us = plat_us() - w0;
+            if (us > st_max) st_max = us;
+            st_sum += us; st_n++;
+        }
         wait_frame();
         now = frame_cnt;
         t += (u16)(now - f0); f0 = now;
         if (t > 60 * 50) done = 1;
+    }
+    if (getenv("THEDEEP_CINETEST")) {
+        FILE *o = fopen("CINE.TXT", "w");
+        if (o) { fprintf(o, "scene %d: %ld frames, draw avg %lu us max %lu us, free %lu KB\n", n, st_n, (unsigned long)(st_n ? st_sum / st_n : 0), (unsigned long)st_max, plat_free() / 1024); fclose(o); }
     }
 quit:
     music_stop();

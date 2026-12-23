@@ -74,7 +74,7 @@ enum { PAN_C, PAN_L, PAN_R };
 #define MG_RNDS 470
 
 /* ---- state (vars.c); the ones marked [S] go into the save file ---- */
-extern u8 lang, difficulty, ctrl_mode, music_on, mus_game, sky_on, aid_aim, aid_map, son_on;
+extern u8 lang, difficulty, ctrl_mode, music_on, mus_game, sky_on, aid_aim, aid_map, son_on, cin_on;
 extern u8 game_mode, mis_no, mis_rec[16], car_rank, car_medals;   /* [S] */
 extern u16 car_tons, car_ships, car_id;                              /* [S] */
 extern char car_cap[24];                                             /* [S] */

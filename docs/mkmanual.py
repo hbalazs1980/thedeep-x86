@@ -103,6 +103,7 @@ def build(lang):
     for k in ('harbx1', 'harbl', 'harbr', 'seadawn', 'seadusk', 'extship', 'extdd', 'rain', 'rainn', 'rcnord', 'rcnh1', 'rcnh2', 'rcnmsg', 'rcnfail', 'radlog2'): image(k, lang)
     image('menu', lang)
     for k in ('bnorders', 'bnradio', 'bnhpage', 'bndone', 'bndebr', 'bnuni'): image(k, lang)
+    for k in ['set2', 'history'] + ['cine%d' % i for i in range(8)]: image(k, lang)
     bonus.make(D, OUT, lang)
     legend.make(D, OUT, lang)
     if hu:

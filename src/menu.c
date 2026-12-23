@@ -4,7 +4,7 @@
 #include "plat.h"
 #include "gen/pics.h"
 
-enum { MS_CTRL = -1, MS_MUS = -2, MS_DIFF = -3, MS_SKY = -4, MS_AIM = -5, MS_MAP = -6, MS_SON = -7, MS_GMUS = -8,
+enum { MS_CTRL = -1, MS_MUS = -2, MS_DIFF = -3, MS_SKY = -4, MS_AIM = -5, MS_MAP = -6, MS_SON = -7, MS_GMUS = -8, MS_CIN = -9,
        MS_RAW = -100 };      /* MS_RAW - k: menu_raw[k] (built strings) */
 char menu_raw[10][48];
 static const int *mn_def;
@@ -106,8 +106,8 @@ void opening_screen(void)
 /* ---------------------------------------------------------------- menus */
 static const char *item_str(int it, char *buf)
 {
-    static const u8 *const tg_var[5] = {&sky_on, &aid_aim, &aid_map, &son_on, &mus_game};
-    static const int tg_lbl[5] = {S_y_sky, S_y_aim, S_y_map, S_y_son, S_y_gmus};
+    static const u8 *const tg_var[6] = {&sky_on, &aid_aim, &aid_map, &son_on, &mus_game, &cin_on};
+    static const int tg_lbl[6] = {S_y_sky, S_y_aim, S_y_map, S_y_son, S_y_gmus, S_y_cin};
     if (it >= 0) return SI(it);
     if (it <= MS_RAW) return menu_raw[MS_RAW - it];
     switch (it) {
@@ -231,10 +231,10 @@ static void set_menu(void)
 {
     /* three pages; ELŐZŐ / KÖVETKEZŐ OLDAL switch between them */
     static const int p1[6] = {MS_DIFF, S_s_mlang, MS_CTRL, S_s_mkeys, S_s_mnext, S_s_mback};
-    static const int p2[7] = {MS_MUS, MS_GMUS, MS_SKY, MS_SON, S_s_mprev, S_s_mnext, S_s_mback};
+    static const int p2[8] = {MS_MUS, MS_GMUS, MS_SKY, MS_SON, MS_CIN, S_s_mprev, S_s_mnext, S_s_mback};
     static const int p3[4] = {MS_AIM, MS_MAP, S_s_mprev, S_s_mback};
     static const int *const pd[3] = {p1, p2, p3};
-    static const int pn[3] = {6, 7, 4}, pt[3] = {S_s_set1, S_s_set2, S_s_set3};
+    static const int pn[3] = {6, 8, 4}, pt[3] = {S_s_set1, S_s_set2, S_s_set3};
     int pg = 0, c = 0, it;
     for (;;) {
         c = menu_run(pd[pg], pn[pg], pt[pg], c);
@@ -252,6 +252,7 @@ static void set_menu(void)
         case MS_GMUS: mus_game ^= 1; break;
         case MS_SKY: sky_on ^= 1; break;
         case MS_SON: son_on ^= 1; break;
+        case MS_CIN: cin_on ^= 1; break;
         case MS_AIM: aid_aim ^= 1; break;
         case MS_MAP: aid_map ^= 1; break;
         }
@@ -310,14 +311,32 @@ static int mode_menu(void)
 
 /* the title loop: -> 1 start a mission (game_mode set), 2 a game was loaded, 0 exit */
 /* ELŐREHALADÁS / PROGRESS (EP 238): the log with the hall of fame and the jacket */
+/* TÖRTÉNELEM / HISTORY: the history scenes the career has reached, also with the switch off */
+static void history_menu(void)
+{
+    int def[10], n = 0, k, c = 0;
+    if (!career_load()) { post_msg(S(s_unoc), 3); return; }
+    for (k = 0; k < 7; k++) if (mis_no >= 5 * k) def[n++] = S_c_n0 + k;
+    if (mis_no >= NMIS) def[n++] = S_c_n7;
+    def[n++] = S_s_mback;
+    for (;;) {
+        c = menu_run(def, n, S_o_cin, c);
+        if (c < 0 || c == n - 1) return;
+        cine_play(def[c] - S_c_n0);
+        music_title();
+        title_screen(); page_close();
+    }
+}
+
 static void progress_menu(void)
 {
-    static const int pm[3] = {S_s_mlog, S_s_muni, S_s_mback};
+    static const int pm[4] = {S_s_mlog, S_s_muni, S_o_cin, S_s_mback};
     int c = 0;
     for (;;) {
-        c = menu_run(pm, 3, S_s_mprog, c);
-        if (c < 0 || c == 2) return;
+        c = menu_run(pm, 4, S_s_mprog, c);
+        if (c < 0 || c == 3) return;
         if (c == 0) { log_view(); title_screen(); page_close(); }
+        else if (c == 2) history_menu();
         else {      /* the jacket of the saved career, with the march */
             if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); continue; }
             music_play(TUNE_VICTORY);
