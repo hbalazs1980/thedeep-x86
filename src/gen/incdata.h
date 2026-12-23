@@ -169,12 +169,12 @@ extern const uint8_t inc_keys[211];
 extern const uint8_t inc_keysa[745];
 #define L_ka_hu (inc_keysa + 0)
 #define L_ka_en (inc_keysa + 383)
-extern const uint8_t inc_land[1147];
+extern const uint8_t inc_land[1165];
 #define L_land_map (inc_land + 0)
 #define L_land_feat (inc_land + 1024)
-#define L_light_tab (inc_land + 1078)
-#define L_bank_tab (inc_land + 1113)
-#define L_mine_tab (inc_land + 1123)
+#define L_light_tab (inc_land + 1096)
+#define L_bank_tab (inc_land + 1131)
+#define L_mine_tab (inc_land + 1141)
 extern const uint8_t inc_lpt[464];
 #define L_lpt_head (inc_lpt + 0)
 #define L_lpt_rest (inc_lpt + 16)
@@ -623,7 +623,7 @@ extern const uint8_t inc_vis[96];
 #define EQ_HYD_C1 82
 #define EQ_HYD_C2 34
 #define EQ_HYD_C3 159
-#define EQ_LAND_NF 6
+#define EQ_LAND_NF 8
 #define EQ_LIGHT_N 5
 #define EQ_LPT_LM0 11
 #define EQ_LPT_MB 50

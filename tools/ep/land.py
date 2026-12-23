@@ -81,6 +81,8 @@ FEAT = [
     (1600, 0, 6400, 1100, 255),       # Sicilian mountains
     (58800, 57400, 5600, 130, 70),    # Lampedusa
     (54200, 49600, 1400, 190, 230),   # Linosa
+    (3200, 55200, 3400, 150, 110),    # north-west Malta (EP 281)
+    (10500, 3500, 5000, 260, 180),    # Sicily's eastern cape (EP 281)
 ]
 
 

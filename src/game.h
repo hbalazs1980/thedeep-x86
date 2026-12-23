@@ -117,6 +117,11 @@ int land_obj(const u8 *ix);
 void ship_land(u8 *ix);
 void conv_land(void);
 int is_night(void);
+#define LIGHT_N 11
+typedef struct { u16 x, y; u8 n, period, side, elev; } lighthouse_t;
+extern const lighthouse_t light_tab[LIGHT_N];
+int light_side_on(int i);
+int light_lit(int i);
 int view_tod(void);
 void night_tick(void);
 void fl_vis(void);

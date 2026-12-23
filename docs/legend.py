@@ -37,6 +37,10 @@ TAB = [
      'Harbour (Valletta)', 'Black and white mole with a yellow light. With CHART CONTACTS on, its distance and bearing beside it.', 0),
     (14, 2, 'Aknazár', 'Pirossal sraffozott terület szaggatott kerettel, horgonyzott aknák jelével, a nevével és az aknák mélységével (pl. 0-20 M: ennél mélyebben biztonságos).',
      'Minefield', 'Red-hatched area in a dashed border, with moored mine symbols, its name and the depth of the mines (e.g. 0-20 M: safe below that).', 0),
+    (17, 1, 'Világítótorony', 'Fehér kereszt piros középpel: valódi világítótorony helye. Mindig látszik, nappal is, nagyítástól függetlenül (a valódi tengerészeti térképeken is rajta vannak).',
+     'Lighthouse', 'White cross with a red centre: the place of a real lighthouse. Always shown, by day too, at every zoom (real sea charts show them too).', 0),
+    (18, 1, 'Nézési irány', 'Piros pontsor a saját hajótól: merre nézel a hídon, a periszkópban vagy a távcsőben. A fekete vonal a haladási irány.',
+     'View direction', 'Red dotted line from your own boat: where you look on the bridge, in the periscope or the binoculars. The black line is the course.', 1),
     (16, 1, 'Kijelölés', 'Fehér sarkok: a kiválasztott hajó (I = következő ellenség, U = következő szövetséges, O = saját hajó).',
      'Selection', 'White corners: the selected ship (I = next enemy, U = next ally, O = own boat).', 0),
 ]
@@ -57,6 +61,9 @@ PANEL = [
 ]
 
 
+LH = [('Giordan', 'Gozo', '1853', '1 / 8', 'M'), ('St Elmo hullámtörő', 'Grand Harbour', '1908', '1 / 2', 'M'), ('Ricasoli hullámtörő', 'Grand Harbour', '1908', '1 / 2', 'M'), ('Delimara', 'Málta, délkelet', '1855', '1 / 15', 'M'), ('Capo Grecale', 'Lampedusa', '1855', '1 / 5', 'T'), ('Lampione', 'Lampione szigete', '1935', '2 / 10', 'T'), ('Punta Beppe Tuccio', 'Linosa', '1890', '4 / 20', 'T'), ('Capo Rossello', 'Szicília', '1859', '2 / 10', 'T'), ('San Giacomo', 'Szicília, Licata', '1895', '1 / 5', 'T'), ('Scoglitti', 'Szicília', '1900-as évek', '3 / 10', 'T'), ('Capo Scaramia', 'Szicília, Punta Secca', '1859', '2 / 8', 'T')]
+
+
 def make(D, OUT, lang):
     im = Image.open('%s/shots/legend_%s.png' % (D, lang)).convert('RGB')
     for c, span, *_ in TAB:
@@ -68,6 +75,35 @@ def make(D, OUT, lang):
         sym.resize((sym.width * 2, sym.height * 2), Image.NEAREST).save('%s/img/leg%02d_%s.png' % (OUT, c, lang))
     pm = Image.open('%s/shots/panelmap_%s.png' % (D, lang)).convert('RGB').crop((444, 244, 640, 478))
     pm.resize((pm.width * 2, pm.height * 2), Image.NEAREST).save('%s/img/legpanel_%s.png' % (OUT, lang))
+
+
+def lights(hu):
+    L = 'hu' if hu else 'en'
+    en_place = {'Málta, délkelet': 'Malta, south-east', 'Lampione szigete': 'Lampione islet', 'Szicília': 'Sicily', 'Szicília, Licata': 'Sicily, Licata', 'Szicília, Punta Secca': 'Sicily, Punta Secca'}
+    rows = ''.join('<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td style="text-align:center">%s</td><td>%s</td></tr>\n' % (
+        n if hu or 'hullámtörő' not in n else n.replace('hullámtörő', 'breakwater'), p if hu else en_place.get(p, p),
+        b if hu else b.replace('1900-as évek', 'early 1900s'), f, ('Málta' if hu else 'Malta') if sd == 'M' else ('tengely' if hu else 'Axis')) for n, p, b, f, sd in LH)
+    if hu:
+        return '''<h3>Világítótornyok</h3>
+<p>A partokon a valóságban is létező világítótornyok állnak. Éjjel villognak, és 22 km-ről látszanak (ködben csak addig, ameddig a part).
+A háború alatt elsötétítés volt: a <b>máltai</b> tornyok csak akkor égnek, amikor a hajó Málta közelében, hazafelé jár (12,75 km-től nyugatra és 47,75 km-től délre), a <b>tengelyhatalmak</b> tornyai pedig akkor, amikor a konvojuk úton van.
+Minden torony a maga jellegével villog: <i>n</i> villanás (1 mp fény, 1 mp sötét), aztán sötét a periódus végéig, így a villogásból is meg lehet ismerni, melyik torony az, és merre jársz. A fény mindig a parton áll, a part sziluettje tiszta éjjel 16 km-ig kirajzolódik alatta. A TAB térképen minden torony helye fehér kereszt piros középpel.</p>
+<table><tr><th>Torony</th><th>Hely</th><th>Épült</th><th>Villanás / mp</th><th>Kié</th></tr>
+''' + rows + '''</table>
+<figure class="half"><img src="img/lhnight_hu.png"> <img src="img/lhbino_hu.png"><figcaption>Balra: éjjel a hídról a Grand Harbour felé, a két hullámtörő fénye. Jobbra: ugyanez távcsővel.</figcaption></figure>
+<figure class="half"><img src="img/lhgozo_hu.png"> <img src="img/lhmap_hu.png"><figcaption>Balra: a gozói Giordan fénye a domb tetején, távcsővel. Jobbra: a TAB térkép (X2) a tornyok jelével; a saját hajó előtt a piros pontsor a nézési irány (itt 40 fokkal balra az orrtól), a fekete vonal a haladási irány.</figcaption></figure>
+<figure><img src="img/lhmap1_hu.png" style="width:60%"><figcaption>A teljes térkép (X1) a tizenegy világítótorony jelével: Gozo és Málta, Lampedusa, Lampione, Linosa és a szicíliai part.</figcaption></figure>
+'''
+    return '''<h3>Lighthouses</h3>
+<p>The coasts have the lighthouses that really stood there. At night they flash and can be seen from 22 km (in fog only as far as the coast).
+In wartime the lights were blacked out: the <b>Maltese</b> lights only burn when the boat is near Malta coming home (west of 12.75 km, south of 47.75 km), the <b>Axis</b> lights while their convoy is at sea.
+Every light flashes with its own character: <i>n</i> flashes (1 s light, 1 s dark), then dark until the end of the period, so the flashing also tells you which light it is and where you are. A light always stands on the shore; on a clear night the outline of the coast shows beneath it from 16 km. On the TAB chart every lighthouse is a white cross with a red centre.</p>
+<table><tr><th>Light</th><th>Place</th><th>Built</th><th>Flashes / s</th><th>Side</th></tr>
+''' + rows + '''</table>
+<figure class="half"><img src="img/lhnight_en.png"> <img src="img/lhbino_en.png"><figcaption>Left: at night from the bridge towards Grand Harbour, the two breakwater lights. Right: the same through the binoculars.</figcaption></figure>
+<figure class="half"><img src="img/lhgozo_en.png"> <img src="img/lhmap_en.png"><figcaption>Left: Giordan light on Gozo on its hilltop, binoculars. Right: the TAB chart (X2) with the lighthouse marks; the red dots ahead of your own boat are the view direction (here 40 degrees to port of the bow), the black line is the course.</figcaption></figure>
+<figure><img src="img/lhmap1_en.png" style="width:60%"><figcaption>The whole chart (X1) with the marks of the eleven lighthouses: Gozo and Malta, Lampedusa, Lampione, Linosa and the Sicilian coast.</figcaption></figure>
+'''
 
 
 def chapter(hu):
@@ -91,7 +127,7 @@ def chapter(hu):
 <h3>A TAB térkép jelei</h3>
 <table><tr><th style="width:30%">Jel</th><th>Jelentés</th><th style="width:16%">TÉRKÉPJELÖLÉSEK</th></tr>
 ''' + rows + '''</table>
-<h3>A térkép háttere</h3>
+''' + lights(True) + '''<h3>A térkép háttere</h3>
 <table><tr><th style="width:30%">Elem</th><th>Jelentés</th></tr>
 <tr><td>Kék árnyalatok</td><td>Tenger: minél sötétebb, annál mélyebb. A vékony vonalak a mélységi szintvonalak (20, 50, 100, 150 m).</td></tr>
 <tr><td>Homok- és barna színek</td><td>Szárazföld, magasság szerint árnyalva, északnyugatról megvilágítva. Sötét vonal: a partvonal. Itt zátonyra futhatsz.</td></tr>
@@ -118,7 +154,7 @@ def chapter(hu):
 <h3>Marks on the TAB chart</h3>
 <table><tr><th style="width:30%">Mark</th><th>Meaning</th><th style="width:16%">CHART CONTACTS</th></tr>
 ''' + rows + '''</table>
-<h3>The chart background</h3>
+''' + lights(False) + '''<h3>The chart background</h3>
 <table><tr><th style="width:30%">Element</th><th>Meaning</th></tr>
 <tr><td>Shades of blue</td><td>Sea: the darker, the deeper. Thin lines are the depth contours (20, 50, 100, 150 m).</td></tr>
 <tr><td>Sand and brown</td><td>Land, shaded by height, lit from the north-west. Dark line: the coastline. You can run aground here.</td></tr>

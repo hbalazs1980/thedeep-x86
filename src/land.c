@@ -1,5 +1,6 @@
 /* THE DEEP x86 - land, seabed, night, minefields, weather, hospital ship
  * (logic parts of land.asm; the drawing is in view.c) */
+#include <stdlib.h>
 #include "game.h"
 #include "gen/seabed.h"
 
@@ -183,4 +184,37 @@ void floor_tick(void)
 {
     int cx = (sub_x >> 10) & 63, cy = (sub_y >> 10) & 63;
     floor_d = seabed_tab[cy * 64 + cx];
+}
+
+/* ---------------------------------------------------------------- lighthouses (EP 281, the shared list:
+   melyseg/vilagitotornyok.md).  Real lights, today's published character rounded to whole seconds:
+   n flashes of 1 s with 1 s dark between, then dark to the end of the period.  Wartime: the Malta side
+   is lit for our boat coming home (west of 12.75 km, south of 47.75 km), the Axis side while their
+   convoy is at sea.  elev = the light's height above the sea (m) for the picture. */
+const lighthouse_t light_tab[LIGHT_N] = {
+    {1664, 50816, 1, 8, 0, 180},     /* Giordan, Gozo (1853) */
+    {7040, 59008, 1, 2, 0, 16},      /* St Elmo breakwater, Grand Harbour (1908) */
+    {6784, 62848, 1, 2, 0, 16},      /* Ricasoli breakwater, Grand Harbour (1908) */
+    {6784, 64384, 1, 15, 0, 40},     /* Delimara, Malta (1855) */
+    {64128, 56960, 1, 5, 1, 80},     /* Capo Grecale, Lampedusa (1855) */
+    {51840, 57984, 2, 10, 1, 40},    /* Lampione (1935) */
+    {54912, 49536, 4, 20, 1, 30},    /* Punta Beppe Tuccio, Linosa (1890) */
+    {3712, 8832, 2, 10, 1, 90},      /* Capo Rossello, Sicily (1859) */
+    {7808, 7808, 1, 5, 1, 30},       /* San Giacomo, Licata (1895) */
+    {11904, 5760, 3, 10, 1, 25},     /* Scoglitti */
+    {14976, 4736, 2, 8, 1, 35},      /* Capo Scaramia, Punta Secca (1859) */
+};
+int light_side_on(int i)
+{
+    if (light_tab[i].side == 0) return sub_x < 13056 && sub_y >= 48896;
+    return conv_wait == 0;
+}
+int light_lit(int i)
+{   /* phase (seconds + x / 256) mod period, like the EP (whole day seconds: no jump at a new minute) */
+    const lighthouse_t *l = &light_tab[i];
+    int ph;
+    if (!light_side_on(i)) return 0;
+    if (getenv("THEDEEP_LIGHTON")) return 1;          /* test (manual pictures): every light on */
+    ph = (int)(((long)clk_hour * 3600 + clk_min * 60 + clk_sec + l->x / 256) % l->period);
+    return ph < 2 * l->n && !(ph & 1);
 }

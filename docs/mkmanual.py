@@ -100,6 +100,7 @@ def build(lang):
     image('torpmap', lang)
     image('etorpmap', lang)
     image('legend', lang)
+    for k in ('lhnight', 'lhbino', 'lhgozo', 'lhmap', 'lhmap1'): image(k, lang)
     image('menucar', lang)
     image('cconfirm', lang)
     image('progress', lang)

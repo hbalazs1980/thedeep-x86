@@ -657,6 +657,7 @@ static void draw_land(void)
         int shape = f[8];
         s16 dx = dsub(fx, sub_x), dy = dsub(fy, sub_y);
         u32 dist = approx_dist(dx, dy), vis = (u32)cur_vis * 4;
+        if (is_night() && fog < 2 && vis < 16000) vis = 16000;     /* a clear night: the coast's outline to 16 km (EP 281) */
         u16 brg = atan2_16(dx, dy);
         int w, h, xc, zm = zoom ? 4 : 1, c;
         double hw;
@@ -1051,6 +1052,58 @@ static void coast_draw(void)
     mound_paint(7);
     harbour_draw(zm);
 
+}
+
+/* lighthouses at night (EP 281): a flashing light on its own small tongue of land, so a light never
+   stands over the water; seen to 22 km (in fog only as far as the coast), hidden behind nearer land */
+static void draw_lights(void)
+{
+    int i, zm = zoom ? 4 : 1;
+    u32 range;
+    if (!is_night() || (sub_depth >> 8) >= 15) return;
+    range = fog >= 2 ? (u32)cur_vis * 4 : 22000;
+    if (range > 22000) range = 22000;
+    for (i = 0; i < LIGHT_N; i++) {
+        const lighthouse_t *l = &light_tab[i];
+        s16 dx, dy;
+        u32 d;
+        int xc, hy, hw, x, ylo = VYR(HORIZON - 1), hid;
+        if (!light_side_on(i)) continue;
+        dx = dsub(l->x, sub_x); dy = dsub(l->y, sub_y);
+        d = approx_dist(dx, dy);
+        if (d > range) continue;
+        if (d < 150) d = 150;
+        if (abs((s16)(atan2_16(dx, dy) - view_brg)) > 0x3000) continue;
+        xc = brg_x(atan2_16(dx, dy));
+        if (xc < clip_x0 - 20 || xc >= clip_x1 + 20) continue;
+        hy = (int)((u32)l->elev * 652 * zm / d);          /* rows above the horizon, the land's scale */
+        if (hy < 2) hy = 2;
+        if (hy > HORIZON - 8) hy = HORIZON - 8;
+        (void)hid;      /* a light stands on the shore facing us: it shows against the island's own hills */
+        if (xc >= clip_x0 && xc < clip_x1 && land_cov[xc] > 2 && land_cov[xc] + 1 < hy) hy = land_cov[xc] + 1;   /* on the ridge, not over it */
+        /* the tongue of land: from the horizon up to the light, dark like the night coast */
+        hw = 4 + (int)(40000 / d) * zm;
+        if (hw > 16 * zm) hw = 16 * zm;
+        for (x = xc - hw; x <= xc + hw; x++) {
+            int ht = hy * (hw - abs(x - xc) / 2) / hw, yy;
+            if (x < clip_x0 || x >= clip_x1 || ht <= land_cov[x]) continue;
+            for (yy = land_cov[x]; yy < ht; yy++) { int y = ylo - yy; if (y >= clip_y0 && y < clip_y1) { fb[y * SCR_W + x] = C_LAND + 7 + 8 * ((x - xc) > 0); dirty[y] = 1; } }
+            land_cov[x] = ht;
+        }
+            if (!light_lit(i)) continue;
+        {   /* the light: a bright core, a warm halo when it is near */
+            int y = ylo - hy - 1, r = d < 3000 ? 2 : d < 9000 ? 1 : 0, a, b;
+            for (b = -r - 1; b <= r + 1; b++) for (a = -r - 1; a <= r + 1; a++) {
+                int px = xc + a, py = y + b, dd = a * a + b * b;
+                if (px < clip_x0 || px >= clip_x1 || py < clip_y0 || py >= clip_y1) continue;
+                if (dd <= r * r) fb[py * SCR_W + px] = C_FLASH;
+                else if (dd <= (r + 1) * (r + 1) && r) fb[py * SCR_W + px] = C_FIRE;
+                else continue;
+                dirty[py] = 1;
+            }
+            if (!r) { pset(xc, y, C_FLASH); if (xc + 1 < clip_x1) pset(xc + 1, y, C_FLASH); }
+        }
+    }
 }
 
 static u8 spr_top[SPR_N][SPR_W], spr_top_ok[SPR_N];
@@ -1585,6 +1638,7 @@ static void draw_periscope(void)
     memset(land_cov, 0, sizeof land_cov);
     coast_draw();                     /* nearest first: whatever it covers is not drawn again */
     draw_land();
+    draw_lights();
     PM(3);
     draw_ships();
     draw_torp_wakes();

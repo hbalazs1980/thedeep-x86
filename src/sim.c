@@ -41,7 +41,8 @@ void handle_input(void)
         } else if (rud_ang > 0) { rud_ang -= RUD_STEP; if (rud_ang < 0) rud_ang = 0; }
         else if (rud_ang < 0) { rud_ang += RUD_STEP; if (rud_ang > 0) rud_ang = 0; }
         rudder = rud_ang > 128 ? 2 : rud_ang < -128 ? -2 : rud_ang > 0 ? 1 : rud_ang < 0 ? -1 : 0;
-        t = (u16)abs16(sub_spd) >> 3;               /* full rudder: 2t per game second */
+        t = ((u16)abs16(sub_spd) / 8 + 364) / 2;    /* full rudder: 2t = |speed| / 8 + 364 per game second, at a standstill
+                                                       too (EP 285: 2 degrees + speed / 8; holding and tapping the same) */
         if (sec_cond[4] < 50) t >>= 1;
         if (!paused) {
             int q;

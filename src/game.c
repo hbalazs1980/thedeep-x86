@@ -348,6 +348,7 @@ static void scene_test(const char *arg)
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }
     view_brg = sub_head;
+    if (getenv("THEDEEP_VIEW")) { peri_rel = (u16)(atoi(getenv("THEDEEP_VIEW")) * 65536L / 360); view_brg = sub_head + peri_rel; }   /* test: look off the bow */
     if (getenv("THEDEEP_SFX") && atoi(getenv("THEDEEP_SFX")) > 1) ships[1][SH_FLASH] = atoi(getenv("THEDEEP_SFX"));
     else if (getenv("THEDEEP_SFX")) { ships[1][SH_FLASH] = 6; ships[2][SH_FLASH] = 8; ships[3][SH_FLASH] = 20; ships[4][SH_FLASH] = 30; ships[0][SH_FLASH] = 40; }
     if (getenv("THEDEEP_ESUB")) {   /* an Italian boat stalking us, about to fire */
@@ -366,6 +367,7 @@ static void scene_test(const char *arg)
     if (getenv("THEDEEP_PLANE")) { void air_test(const char *); air_test(getenv("THEDEEP_PLANE")); }
     if (getenv("THEDEEP_SCENEPLAY")) {
         in_reset = 1; sub_spd = 0x400; telegraph = 3;
+        if (getenv("THEDEEP_TELE")) { telegraph = atoi(getenv("THEDEEP_TELE")); sub_spd = atoi(getenv("THEDEEP_SPD") ? getenv("THEDEEP_SPD") : "0"); }   /* test: engine order, speed */
         if (getenv("THEDEEP_BAL")) ballast = atoi(getenv("THEDEEP_BAL"));   /* test: ballast (128 = neutral) */
         game_loop(); return;
     }

@@ -402,6 +402,21 @@ static void sym_torp(int sx, int sy, u8 head, int enemy)
     disc(sx, sy, 4, C_BLACK);
     disc(sx, sy, 3, enemy ? C_RED : C_YELLOW);
 }
+static void sym_light(int sx, int sy)
+{   /* the EP's 5 x 5 white cross with a red centre, at PC scale: 9 x 9 with a dark rim */
+    rectfill(sx - 5, sy - 1, 11, 3, C_BLACK); rectfill(sx - 1, sy - 5, 3, 11, C_BLACK);
+    hline(sx - 4, sx + 4, sy, C_WHITE); vline(sx, sy - 4, sy + 4, C_WHITE);
+    rectfill(sx - 1, sy - 1, 3, 3, C_RED);
+}
+static void sym_view(int sx, int sy, u16 brg)
+{   /* the direction we look in on the bridge / periscope: red dots every 2 px out to 16 px */
+    double a = brg * 6.2831853 / 65536;
+    int k;
+    for (k = 4; k <= 16; k += 2) {
+        int px = sx + (int)floor(sin(a) * k + 0.5), py = sy - (int)floor(cos(a) * k + 0.5);
+        rectfill(px, py, 2, 2, C_RED);
+    }
+}
 static void sym_own(int sx, int sy, u16 head)
 {
     double a = head * 6.2831853 / 65536;
@@ -450,6 +465,9 @@ static void markers(void)
             sym_minefield(x0, y0, x1, y1, m[4]);
         }
     }
+    /* lighthouses (EP 283): a white cross with a red centre, 5 x 5, at every zoom, day and night, whatever
+       the chart aids say (real charts show them too) */
+    for (i = 0; i < LIGHT_N; i++) if (map_xy(light_tab[i].x, light_tab[i].y, &sx, &sy)) sym_light(sx, sy);
     /* patrol point: a white ring */
     if (wp_pos(&wx, &wy) && map_xy(wx, wy, &sx, &sy)) sym_patrol(sx, sy);
     /* special mission meeting point: ring with a dot */
@@ -476,8 +494,12 @@ static void markers(void)
     /* running torpedoes (chart aid, like the EP): yellow = own, red = fired at us by the enemy */
     for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy))
         sym_torp(sx, sy, torps[i][8], torps[i][11] & 0x80);
-    /* own boat: white, with a heading line */
-    if (map_xy(sub_x, sub_y, &sx, &sy)) sym_own(sx, sy, sub_head);
+    /* own boat: white, with a heading line; under it (chart aid) the direction we look in on the
+       bridge / periscope: red dots every 2 px out to 16 px (EP 281) */
+    if (map_xy(sub_x, sub_y, &sx, &sy)) {
+        if (aid_map) sym_view(sx, sy, view_brg);
+        sym_own(sx, sy, sub_head);
+    }
     /* selection frame: white corners */
     {
         int x = sub_x, y = sub_y;
@@ -491,10 +513,12 @@ int map_legend;
 static void legend(void)
 {
     int c, w = 110, h = 88;
-    for (c = 0; c < 17; c++) {
+    for (c = 0; c < 19; c++) {
         int cx = CX0 + (c & 3) * w + w / 2, cy = CY0 + (c >> 2) * h + h / 2;
         switch (c) {
         case 0: sym_own(cx, cy + 4, 0x2000); break;
+        case 17: sym_light(cx, cy); break;
+        case 18: sym_view(cx, cy + 4, 0xC000); sym_own(cx, cy + 4, 0x2000); break;
         case 1: sym_enemy(cx, cy, 64, 0, 0, 0); break;
         case 2: sym_enemy(cx, cy, 64, 1, 0, 0); break;
         case 3: sym_enemy(cx, cy, 64, 0, 0, 1); break;
