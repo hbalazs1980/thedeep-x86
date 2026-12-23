@@ -316,6 +316,7 @@ int bonus_medals(u16 b);
 void bonus_reset(void);
 void bonus_start(void);
 void bonus_tick(void);
+int bonus_target(const u8 *ix);
 void bonus_dock(void);
 int bonus_hline(char *b, int n);
 void bonus_io(FILE *f, int wr);

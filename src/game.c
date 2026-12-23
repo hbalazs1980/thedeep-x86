@@ -348,6 +348,11 @@ static void scene_test(const char *arg)
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }
     view_brg = sub_head;
+    if (getenv("THEDEEP_MTARGET")) {    /* test: "type mis_state bn_st mis_no" - target frames after the objective */
+        int a[4] = {0, 0, 0, 0};
+        sscanf(getenv("THEDEEP_MTARGET"), "%d %d %d %d", a, a + 1, a + 2, a + 3);
+        game_mode = GM_CAREER; mis_rec[MR_TYPE] = a[0]; mis_state = a[1]; bn_st = a[2]; mis_no = a[3];
+    }
     if (getenv("THEDEEP_VIEW")) { peri_rel = (u16)(atoi(getenv("THEDEEP_VIEW")) * 65536L / 360); view_brg = sub_head + peri_rel; }   /* test: look off the bow */
     if (getenv("THEDEEP_SFX") && atoi(getenv("THEDEEP_SFX")) > 1) ships[1][SH_FLASH] = atoi(getenv("THEDEEP_SFX"));
     else if (getenv("THEDEEP_SFX")) { ships[1][SH_FLASH] = 6; ships[2][SH_FLASH] = 8; ships[3][SH_FLASH] = 20; ships[4][SH_FLASH] = 30; ships[0][SH_FLASH] = 40; }

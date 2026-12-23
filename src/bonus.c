@@ -90,6 +90,20 @@ void bonus_tick(void)
     else if (bn_kind[i] == BK_FAST && mis_elapsed - bn_t0 > bn_n[i] * 60) bn_st = 4;   /* time is up: it can't come true any more */
 }
 /* docked in Malta: the tasks of the voyage home are decided here */
+/* IX = ship, the main objective done: is it a target of the running bonus task? (his EP wish 2026-12-23) */
+int bonus_target(const u8 *ix)
+{
+    int i = bonus_idx();
+    if (i < 0 || bn_st != 2) return 0;
+    switch (bn_kind[i]) {
+    case BK_ESC: return ty_flag(ix, TF_ESCORT) != 0;
+    case BK_MERCH: return ix[SH_TYPE] == T_FREIGHTER || ix[SH_TYPE] == T_TANKER;
+    case BK_ESUB: return ix[SH_TYPE] == T_ESUB;
+    case BK_SHIPS: return 1;
+    default: return 0;
+    }
+}
+
 void bonus_dock(void)
 {
     int i = bonus_idx();

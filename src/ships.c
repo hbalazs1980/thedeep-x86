@@ -665,6 +665,7 @@ u8 *sight_target(void)
 int is_target(const u8 *ix)
 {
     if (ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY)) return 0;
+    if (mis_state == 1 && game_mode != GM_TUT) return bonus_target(ix);   /* objective done: only the bonus task's ships are targets (EP 286, his wish 2026-12-23) */
     switch (mis_rec[MR_TYPE]) {
     case MT_TANK: return ix[SH_TYPE] == T_TANKER;
     case MT_DEST: return ty_flag(ix, TF_ESCORT) != 0;
