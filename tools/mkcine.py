@@ -221,11 +221,67 @@ def swordfish(s, prop, torp=True, body=(78, 76, 84), light=(140, 146, 170), dark
         cv.ell(min(ax, bx), ay, max(ax, bx), by, (90, 92, 104, 120))
     return cv.img()
 
-def boom_frames(scale=1.0, n=8, seed=4, water=False):
-    """an explosion (or a water column): flash, fireball, smoke"""
+def fbm(h, w, seed, oct=4, base=6):
+    """fractal value noise 0..1 (h x w)"""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((h, w)); amp = 1.0; tot = 0
+    for o in range(oct):
+        gh, gw = base * 2 ** o + 2, base * 2 ** o + 2
+        g = rng.random((gh, gw))
+        im = Image.fromarray((g * 255).astype(np.uint8), 'L').resize((w, h), Image.BICUBIC)
+        out += np.asarray(im) / 255 * amp; tot += amp; amp *= .5
+    return out / tot
+
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+def smoke_render(w, h, blobs, seed, noff=0, thin=0.0, hot=0.0, dark=(30, 28, 32), lit=(150, 144, 146), glow=(255, 150, 50), light=(-.55, -.75)):
+    """billowing smoke: every blob (x, y, r) is a lit sphere-like puff with a ragged edge,
+    painted back to front (top first) so the puffs overlap like a real cloud; fractal noise
+    gives the texture; thin 0..1 eats holes into it (dithered); hot 0..1 lights the lower
+    puffs from inside.  Returns RGBA."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    n = fbm(h, w, seed, 4, 5); n2 = fbm(h, w, seed + 7, 3, 10)
+    if noff: n = np.roll(n, noff, axis=0); n2 = np.roll(n2, noff, axis=0)
+    L = np.array([light[0], light[1], .62]); L /= np.linalg.norm(L)
+    col = np.zeros((h, w, 3)); alpha = np.zeros((h, w), bool)
+    bay = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    rs = random.Random(seed)
+    allb = []
+    for x, y, r in blobs:                                        # cauliflower: smaller puffs on every puff
+        allb.append((x, y, r))
+        for j in range(4):
+            a = rs.uniform(-math.pi * .95, math.pi * .15) if j < 3 else rs.uniform(0, 2 * math.pi)
+            allb.append((x + math.cos(a) * r * .72, y + math.sin(a) * r * .62 - .01, r * rs.uniform(.32, .5)))
+    for x, y, r in sorted(allb, key=lambda b: b[1]):
+        if r < 1: continue
+        x0, x1, y0, y1 = max(0, int(x - r * 1.3)), min(w, int(x + r * 1.3) + 1), max(0, int(y - r * 1.3)), min(h, int(y + r * 1.3) + 1)
+        if x0 >= x1 or y0 >= y1: continue
+        X, Y = xx[y0:y1, x0:x1], yy[y0:y1, x0:x1]
+        nn, nb = n[y0:y1, x0:x1], n2[y0:y1, x0:x1]
+        dx, dy = (X - x) / r, (Y - y) / r
+        d = np.sqrt(dx * dx + dy * dy)
+        edge = .78 + .42 * nn                                    # ragged rim
+        m = d < edge
+        if thin > 0: m &= (nb * .9 + nn * .3 + .15 - thin * 1.15) > bay[y0:y1, x0:x1] * .25
+        z = np.sqrt(np.clip(1 - (d / edge) ** 2, 0, 1))
+        lam = np.clip(dx * -L[0] + dy * -L[1] + z * L[2], 0, 1) * (.55 + .45 * z)
+        lam = np.clip(lam * (.7 + .6 * nb) + (nn - .5) * .25, 0, 1)
+        c = np.array(dark) * (1 - lam[..., None]) + np.array(lit) * lam[..., None]
+        if hot > 0:
+            hg = np.clip(((Y / h) - .3) * 1.8, 0, 1) * hot * (.5 + .7 * nn) * (1 - .5 * z)
+            c = c * (1 - hg[..., None]) + np.array(glow) * hg[..., None]
+        col[y0:y1, x0:x1][m] = c[m]; alpha[y0:y1, x0:x1] |= m
+    out = np.dstack([np.clip(col, 0, 255).astype(np.uint8), alpha.astype(np.uint8) * 255])
+    return Image.fromarray(out, 'RGBA')
+
+def boom_frames(scale=1.0, n=12, seed=4, water=False, dark=(34, 30, 32), lit=(156, 148, 146)):
+    """an explosion (or a water column): flash, fireball, then a shaded smoke cloud that
+    rises, spreads and breaks up"""
     rng = random.Random(seed)
     out = []
-    W_, H_ = int(120 * scale), int(110 * scale)
+    if water: n = min(n, 6)
+    W_, H_ = int(150 * scale), int(150 * scale)
+    if water: W_, H_ = int(120 * scale), int(110 * scale)
     lumps = [(rng.uniform(0, 2 * math.pi), rng.random() ** .5, rng.uniform(.18, .38)) for _ in range(26)]
     for k in range(n):
         cv = Canvas(W_, H_)
@@ -241,57 +297,71 @@ def boom_frames(scale=1.0, n=8, seed=4, water=False):
                 cv.ell(x - q * 1.4, y - q, x + q * 1.4, y + q, c)
                 if t < .7: cv.line([(cx + a * 10, by), (x, y)], (220, 228, 240, 255), 2.5 * scale)
             out.append(cv.img()); continue
-        rad = H_ * .48 * (.35 + .65 * min(1, t * 2.5))
-        cy = by - rad * (.9 + t * .5)
-        hot = max(0, 1 - t * 1.4)
-        layers = [(1.0, (70, 62, 60)), (.82, (150, 50, 14)), (.62, (240, 130, 30)), (.40, (255, 220, 90)), (.20, (255, 255, 235))]
+        rad = H_ * .30 * (.35 + .65 * min(1, t * 2.2))
+        cy = by - rad * (1.0 + t * 1.1)
+        hot = max(0, 1 - t * 1.9)
+        blobs = [(cx + math.cos(a) * rad * r_ + t * 10 * scale, cy + math.sin(a) * rad * r_ * .7, q * rad * (1.05 + .3 * t)) for a, r_, q in lumps]
+        if t > .2:                                           # the stem down to the fire
+            for j in range(5):
+                f = j / 4
+                blobs.append((cx + f * 6 * scale, by - 8 * scale - f * (by - cy - rad * .4), (8 + 5 * f) * scale * (1 - t * .3)))
+        sm = smoke_render(W_, H_, blobs, seed * 13 + 1, int(-t * 30 * scale), max(0, (t - .45) * 1.7), hot,
+                          dark, lit, (255, 150, 50))
+        layers = [(.82, (190, 60, 14)), (.62, (245, 140, 34)), (.40, (255, 222, 96)), (.20, (255, 255, 235))]
         for li, (sc, col) in enumerate(layers):
-            if li >= 2 and li - 1 > hot * 4: continue
-            if t > .55 and li == 1: col = (90, 60, 50)
-            c = tuple(int(v) for v in col) + (255,)
+            if hot < .3 or li > hot * 4.2: continue
+            c = col + (255,)
             for a, r_, q in lumps:
-                x = cx + math.cos(a) * rad * sc * r_ * .95
-                y = cy + math.sin(a) * rad * sc * r_ * .8 + (1 - sc) * rad * .3
-                qq = q * rad * (.55 + .45 * sc)
+                x = cx + math.cos(a) * rad * sc * r_ * .9
+                y = cy + rad * .25 + math.sin(a) * rad * sc * r_ * .7 + (1 - sc) * rad * .3
+                qq = q * rad * (.5 + .45 * sc) * hot ** .5
                 cv.ell(x - qq * 1.1, y - qq, x + qq * 1.1, y + qq, c)
-        if t < .4:
-            for j in range(12):
-                a = -rng.random() * math.pi; r = rad * (1.1 + .5 * rng.random() + t)
+        if t < .3:
+            for j in range(14):
+                a = -rng.random() * math.pi; r = rad * (1.1 + .6 * rng.random() + t * 2)
                 x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
                 cv.rect(x - 1.5, y - 1, x + 1.5, y + 1, (255, 230, 120, 255))
-        out.append(cv.img())
+        fr = sm.copy(); fr.alpha_composite(cv.img())
+        out.append(fr)
     return out
 
-def fire_frames(w=48, h=44, n=4, seed=9):
-    rng = random.Random(seed)
+def fire_frames(w=48, h=44, n=8, seed=9):
+    """flickering flames: fractal noise rising through a tongue-shaped envelope, coloured by heat"""
     out = []
+    big = np.asarray(Image.fromarray((fbm(h * 3, w * 3, seed, 4, 5) * 255).astype(np.uint8), 'L').resize((w, h * 3), Image.BILINEAR)) / 255.0
+    big = np.asarray(Image.fromarray((big * 255).astype(np.uint8), 'L').resize((w * 2, h * 3), Image.BILINEAR).resize((w, h * 3), Image.BILINEAR)) / 255.0
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    u = (xx - w / 2) / (w / 2); v = 1 - yy / h               # v: 0 at the base, 1 at the top
+    env = np.clip(1 - np.abs(u) ** 1.6, 0, 1) * (1 - v) ** .8
     for k in range(n):
-        cv = Canvas(w, h)
-        for sc, col in ((1.0, (190, 46, 10)), (.75, (250, 130, 24)), (.48, (255, 214, 90)), (.22, (255, 250, 210))):
-            pts = [(w * (.5 - .46 * sc), h)]
-            m = 6
-            for j in range(m):
-                x = w * (.5 - .46 * sc) + w * .92 * sc * (j + .5) / m
-                top = h * (1 - sc * (.55 + .45 * rng.random() * (1.25 - abs(j - 2.5) * .25)))
-                pts += [(x - w * .05, h * (1 - sc * (.25 + .15 * rng.random()))), (x, max(1, top))]
-            pts += [(w * (.5 + .46 * sc), h)]
-            cv.poly(pts, col + (255,))
-        out.append(cv.img())
+        nz = big[h * 2 - int(k * h * .16): h * 3 - int(k * h * .16)]
+        nz = (nz - nz.mean()) / (nz.std() + 1e-6)
+        heat = env * (1.05 + .38 * nz) - v * .28 + .06 * nz
+        a = heat > .3
+        c = np.zeros((h, w, 3))
+        ramp = [(.3, (130, 24, 6)), (.36, (190, 48, 10)), (.43, (230, 88, 18)), (.5, (250, 130, 30)), (.58, (254, 170, 50)), (.67, (255, 210, 90)), (.78, (255, 240, 170)), (.9, (255, 255, 235))]
+        bay = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+        hd = heat + (bay - .5) * .05
+        for lim, col in ramp: c[hd > lim] = col
+        a = hd > .3
+        out.append(Image.fromarray(np.dstack([c.astype(np.uint8), a.astype(np.uint8) * 255]), 'RGBA'))
     return out
 
-def smoke_frames(w=60, h=90, n=4, col=(40, 38, 44), seed=3):
-    rng = random.Random(seed)
+def smoke_frames(w=60, h=90, n=4, col=(40, 38, 44), seed=3, lit=None):
+    """a standing smoke column (loops): puffs rise and widen, the texture drifts up with them"""
+    lit = lit or tuple(min(255, int(c * 2.6 + 30)) for c in col)
     out = []
     for k in range(n):
-        cv = Canvas(w, h)
-        for j in range(16):
-            t = j / 15
-            r = 5 + t * 12 + rng.uniform(-2, 2)
-            y = max(r * .8 + 1, h - 6 - t * (h - 14) - (k * 3) % 8)
-            x = w / 2 + math.sin(t * 3 + k * .8) * 6 * t + t * 8
-            c = tuple(int(v + 25 * t) for v in col) + (255,)
-            cv.ell(x - r, y - r * .8, x + r, y + r * .8, c)
-        out.append(cv.img())
+        blobs = []
+        rr = random.Random(seed)
+        for j in range(22):
+            f = ((j + k / n) / 22)
+            r = (4 + f * 10) * rr.uniform(.8, 1.2)
+            y = h - 5 - f * (h - 16)
+            x = w * .40 + math.sin(f * 4 + j * 1.7) * (3 + 7 * f) + f * 12 + rr.uniform(-2, 2)
+            blobs.append((x, y, r))
+        out.append(smoke_render(w, h, blobs, seed, int(-k * (h - 18) / 14 / n * 1), max(0, 0), 0,
+                                col, lit))
     return out
 
 def tracer(h=60, col=(255, 220, 90)):
@@ -301,16 +371,21 @@ def tracer(h=60, col=(255, 220, 90)):
         cv.line([(4, y + 1), (4, y + 6)], (255, 255, 230, 255), 1)
     return cv.img()
 
-def puff_frames(n=5, col=(90, 80, 80), hot=(255, 170, 70)):
+def puff_frames(n=6, col=(60, 56, 60), hot=(255, 170, 70), lit=None, seed=11):
+    """a flak burst: a flash, then a small dark shaded cloud that swells and drifts apart"""
+    lit = lit or tuple(min(255, int(c * 2.2 + 20)) for c in col)
+    rng = random.Random(seed)
+    lumps = [(rng.uniform(0, 2 * math.pi), rng.random() ** .5) for _ in range(7)]
     out = []
     for k in range(n):
-        cv = Canvas(36, 30)
-        r = (4, 8, 11, 12, 12.5)[k]
-        cv.ell(18 - r * 1.2, 15 - r, 18 + r * 1.2, 15 + r, (hot if k == 0 else col) + (255,))
-        if k == 1: cv.ell(18 - r * .6, 15 - r * .6, 18 + r * .4, 15 + r * .2, hot + (255,))
-        if k >= 3:
-            cv.ell(18 - r * .3, 15 - r * .2, 18 + r * .9, 15 + r * .8, (0, 0, 0, 0))
-        out.append(cv.img())
+        t = k / (n - 1)
+        w, h = 40, 34
+        R = 5 + 9 * min(1, t * 1.6)
+        blobs = [(20 + math.cos(a) * R * r * .8, 17 + math.sin(a) * R * r * .6, R * (.55 + .2 * t)) for a, r in lumps]
+        im = smoke_render(w, h, blobs, seed + k, 0, max(0, (t - .5) * 1.4), max(0, 1 - t * 2.5), col, lit, hot)
+        if k == 0:
+            cv = Canvas(w, h); cv.ell(12, 9, 28, 25, hot + (255,)); cv.ell(16, 13, 24, 21, (255, 255, 230, 255)); im.alpha_composite(cv.img())
+        out.append(im)
     return out
 
 
@@ -545,12 +620,12 @@ def scene_taranto():
             c.ell(j + 3 * k, 3 + (j // 7 & 1), j + 4 + 3 * k, 5 + (j // 7 & 1), (min(255, sh // 2 + 40), min(255, sh // 2 + 60), min(255, sh // 2 + 90), 255))
         wk.append(c.img())
     s.sprite('wake', wk)
-    s.sprite('boom', boom_frames(1.3))
+    s.sprite('boom', boom_frames(1.3, dark=(18, 18, 28), lit=(112, 112, 128)))
     s.sprite('spl', boom_frames(.5, 6, 8, True))
     s.sprite('fire', fire_frames(52, 46))
-    s.sprite('smoke', smoke_frames())
+    s.sprite('smoke', smoke_frames(col=(30, 30, 40), lit=(110, 110, 126)))
     s.sprite('trac', [tracer(60, (255, 220, 90))]); s.sprite('trac2', [tracer(60, (255, 120, 80))])
-    s.sprite('puff', puff_frames())
+    s.sprite('puff', puff_frames(col=(30, 30, 38), lit=(96, 96, 112)))
     T = ('TARANTO, 1940. NOVEMBER 11.', 'TARANTO, 11 NOVEMBER 1940')
     s.text(0, T, ['SWORDFISH GÉPEK SZÁLLNAK FEL ÉJJEL', 'AZ ILLUSTRIOUS REPÜLŐGÉP-HORDOZÓRÓL.'],
            ['BY NIGHT, SWORDFISH AIRCRAFT TAKE OFF', 'FROM THE CARRIER ILLUSTRIOUS.'])
@@ -563,7 +638,7 @@ def scene_taranto():
     for i, (t, x, y) in enumerate(flak):
         sl = 4 + i % 3
         s.act(t, sl, 'trac' if i % 2 else 'trac2', x, y, -30 if i % 2 else 26, -150); s.kill(t + .7, sl)
-        s.act(t + .7, 7 + i % 3, 'puff', x + (-22 if i % 2 else 18), y - 104, 0, 2, 9, 1); s.snd(t, 'MG', (i % 3) - 1)
+        s.act(t + .7, 7 + i % 3, 'puff', x + (-22 if i % 2 else 18), y - 104, 0, 4, 6, 1); s.snd(t, 'MG', (i % 3) - 1)
     s.text(4.7, T, ['AZ OLASZ CSATAFLOTTA A KIKÖTŐBEN', 'HORGONYOZ. A TORPEDÓK CÉLBA TARTANAK.'],
            ['THE ITALIAN BATTLE FLEET LIES AT ANCHOR', 'IN THE HARBOUR. TORPEDOES AWAY!'])
     def attack(t, sl, x1, y0, tx, ty, sb, fx, fy):
@@ -578,7 +653,7 @@ def scene_taranto():
         s.act(t + dt + d2 + .1, sl + 1, 'wake', x2 - 20, ty, 110, 0, 8)
         hh = t + dt + d2 + .1 + d3
         s.kill(hh, sl + 1); s.kill(max(hh, t + dt + 3.0), sl)
-        s.act(hh, 14, 'boom', tx - 60, ty - 120, 0, 0, 12, 1); s.snd(hh, 'BOOM')
+        s.act(hh, 14, 'boom', tx - 97, ty - 188, 0, 0, 10, 1); s.snd(hh, 'BOOM')
         s.flash(hh, (110, 70, 40), .2)
         s.act(hh + .35, sb, 'fire', fx, fy, 0, 0, 10)
         s.act(hh + .6, sb - 2, 'smoke', fx - 2, fy - 80, 0, 0, 4)
@@ -586,7 +661,7 @@ def scene_taranto():
     attack(7.4, 12, 120, 166, 380, 218, 2, 372, 180)
     s.text(9.6, T, ['REGGELRE HÁROM CSATAHAJÓ SÉRÜLT MEG.', 'MOST A TENGERALATTJÁRÓKON A SOR.'],
            ['THREE BATTLESHIPS HAVE BEEN HIT.', 'NOW IT IS THE SUBMARINES\' TURN.'])
-    s.end(14.6)
+    s.end(14.4)
     return s
 
 
@@ -595,14 +670,16 @@ SCENE_FUNCS = [scene_taranto]
 def main():
     os.makedirs(os.path.join(ROOT, 'data'), exist_ok=True)
     os.makedirs(os.path.join(ROOT, 'docs', 'cine'), exist_ok=True)
+    only = os.environ.get('CINE_ONLY')          # preview one scene only (no THEDEEP.CIN)
     blobs = []
     for i, fn in enumerate(SCENE_FUNCS):
+        if only is not None and int(only) != i: continue
         sc = fn().build()
         blobs.append(sc.blob())
         for k, t in enumerate((1.0, 6.2, 8.8, 12.5)):
             sc.preview(t).save(os.path.join(ROOT, 'docs', 'cine', 'cine%d_%d.png' % (i, k)))
         print('scene %d: %d frames, %d events, %d KB' % (i, len(sc.frames), len(sc.ev), len(blobs[-1]) // 1024))
-    while len(blobs) < 8: blobs.append(blobs[0])           # the other scenes come from the EP texts next
+    if only is not None: return
     o = bytearray(b'TDCIN1' + struct.pack('<H', len(blobs)))
     off = len(o) + 4 * len(blobs)
     for b in blobs: o += struct.pack('<I', off); off += len(b)
