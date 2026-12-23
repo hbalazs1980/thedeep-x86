@@ -39,7 +39,7 @@ Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 | `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `THEDEEP.MAP`, `THEDEEP.PIC`, `THEDEEP.CIN` (a történelmi átvezetők), `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
 | `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (24 fejezet, PC-s képernyőképekkel) |
 | `THEDEEP_PC_manual.pdf` | English manual |
-| `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86` |
+| `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86`. Benne van a kész, lefordított játék is: `kesz/THEDEEP/` (fordítás nélkül DOS-ra másolható, `THEDEEP.BAT`) |
 | `kepek/` | Képernyőképek a fejlesztés közben; `atvezetok_mind_pc.mp4`: a nyolc történelmi átvezető egyben |
 
 ## Leggyakoribb billentyűk
@@ -51,14 +51,14 @@ A billentyűk a főmenü BEÁLLÍTÁSOK menüjében (1. oldal) átdefiniálható
 
 ## Fordítás a forrásból
 
-Linuxon (Manjaro, Arch, Debian, Ubuntu), a forrás gyökeréből. A git bundle-ből így lesz forrás: `git clone thedeep-x86.bundle thedeep-x86`.
+Linuxon (Manjaro, Arch, Debian, Ubuntu), a forrás gyökeréből. A git bundle-ből így lesz forrás: `git clone thedeep-x86.bundle thedeep-x86`. Fordítani nem kötelező: a klónban a `kesz/THEDEEP/` mappa a kész játék (ugyanaz, mint a `THEDEEP.ZIP` tartalma), egyenesen a PC-re másolható.
 
 | Parancs | Mit csinál |
 |---|---|
 | `./build.sh` | Telepíti a csomagokat (pacman / apt-get, sudo), első futáskor letölti a DJGPP keresztfordítót (GCC 12.2, `~/src/djgpp`), lefordítja a `build/THEDEEP.EXE`-t és a Linuxos tesztváltozatot (`build/thedeep_host`), és összerakja a futtatható játékmappát: `build/THEDEEP/` + `build/THEDEEP.ZIP`. |
 | `./docs.sh [mappa]` | A magyar és az angol kézikönyv PDF-ben (alapból `build/docs`). A képernyőképeket a valódi játékkód készíti ablak nélkül. Chromium vagy Google Chrome kell (`sudo pacman -S chromium`). |
 | `sh tools/hangok.sh [mappa]` | Az összes zene és hangeffekt MP3-ba (alapból `./hangok` + `hangok.zip`), a játék saját keverőjével, ugyanúgy, ahogy a Sound Blasteren szól. ffmpeg kell. |
-| `tools/package.sh <mappa>` | A kiadás: játékmappa, ZIP, kézikönyvek, README és bundle. Csak commitolt állapotból fut, hogy a build-azonosító a commitot mutassa. |
+| `tools/package.sh <mappa>` | A kiadás: játékmappa, ZIP, kézikönyvek, README és bundle; a kész játékot `kesz/THEDEEP/` alá is commitolja. Csak commitolt állapotból fut, hogy a build-azonosító a commitot mutassa. |
 
 Kapcsolók: `THEDEEP_NOPKG=1` (nincs csomagtelepítés), `DJGPP=/út` (meglévő DJGPP), `BROWSER=...` (más böngésző), `THEDEEP_NOSHOTS=1`
 (a docs.sh nem készíti újra a képeket). A `build/THEDEEP` mappát DOSBoxban is elindíthatod: `mount c build/THEDEEP`, majd `THEDEEP.BAT`.
@@ -71,7 +71,7 @@ A real-time submarine simulator: HMS UNDERTOW, a Royal Navy U-class submarine, f
 Enterprise 128 game to the 486 PC with new, detailed 640×480 256-colour VGA graphics and Sound Blaster sound.
 
 **Needs:** 486DX (DX2-66 recommended), 8 MB RAM, VESA SVGA 640×480×256, MS-DOS 6 / DR-DOS 5, optional Sound Blaster 16 / AWE (`BLASTER` variable) and game port joystick.
-**Start:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Sample boot files for an AWE64 486: `INDITO\MSDOS6\`, `INDITO\DRDOS5\` (CONFIG.SYS + AUTOEXEC.BAT). Manual: `THEDEEP_PC_manual.pdf`.
+**Start:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Sample boot files for an AWE64 486: `INDITO\MSDOS6\`, `INDITO\DRDOS5\` (CONFIG.SYS + AUTOEXEC.BAT). Manual: `THEDEEP_PC_manual.pdf`. The git bundle also holds the prebuilt game in `kesz/THEDEEP/` (no build needed).
 
 HDPMI32 is part of the HX DOS Extender by Japheth (Andreas Grech), freeware.
 

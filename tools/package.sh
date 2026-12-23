@@ -11,5 +11,14 @@ cp build/THEDEEP.EXE data/THEDEEP.SND data/THEDEEP.SEA data/THEDEEP.MAP data/THE
 rm -rf "$DEST/THEDEEP/INDITO"; cp -r dist/INDITO "$DEST/THEDEEP/"
 cp docs/out/THEDEEP_PC_kezikonyv.pdf docs/out/THEDEEP_PC_manual.pdf README.md "$DEST/"
 rm -f "$DEST/THEDEEP.ZIP"; (cd "$DEST/THEDEEP" && zip -q -9 -r ../THEDEEP.ZIP *)
+# the ready-to-run game also goes into the repository (kesz/THEDEEP), so a clone of the
+# bundle can be played on the PC without building it; its EXE names the code commit before it
+N=$(git rev-list --count HEAD); H=$(git rev-parse --short=7 HEAD)
+rm -rf kesz/THEDEEP; mkdir -p kesz; cp -r "$DEST/THEDEEP" kesz/THEDEEP
+git add -A kesz
+git diff --cached --quiet || git commit -q -m "Prebuilt game (kesz/THEDEEP): BUILD $N $H
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018VJBvmf5vNuZ82eBQkMbaZ"
 git bundle create "$DEST/thedeep-x86.bundle" --all
-echo "packaged $(git rev-list --count HEAD) $(git rev-parse --short=7 HEAD)"
+echo "packaged $N $H (bundle tip $(git rev-parse --short=7 HEAD))"
