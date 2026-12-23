@@ -180,7 +180,16 @@ static void draw_frame(void)
     msg_draw();
 }
 
+static int game_loop_run(void);
+/* the chart's buffers and the MAP file are freed when a mission ends with the TAB chart open (Amiga deep test) */
 int game_loop(void)
+{
+    int r = game_loop_run();
+    if (map_on) map_close();
+    return r;
+}
+
+static int game_loop_run(void)
 {
     for (;;) {
         u16 d;
