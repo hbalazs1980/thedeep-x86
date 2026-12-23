@@ -1,0 +1,24 @@
+THE DEEP - tengeralattjaro-szimulator / submarine simulator
+PC 486 DOS valtozat / version
+
+INDITAS / START:   THEDEEP.BAT
+
+Kell / Needs: 486DX (DX2-66 ajanlott / recommended), 8 MB RAM,
+VESA SVGA 640x480x256, MS-DOS 6 / DR-DOS 5.
+Hang / Sound: Sound Blaster 16 / AWE32 / AWE64, pl./e.g.
+   SET BLASTER=A220 I5 D1 H5 T6
+
+Fajlok / Files (egy konyvtarban / one directory):
+   THEDEEP.BAT  THEDEEP.EXE  HDPMI32.EXE  THEDEEP.SND  THEDEEP.SEA  THEDEEP.MAP
+   THEDEEP.PIC
+
+Minta CONFIG.SYS + AUTOEXEC.BAT (AWE64-gyel) / sample boot files:
+   INDITO\MSDOS6\   INDITO\DRDOS5\
+
+Ha gond van / Troubleshooting:
+   SET THEDEEP_NOLFB=1    (hibas kep / broken picture)
+   SET THEDEEP_NOSOUND=1  (hang nelkul / no sound)
+   SET THEDEEP_NOJOY=1    (joystick nelkul / no joystick)
+
+Kezikonyv / Manual: a PDF-ek a ZIP mellett / the PDFs beside the ZIP
+HDPMI32: HX DOS Extender (c) japheth, freeware.
