@@ -233,6 +233,7 @@ static void ship_sinking(u8 *ix)
     if (ty_flag(ix, TF_ALLY)) { ix[SH_TYPE] = 0; game_msg(S(m_fsunk), 2); return; }
     if (ix[SH_LOST] == 0xA5) { ix[SH_TYPE] = 0; team_t += ix[SH_TONS]; return; }
     if (ix[SH_TYPE] == T_HOSP) { ix[SH_TYPE] = 0; mis_result = 4; game_msg(S(m_hosp), 2); return; }
+    ship_hit_at[(ix - ships[0]) / SH_SIZE] = 127;
     if (ix[SH_LOST] != 0x5A) { kills[ix[SH_TYPE]]++; score_n++; }   /* lessons, and ships already going down in an old save */
     ix[SH_TYPE] = 0;
     post_msg(S(m_sunk), 2);
@@ -523,8 +524,20 @@ void dmg_recalc(void)
 }
 
 /* ---------------------------------------------------------------- our torpedoes */
+/* where the torpedo struck along her hull: -100 stern .. 100 bow (view.c puts the column and the fires there);
+   127 = not known (a gun hit, a loaded game) */
+s8 ship_hit_at[MAX_SHIPS];
 static void torp_hit(u8 *ix, u8 *iy)
 {
+    {   /* where her keel line crosses the torpedo's track (shared with the Amiga): p = torpedo - ship,
+           u = torpedo course, s = her heading, a = (p x u) / (s x u) metres from her middle */
+        long px = (s16)dsub(OX(ix), OX(iy)), py = (s16)dsub(OY(ix), OY(iy));
+        long ux = sin_a(ix[8]), uy = -cos_a(ix[8]), sx = sin_a(iy[SH_HEAD]), sy = -cos_a(iy[SH_HEAD]);
+        long sxu = sx * uy - sy * ux, half = TY(iy, TY_SIZE) * 15 / 2, a;
+        a = sxu ? (px * uy - py * ux) * 127 * 100 / (sxu * (half ? half : 1)) : 0;   /* % of the half length (u, s scaled by 127) */
+        if (getenv("THEDEEP_TRACE")) fprintf(stderr, "torp hit along %ld %% of half length\n", a);
+        ship_hit_at[(iy - ships[0]) / SH_SIZE] = a > 90 ? 90 : a < -90 ? -90 : (s8)a;
+    }
     ix[0] = 0;
     if (ix[11] & 1) { post_msg(S(m_dud), 3); return; }
     snd_play(FX_BOOM, pan_of_ship(iy));

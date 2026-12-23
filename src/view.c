@@ -742,6 +742,7 @@ static void ship_fx(u8 *ix, int xc, int left, int L, int wl, int mir, int h)
     double k = fx_pxr() / (W16(ix, SH_DIST) > 150 ? W16(ix, SH_DIST) : 150);
     if (f && f >= sfx[i].last && (f == 6 || f == 8 || f == 20 || f == 30 || f == 40)) {
         sfx[i].kind = f; sfx[i].t = 0; sfx[i].ofs = (s8)(rnd() % 61) - 30;
+        if (f == 30 && ship_hit_at[i] != 127) sfx[i].ofs = ship_hit_at[i] / 2 * (mir ? 1 : -1);   /* where the torpedo struck (his report) */
     }
     sfx[i].last = f;
     if (f && !title_mode) ix[SH_FLASH]--;
@@ -789,7 +790,12 @@ static void ship_burn(u8 *ix, int left, int L, int wl, int ch, int off)
     int n, b, seed, fh, tw, base, idx = (int)(ix - ships[0]) / SH_SIZE;
     double k = fx_pxr() / (W16(ix, SH_DIST) > 150 ? W16(ix, SH_DIST) : 150);
     if (ix[SH_SINK]) n = 3; else if (ix[SH_GUN] && ix[SH_TYPE] != T_HOSP) n = 2; else return;
-    if (ix[SH_TYPE] < T_DESTROYER) { int f = ix[SH_PING] ? ix[SH_PING] : 128; seed = (f >> 1) + (f >> 2); }
+    if (ix[SH_TYPE] < T_DESTROYER && ship_hit_at[idx] != 127) {   /* round the torpedo's impact point */
+        int hx = 128 + ship_hit_at[idx] * 128 / 100 * (sin_a(ix[SH_HEAD] - ix[SH_BRG + 1]) > 0 ? 1 : -1);
+        seed = (hx - 30) & 255;
+        if (hx - 30 < 0) seed = 0;
+        if (hx + 30 > 255) seed = 255 - 52 - 8;
+    } else if (ix[SH_TYPE] < T_DESTROYER) { int f = ix[SH_PING] ? ix[SH_PING] : 128; seed = (f >> 1) + (f >> 2); }
     else seed = (idx & 31) + 64;
     fh = ch / 4 + 2;
     tw = 1 + ch / 24;

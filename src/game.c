@@ -98,6 +98,7 @@ void new_game(void)
     new_game_state();
     tut_les = les;
     memset(ships, 0, sizeof ships);
+    memset(ship_hit_at, 127, sizeof ship_hit_at);
     sea_state = fog = 0;    /* wx_init: weather from the setup / random */
     panel_init();
     status_bar();
@@ -336,10 +337,11 @@ static void scene_test(const char *arg)
         sscanf(getenv("THEDEEP_KIND"), "%d %d %d %d %d", &t, &d, &h, &hp, &kn);
         memset(ships, 0, sizeof ships);
         if (t == 10) { t = T_CRUISER; mis_no = 24; }     /* the Dido class from 1943 */
-        ships[0][SH_TYPE] = t; ships[0][SH_HP] = hp; W16(ships[0], SH_SPD) = kn << 8; ships[0][SH_HEAD] = h;
+        ships[0][SH_TYPE] = t; ships[0][SH_HP] = hp; W16(ships[0], SH_SPD) = kn << 8; ships[0][SH_HEAD] = ships[0][SH_THEAD] = h;
         W16(ships[0], 3) = sub_x + (int)(d * sin(sub_head * 6.2831853 / 65536));
         W16(ships[0], 6) = sub_y - (int)(d * cos(sub_head * 6.2831853 / 65536));
     }
+    if (getenv("THEDEEP_HUNT")) { void contact(u8 *); contact(ships[0]); }   /* test: the KIND ship hunts us */
     if (getenv("THEDEEP_ETORP")) {     /* test: an enemy torpedo running at us: "dist relbrg(0..255)" */
         int d = 2000, r = 40;
         u8 *tp = torps[MAX_TORP - 1];
