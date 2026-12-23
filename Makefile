@@ -38,3 +38,9 @@ smoke:
 
 data/THEDEEP.CIN: tools/mkcine.py
 	python3 tools/mkcine.py
+
+# the DOS installer program (16-bit, Open Watcom: WATCOM=/path); tools/mkinst.py appends the game to it
+WATCOM ?= $(firstword $(wildcard /opt/watcom $(HOME)/src/watcom))
+build/INSTSTUB.EXE: tools/install/install.c tools/install/inflate.c tools/install/inflate.h
+	@mkdir -p build
+	cd tools/install && WATCOM=$(WATCOM) INCLUDE=$(WATCOM)/h PATH=$(WATCOM)/binl64:$$PATH wcl -q -bt=dos -ml -0 -ox -w0 install.c inflate.c -fe=../../build/INSTSTUB.EXE && rm -f *.o

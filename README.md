@@ -18,6 +18,34 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 
 ## Telepítés és indítás
 
+### A telepítővel (ajánlott): `INSTALL.EXE`
+
+Egyetlen DOS-os program, benne van a teljes játék. A kiadás mellett található, a git bundle klónjában pedig itt: `kesz/INSTALL.EXE`
+(`git clone thedeep-x86.bundle thedeep-x86`; fordítani nem kell). Önmagában fut, DPMI-szerver vagy más program nem kell hozzá.
+
+1. Másold az `INSTALL.EXE`-t a 486-osra (kb. 5 MB: merevlemez vagy CF-kártya átrakása, hálózat, LapLink / null-modem kábel;
+   hajlékonylemezen lásd lent), és indítsd el: `INSTALL`.
+2. **Nyelv:** magyar vagy angol (ez lesz a játék nyelve is).
+3. **A gép vizsgálata:** a telepítő megnézi a szabad memóriát (8 MB RAM kell), a VESA 640×480×256 módot és a lineáris képmemóriát,
+   a Sound Blastert (a `BLASTER` változóból, vagy ha nincs, maga keresi meg a 220–280h címen, SB16-on/AWE-n az IRQ-t és a DMA-t is),
+   a joystickot és a DOS-t. A hiányt pirossal jelzi.
+4. **Célkönyvtár:** alapból `C:\THEDEEP` (DOS-os 8.3-as nevek). Ellenőrzi a meghajtót és a szabad helyet (kb. 10 MB).
+   Ha ott már van THE DEEP, **frissít**: a mentések (`THEDEEP?.SAV`), a karrier (`THEDEEP.CAR`), a dicsőségtábla és a billentyűk megmaradnak,
+   a korábbi beállítások lesznek az alapértékek.
+5. **Beállítások** (FEL/LE választ, BALRA/JOBBRA módosít): hang (Sound Blaster / nincs), a `BLASTER` sor (ENTER: szerkesztés),
+   billentyűzet (magyar QWERTZ / amerikai QWERTY), irányítás (billentyűzet / + joystick), nehézség, képmemória (lineáris / bankváltós).
+6. **Telepítés:** kicsomagolja a fájlokat (mindegyiket CRC-vel ellenőrzi), és megírja a géphez illő `THEDEEP.CFG`-t és `THEDEEP.BAT`-ot
+   (a `BLASTER`, és ha kell, a `THEDEEP_NOSOUND` / `THEDEEP_NOJOY` / `THEDEEP_NOLFB` beállítással, amit a játék után vissza is töröl).
+   A CONFIG.SYS-hez és az AUTOEXEC.BAT-hoz nem nyúl.
+7. **Kész:** *Indítás most* rögtön elindítja a játékot; később: `CD \THEDEEP`, majd `THEDEEP`.
+
+ESC minden lépésnél visszalép. DOSBoxban is működik: `mount c ~/dos`, `mount d <az INSTALL.EXE mappája>`, `D:`, `INSTALL`.
+
+Hajlékonylemezen (4 db 1,44 MB-os lemez): Linuxon `split -b 1400k -d -a 3 INSTALL.EXE INSTALL.`, a darabokat (`INSTALL.000` … `INSTALL.003`)
+egy könyvtárba másolva a 486-oson: `COPY /B INSTALL.000+INSTALL.001+INSTALL.002+INSTALL.003 INSTALL.EXE`, majd `INSTALL`.
+
+### Kézzel, a ZIP-ből
+
 1. Csomagold ki a `THEDEEP.ZIP`-et egy könyvtárba, pl. `C:\THEDEEP` (vagy másold át a `THEDEEP` mappa fájljait).
 2. A hangkártyához legyen beállítva a `BLASTER` változó (az AWE64 telepítője beírja az AUTOEXEC.BAT-ba), pl. `SET BLASTER=A220 I5 D1 H5 T6`.
 3. Indítás: `CD \THEDEEP`, majd `THEDEEP` (a `THEDEEP.BAT` elindítja a HDPMI32 DPMI-szervert és a játékot).
@@ -31,35 +59,16 @@ beállítja az AWE64-et (CTCM, `BLASTER`, `SOUND`, DIAGNOSE, AWEUTIL, MIXERSET).
 Ha gond van: `SET THEDEEP_NOLFB=1` (hibás kép), `SET THEDEEP_NOSOUND=1` (hang nélkül), `SET THEDEEP_NOJOY=1` (joystick nélkül).
 Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 
-## Telepítés a git bundle kész játékából (`kesz/THEDEEP`)
-
-A bundle-ben a lefordított, azonnal futtatható játék is benne van, fordítani nem kell. A mappa ugyanazokat a fájlokat tartalmazza, mint a `THEDEEP.ZIP`
-(kb. 10 MB, minden fájlnév DOS-os 8.3-as, nagybetűs).
-
-1. Klónozd a bundle-t egy Linuxos (vagy bármilyen gites) gépen: `git clone thedeep-x86.bundle thedeep-x86`.
-   Új kiadásnál elég a meglévő klónban: `git pull` (az új bundle-t ugyanarra a helyre másolva).
-2. Másold át a `thedeep-x86/kesz/THEDEEP` mappát **teljes tartalmával** (az `INDITO` almappával együtt) a 486-os gépre, pl. `C:\THEDEEP` alá.
-   A 10 MB nem fér egy hajlékonylemezre: a legegyszerűbb a merevlemez vagy CF-kártya átrakása, hálózat, vagy LapLink / null-modem kábel.
-   Hajlékonylemezzel (4 db 1,44 MB-os lemez): Linuxon `cd thedeep-x86/kesz && zip -9 -r THEDEEP.ZIP THEDEEP && split -b 1400k -d -a 3 THEDEEP.ZIP THEDEEP.`;
-   a darabokat (`THEDEEP.000`, `THEDEEP.001`, …) lemezenként másold át a 486-osra egy könyvtárba, ott egyesítsd:
-   `COPY /B THEDEEP.000+THEDEEP.001+THEDEEP.002+THEDEEP.003 THEDEEP.ZIP`, majd a `C:\` gyökerében csomagold ki (`PKUNZIP -d THEDEEP.ZIP` vagy InfoZIP `UNZIP`): ebből lesz a `C:\THEDEEP` mappa.
-3. A `C:\THEDEEP` mappa legyen írható (ide kerül a mentés, a karrier és a beállítás).
-4. A hangkártyához legyen beállítva a `BLASTER` változó (lásd fent), majd: `CD \THEDEEP` és `THEDEEP`.
-5. DOSBoxban: `mount c thedeep-x86/kesz` után `C:`, `CD THEDEEP`, `THEDEEP`. A DOSBox ebbe a mappába írja a mentéseket is: ha a klónt tisztán akarod tartani
-   (a `git pull` miatt), előbb másold a mappát máshová, és azt csatold fel.
-
-A kész játék mindig a bundle-lel együtt kiadott változat: a nyitóképen látható build-azonosító (pl. `BUILD 119 F729382`) a forráskód commitját nevezi meg,
-amelyből készült.
-
 ## A csomag tartalma
 
 | Fájl | Mi ez |
 |---|---|
-| `THEDEEP.ZIP` | A játék egyben, DOS-ra másolható |
+| `INSTALL.EXE` | A telepítő: egyetlen DOS-os program, benne a teljes játék (lásd fent) |
+| `THEDEEP.ZIP` | A játék egyben, kézi telepítéshez |
 | `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `THEDEEP.MAP`, `THEDEEP.PIC`, `THEDEEP.CIN` (a történelmi átvezetők), `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
 | `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (24 fejezet, PC-s képernyőképekkel) |
 | `THEDEEP_PC_manual.pdf` | English manual |
-| `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86`. Benne van a kész, lefordított játék is: `kesz/THEDEEP/` (fordítás nélkül DOS-ra másolható, `THEDEEP.BAT`) |
+| `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86`. Benne van a kész telepítő is: `kesz/INSTALL.EXE` |
 | `kepek/` | Képernyőképek a fejlesztés közben; `atvezetok_mind_pc.mp4`: a nyolc történelmi átvezető egyben |
 
 ## Leggyakoribb billentyűk
@@ -71,14 +80,14 @@ A billentyűk a főmenü BEÁLLÍTÁSOK menüjében (1. oldal) átdefiniálható
 
 ## Fordítás a forrásból
 
-Linuxon (Manjaro, Arch, Debian, Ubuntu), a forrás gyökeréből. A git bundle-ből így lesz forrás: `git clone thedeep-x86.bundle thedeep-x86`. Fordítani nem kötelező: a klónban a `kesz/THEDEEP/` mappa a kész játék (ugyanaz, mint a `THEDEEP.ZIP` tartalma), egyenesen a PC-re másolható.
+Linuxon (Manjaro, Arch, Debian, Ubuntu), a forrás gyökeréből. A git bundle-ből így lesz forrás: `git clone thedeep-x86.bundle thedeep-x86`. Fordítani nem kötelező: a klónban a `kesz/INSTALL.EXE` a kész telepítő, egyenesen a PC-re másolható.
 
 | Parancs | Mit csinál |
 |---|---|
-| `./build.sh` | Telepíti a csomagokat (pacman / apt-get, sudo), első futáskor letölti a DJGPP keresztfordítót (GCC 12.2, `~/src/djgpp`), lefordítja a `build/THEDEEP.EXE`-t és a Linuxos tesztváltozatot (`build/thedeep_host`), és összerakja a futtatható játékmappát: `build/THEDEEP/` + `build/THEDEEP.ZIP`. |
+| `./build.sh` | Telepíti a csomagokat (pacman / apt-get, sudo), első futáskor letölti a DJGPP keresztfordítót (GCC 12.2, `~/src/djgpp`), lefordítja a `build/THEDEEP.EXE`-t és a Linuxos tesztváltozatot (`build/thedeep_host`), összerakja a futtatható játékmappát: `build/THEDEEP/` + `build/THEDEEP.ZIP`, és ha van Open Watcom (`THEDEEP_OW=1` letölti, ~160 MB, `~/src/watcom`), a telepítőt is: `build/INSTALL.EXE`. |
 | `./docs.sh [mappa]` | A magyar és az angol kézikönyv PDF-ben (alapból `build/docs`). A képernyőképeket a valódi játékkód készíti ablak nélkül. Chromium vagy Google Chrome kell (`sudo pacman -S chromium`). |
 | `sh tools/hangok.sh [mappa]` | Az összes zene és hangeffekt MP3-ba (alapból `./hangok` + `hangok.zip`), a játék saját keverőjével, ugyanúgy, ahogy a Sound Blasteren szól. ffmpeg kell. |
-| `tools/package.sh <mappa>` | A kiadás: játékmappa, ZIP, kézikönyvek, README és bundle; a kész játékot `kesz/THEDEEP/` alá is commitolja. Csak commitolt állapotból fut, hogy a build-azonosító a commitot mutassa. |
+| `tools/package.sh <mappa>` | A kiadás: játékmappa, ZIP, kézikönyvek, README és bundle; a telepítőt `INSTALL.EXE` néven a kiadás mellé teszi és `kesz/INSTALL.EXE`-ként commitolja. Csak commitolt állapotból fut, hogy a build-azonosító a commitot mutassa. |
 
 Kapcsolók: `THEDEEP_NOPKG=1` (nincs csomagtelepítés), `DJGPP=/út` (meglévő DJGPP), `BROWSER=...` (más böngésző), `THEDEEP_NOSHOTS=1`
 (a docs.sh nem készíti újra a képeket). A `build/THEDEEP` mappát DOSBoxban is elindíthatod: `mount c build/THEDEEP`, majd `THEDEEP.BAT`.
@@ -91,11 +100,13 @@ A real-time submarine simulator: HMS UNDERTOW, a Royal Navy U-class submarine, f
 Enterprise 128 game to the 486 PC with new, detailed 640×480 256-colour VGA graphics and Sound Blaster sound.
 
 **Needs:** 486DX (DX2-66 recommended), 8 MB RAM, VESA SVGA 640×480×256, MS-DOS 6 / DR-DOS 5, optional Sound Blaster 16 / AWE (`BLASTER` variable) and game port joystick.
-**Start:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Sample boot files for an AWE64 486: `INDITO\MSDOS6\`, `INDITO\DRDOS5\` (CONFIG.SYS + AUTOEXEC.BAT). Manual: `THEDEEP_PC_manual.pdf`. The git bundle also holds the prebuilt game in `kesz/THEDEEP/` (no build needed): `git clone thedeep-x86.bundle thedeep-x86`
-(later `git pull`), copy the whole `thedeep-x86/kesz/THEDEEP` folder (about 10 MB, with `INDITO`) to e.g. `C:\THEDEEP` on the 486 (hard disk/CF swap, network
-or LapLink; for floppies: `zip -9 -r THEDEEP.ZIP THEDEEP && split -b 1400k -d -a 3 THEDEEP.ZIP THEDEEP.`, then under DOS
-`COPY /B THEDEEP.000+THEDEEP.001+THEDEEP.002+THEDEEP.003 THEDEEP.ZIP` and `PKUNZIP -d THEDEEP.ZIP`), keep it writable, set `BLASTER`, run `THEDEEP.BAT`. In DOSBox: `mount c thedeep-x86/kesz`, `C:`, `CD THEDEEP`, `THEDEEP` (saves go into that folder;
-copy it elsewhere first to keep the clone clean for `git pull`).
+**Install:** run `INSTALL.EXE` (one DOS program with the whole game; in a clone of the git bundle: `kesz/INSTALL.EXE`, no build needed).
+It asks the language, checks the machine (memory, VESA 640×480×256 and linear frame buffer, Sound Blaster from `BLASTER` or by probing, joystick),
+asks the directory (default `C:\THEDEEP`; an existing install is updated, saves and career stay), the sound card line, keyboard layout,
+controls, difficulty and video memory mode, unpacks with CRC check and writes `THEDEEP.CFG` and `THEDEEP.BAT` for this machine; CONFIG.SYS and
+AUTOEXEC.BAT are not touched. *Start the game now* runs it; later `CD \THEDEEP`, `THEDEEP`. Floppies: `split -b 1400k -d -a 3 INSTALL.EXE INSTALL.`,
+then under DOS `COPY /B INSTALL.000+INSTALL.001+INSTALL.002+INSTALL.003 INSTALL.EXE`.
+**By hand:** unzip `THEDEEP.ZIP` into a directory and run `THEDEEP.BAT`. Sample boot files for an AWE64 486: `INDITO\MSDOS6\`, `INDITO\DRDOS5\` (CONFIG.SYS + AUTOEXEC.BAT). Manual: `THEDEEP_PC_manual.pdf`.
 
 HDPMI32 is part of the HX DOS Extender by Japheth (Andreas Grech), freeware.
 

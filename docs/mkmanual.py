@@ -8,6 +8,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 from figs import F
 import pctext as T
+import install
 KEPEK = os.environ.get('KEPEK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'img', 'kepek'))
 OUT = D + '/out'
 
@@ -94,6 +95,8 @@ def build(lang):
                % (lang, 'Használati útmutató' if hu else 'Manual'), s, count=1, flags=re.S)
     s = sub(s, '<title>THE DEEP', '<title>THE DEEP PC')
     s = menutext.apply(s, hu, sub)
+    s = install.apply(s, hu, sub)
+    for n in range(1, 7): image('k:telepito_%s_%d.png' % (lang, n), lang)
     image('torpmap', lang)
     image('etorpmap', lang)
     image('legend', lang)
