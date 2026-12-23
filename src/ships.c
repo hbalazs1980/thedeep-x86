@@ -526,7 +526,7 @@ void dmg_recalc(void)
 /* ---------------------------------------------------------------- our torpedoes */
 /* where the torpedo struck along her hull: -100 stern .. 100 bow (view.c puts the column and the fires there);
    127 = not known (a gun hit, a loaded game) */
-s8 ship_hit_at[MAX_SHIPS];
+s8 ship_hit_at[MAX_SHIPS], ship_hit_b[MAX_SHIPS];
 static void torp_hit(u8 *ix, u8 *iy)
 {
     {   /* where her keel line crosses the torpedo's track (shared with the Amiga): p = torpedo - ship,
@@ -534,9 +534,15 @@ static void torp_hit(u8 *ix, u8 *iy)
         long px = (s16)dsub(OX(ix), OX(iy)), py = (s16)dsub(OY(ix), OY(iy));
         long ux = sin_a(ix[8]), uy = -cos_a(ix[8]), sx = sin_a(iy[SH_HEAD]), sy = -cos_a(iy[SH_HEAD]);
         long sxu = sx * uy - sy * ux, half = TY(iy, TY_SIZE) * 15 / 2, a;
-        a = sxu ? (px * uy - py * ux) * 127 * 100 / (sxu * (half ? half : 1)) : 0;   /* % of the half length (u, s scaled by 127) */
+        long b = 0;
+        if (labs(sxu) < 3065) {        /* end on (|sin| < 0.19): the end nearer to the torpedo (EP 290), */
+            a = px * sx + py * sy > 0 ? 92 : -92;   /* abreast of her keel as far as the track runs */
+            b = (px * -sy + py * sx) * 100 / (127 * (half ? half : 1));
+            b = b > 60 ? 60 : b < -60 ? -60 : b;
+        } else a = (px * uy - py * ux) * 127 * 100 / (sxu * (half ? half : 1));   /* % of the half length (u, s scaled by 127) */
         if (getenv("THEDEEP_TRACE")) fprintf(stderr, "torp hit along %ld %% of half length\n", a);
-        ship_hit_at[(iy - ships[0]) / SH_SIZE] = a > 90 ? 90 : a < -90 ? -90 : (s8)a;
+        ship_hit_b[(iy - ships[0]) / SH_SIZE] = (s8)b;
+        ship_hit_at[(iy - ships[0]) / SH_SIZE] = a > 92 ? 92 : a < -92 ? -92 : (s8)a;
     }
     ix[0] = 0;
     if (ix[11] & 1) { post_msg(S(m_dud), 3); return; }
@@ -584,7 +590,7 @@ static void torp_one(u8 *ix)
                 continue;
             }
         }
-        r = (t < T_DESTROYER || t == T_HOSP) ? 70 : 35;
+        r = (t < T_DESTROYER || t == T_HOSP) ? 70 : t == T_DESTROYER ? 45 : 35;   /* hit distances (EP 290: destroyer 45 m) */
         if (d < r) { torp_hit(ix, iy); return; }
     }
 }

@@ -111,7 +111,7 @@ void set_ping(u8 *iy, u8 a);
 u8 *sight_target(void);
 int is_target(const u8 *ix);
 void own_kill(u8 *iy);
-extern s8 ship_hit_at[MAX_SHIPS];
+extern s8 ship_hit_at[MAX_SHIPS], ship_hit_b[MAX_SHIPS];
 
 /* land.c */
 int land_at(u16 x, u16 y);
