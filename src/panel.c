@@ -37,7 +37,9 @@ static void rlog_start(const char *s)
     rlog_cur = -1;
     if (title_mode || s == S(y_rn7)) return;
     if (!strncmp(s, r, nr)) rlog_skip = nr;
-    else if (!strncmp(s, p, np) || s == S(b_rad) || s == S(y_rmal)) rlog_skip = 0;    /* recce plane, bonus order, Malta */
+    else if (!strncmp(s, p, np) || s == S(b_rad) || s == S(y_rmal) ||    /* recce plane, bonus order, Malta */
+             s == S(y_apl0) || s == S(y_apl1) || s == S(y_apl2) || s == S(y_apl3) ||   /* plane alarms and air raids (EP 269) */
+             s == S(y_ahrb) || s == S(y_abomb) || s == S(y_asunk) || s == S(y_aturn) || s == S(y_afk)) rlog_skip = 0;
     else return;
     memmove(rlog_s[1], rlog_s[0], sizeof rlog_s[0] * (RLOG_N - 1));
     memmove(&rlog_t[1], &rlog_t[0], sizeof rlog_t[0] * (RLOG_N - 1));
