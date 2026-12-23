@@ -336,8 +336,8 @@ void sub_tick(void)
     de = sub_vz;
     {   /* ease toward the target; the arithmetic shift never reaches it from below (it stopped at
            -7: the boat kept rising slowly at neutral ballast), so the last step is one unit */
-        int st = (tv - de) >> 3;
-        if (!st && tv > de) st = 1;
+        int st = (tv - de) / 8;                 /* rounds toward zero both ways: a shift decayed a sinking */
+        if (!st && tv != de) st = tv > de ? 1 : -1;   /* push faster than a rising one, and the swell lifted the boat */
         sub_vz = (s16)(de + st);
     }
     floor_tick();

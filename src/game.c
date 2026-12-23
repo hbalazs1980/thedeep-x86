@@ -201,7 +201,7 @@ int game_loop(void)
             in_reset = 1;
             continue;
         }
-        if (getenv("THEDEEP_TRACE")) fprintf(stderr, "f %u head %u rud %d spd %d\n", frame_cnt, sub_head, rud_ang, sub_spd);
+        if (getenv("THEDEEP_TRACE")) fprintf(stderr, "f %u head %u rud %d spd %d depth %u bal %u\n", frame_cnt, sub_head, rud_ang, sub_spd, sub_depth, ballast);
         if (!map_on && KH(A_MAP)) { map_open(); }
         else if (map_on && map_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
         if (!map_on && page_keys()) { last_frame = frame_cnt; in_reset = 1; continue; }
@@ -364,7 +364,11 @@ static void scene_test(const char *arg)
         if (getenv("THEDEEP_KIND")) { ships[0][SH_SINK] = ships[6][SH_SINK]; ships[0][SH_STATE] = ST_SINK; }   /* the one test ship sinks */
     }
     if (getenv("THEDEEP_PLANE")) { void air_test(const char *); air_test(getenv("THEDEEP_PLANE")); }
-    if (getenv("THEDEEP_SCENEPLAY")) { in_reset = 1; sub_spd = 0x400; telegraph = 3; game_loop(); return; }
+    if (getenv("THEDEEP_SCENEPLAY")) {
+        in_reset = 1; sub_spd = 0x400; telegraph = 3;
+        if (getenv("THEDEEP_BAL")) ballast = atoi(getenv("THEDEEP_BAL"));   /* test: ballast (128 = neutral) */
+        game_loop(); return;
+    }
     if (getenv("THEDEEP_BENCH")) {   /* render n frames flat out, print the time of each part */
         static const char *nm[12] = {"motion", "sky+sea", "clouds/sun", "land", "ships", "roll/wash", "overlay", "panel+status", "present", "panel copy", "dials", "chart"};
         int n = atoi(getenv("THEDEEP_BENCH")), f;

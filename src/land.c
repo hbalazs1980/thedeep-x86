@@ -140,15 +140,20 @@ static void wx_sound(void)
     if (sea_state != 3 || (sub_depth >> 8) >= 7) return;
     if (rnd() < 80) snd_amb(FX_WIND, PAN_C);
 }
+/* the swell lifts and drops the boat near the surface; the kick is r minus the last r,
+   so the kicks add up to the last r only and the boat bobs about 1 m round its depth
+   (summed random kicks made the depth wander: 15 m -> 5 m in two minutes; EP 272) */
+static int heave_r;
 void wx_heave(void)
 {
     int b, a;
-    if (sea_state < 2) return;
+    if (sea_state < 2) { heave_r = 0; return; }
     wx_sound();
-    if ((sub_depth >> 8) < 6 || (sub_depth >> 8) >= 25) return;
+    if ((sub_depth >> 8) < 6 || (sub_depth >> 8) >= 25) { heave_r = 0; return; }
     b = sea_state == 3 ? 0x7F : 0x3F;
     a = (rnd() & b) - (b >> 1);
-    sub_vz += (s8)a;
+    sub_vz += a - heave_r;
+    heave_r = a;
 }
 void son_tick(void)
 {
