@@ -698,14 +698,16 @@ void air_draw(void)
             fx_puff((int)sx + lean, VYR((int)(sy - h * k)), (int)r + 1, C_FIRE + 5, 3, 60, 1234 + n * 77 + (frame_cnt >> 4));
         }
         if (hb_t > HB_TIME - 20) {
-            for (n = 0; n < 4; n++) {
-                int bx = (int)sx + (int)(((frame_cnt * 37 + n * 91) % 61 - 30) * k * 3);
-                fx_puff(bx, VYR((int)sy - 1), (int)(6 * k) + 1, C_FIRE, 3, 0, frame_cnt + n);
+            for (n = 0; n < 4; n++) {          /* bomb bursts: each stays where it fell, flares, then dims (EP 278) */
+                int c = (int)((frame_cnt + n * 7) / 28 & 0xFFFF), ph = (int)((frame_cnt + n * 7) % 28);
+                int bx = (int)sx + (int)(((c * 37 + n * 91) % 61 - 30) * k * 3);
+                if (ph < 18) fx_puff(bx, VYR((int)sy - 1), (int)((4 + ph * 0.25) * k) + 1, C_FIRE + (ph > 8), 3, ph * 6, c + n);
             }
-            for (n = 0; n < 6; n++) {          /* flak bursts over the island */
-                int fx = (int)sx + (int)(((n * 71 + (frame_cnt >> 3) * 13) % 121 - 60) * k * 6);
-                int fy = (int)(sy - (180 + (n * 53 % 200)) * k * 2);
-                fx_puff(fx, VYR(fy), (int)(3 * k) + 1, C_FIRE + 6, 2, 80, n * 13 + (frame_cnt >> 3));
+            for (n = 0; n < 6; n++) {          /* flak bursts over the island: one place each, a flash, then the puff fades */
+                int c = (int)((frame_cnt + n * 11) / 64 & 0xFFFF), ph = (int)((frame_cnt + n * 11) % 64);
+                int fx = (int)sx + (int)(((n * 71 + c * 13) % 121 - 60) * k * 6);
+                int fy = (int)(sy - (180 + ((n * 53 + c * 29) % 200)) * k * 2);
+                if (ph < 44) fx_puff(fx, VYR(fy), (int)((2 + ph * 0.06) * k) + 1, ph < 9 ? C_FIRE + ph / 3 : C_FIRE + 6, 2, 80 + ph * 3, n * 13 + c);
             }
         }
     }
@@ -789,6 +791,7 @@ void air_test(const char *arg)
     int t = 1, dd = 2000, rb = 0, al = 200, st = 1, hd = 180;
     double b;
     sscanf(arg, "%d %d %d %d %d %d", &t, &dd, &rb, &al, &st, &hd);
+    if (st == 8) { hb_t = HB_TIME; return; }    /* state 8: a raid on the harbour (bursts and flak over Valletta) */
     pa_typ = t & 3;
     b = (view_brg * 360.0 / 65536 + rb) * A_PI / 180;
     pa_x = sub_x + dd * sin(b); pa_y = sub_y - dd * cos(b);
