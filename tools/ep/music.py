@@ -23,9 +23,6 @@ TUNES = {
    'A4/q D5/q C#5/e B4/e A4/q G4/q B4/q A4/e G4/e F#4/q E4/e F#4/e G4/e A4/e B4/q C#5/q D5/h. r/q',
    'D3/q A2/q D3/q A2/q A2/q E3/q A2/q E3/q A2/q E3/q A2/q E3/q D3/q A2/q D3/q A2/q '
    'D3/q A2/q D3/q A2/q G2/q D3/q G2/q D3/q A2/q E3/q A2/q E3/q D3/q A2/q D3/h'),
- 'game': (8, 13, 10, True,
-   'D4/h. F4/q E4/h A3/h BB3/h. A3/q A3/w D4/h. F4/q G4/h F4/h E4/h. C#4/q D4/w r/w r/w',
-   'D2/w A2/w G2/w A2/w D2/w BB2/w A2/w D2/w r/w r/w'),
  'victory': (5, 44, 30, True,
    'G4/e G4/e G4/e C5/h. E5/q D5/e C5/e D5/h G4/q r/q C5/q E5/q G5/q. E5/e C5/q D5/q C5/h '
    'A4/q. B4/e C5/q A4/q G4/q E5/q D5/h C5/q E5/q D5/q B4/q C5/w',
@@ -57,3 +54,52 @@ for name, (unit, v1, v2, loop, m, b) in TUNES.items():
     lines += ['tune_%s:' % name, '    db %d,%d' % (v1, v2), '    dw .m, .b',
               '.m:'] + dbrow(seq(m, unit) + end, 16) + ['.b:'] + dbrow(seq(b, unit) + end, 16)
 w('music.inc', lines)
+
+# in-mission tunes (2026-12-23, Balázs: "Lehetne több zene is küldetések
+# közben"): one at a time in tune_buf (convrep.asm), each its own DAT entry
+# tuneN, assembled at tune_buf (main.asm includes gen/gtunes.inc at the end).
+# Each tune: both channels 128 units long (8 bars of 4/4), so they loop
+# together.  Original compositions.
+GAME_TUNES = [
+ # 0: the old patrol tune (D minor)
+ (8, 13, 10,
+   'D4/h. F4/q E4/h A3/h BB3/h. A3/q A3/w D4/h. F4/q G4/h F4/h E4/h. C#4/q D4/w r/w r/w',
+   'D2/w A2/w G2/w A2/w D2/w BB2/w A2/w D2/w r/w r/w'),
+ # 1: "Csendes mélység" (A minor, slow)
+ (8, 13, 10,
+   'A3/h C4/q E4/q D4/h. C4/q B3/h G3/h A3/w E4/h. D4/q C4/h B3/h A3/h. G#3/q A3/w r/w',
+   'A2/w F2/w G2/w A2/w C3/w E2/w F2/h E2/h A2/w r/w'),
+ # 2: "Őrjárat" (E minor, march)
+ (6, 13, 10,
+   'E4/q E4/e F#4/e G4/q B4/q A4/q. G4/e F#4/h E4/q G4/q B4/q E5/q D5/h B4/h '
+   'C5/q B4/q A4/q G4/q F#4/q. G4/e A4/h G4/q F#4/q E4/q D#4/q E4/h. r/q',
+   'E2/q B2/q E2/q B2/q D2/q A2/q D2/q A2/q E2/q B2/q E2/q B2/q G2/q D3/q G2/q B2/q '
+   'A2/q E3/q A2/q E3/q D2/q A2/q D2/q A2/q C3/q G2/q B2/q B2/q E2/h r/h'),
+ # 3: "Vadászat" (C minor, tense)
+ (5, 13, 11,
+   'C4/q. EB4/e G4/h F4/q EB4/q D4/h C4/q. D4/e EB4/q F4/q G4/w '
+   'AB4/q. G4/e F4/q EB4/q D4/q EB4/q F4/q D4/q C4/w r/w',
+   'C2/q G2/q C3/q G2/q C2/q G2/q C3/q G2/q AB2/q EB3/q AB2/q EB3/q G2/q D3/q G2/q D3/q '
+   'F2/q C3/q F2/q C3/q G2/q D3/q G2/q B2/q C2/q G2/q C3/q G2/q C2/h r/h'),
+ # 4: "Hajnal" (G major, lyrical)
+ (7, 13, 10,
+   'D4/q G4/q B4/h A4/q G4/q E4/h D4/q E4/q G4/q A4/q B4/w C5/h. B4/q A4/h G4/h '
+   'E4/q F#4/q G4/q A4/q G4/w',
+   'G2/h D3/h C3/h G2/h G2/h C3/h G2/h D3/h A2/h E3/h D3/h G2/h C3/h D3/h G2/w'),
+ # 5: "Málta" (D minor, shanty)
+ (5, 13, 10,
+   'D4/e E4/e F4/q F4/e E4/e D4/q C4/e D4/e E4/q A3/h D4/e E4/e F4/q G4/e F4/e E4/q '
+   'D4/q C#4/q D4/h F4/e G4/e A4/q A4/e G4/e F4/q E4/e F4/e G4/q C4/h D4/e E4/e F4/q E4/q C#4/q D4/w',
+   'D2/q A2/q D2/q A2/q C2/q G2/q A2/h D2/q A2/q BB2/q F2/q A2/q E2/q D2/h '
+   'F2/q C3/q F2/q C3/q C2/q G2/q C2/h BB2/q F2/q A2/q E2/q D2/h D2/h'),
+]
+gl = ['NGT equ %d' % len(GAME_TUNES)]
+for i, (unit, v1, v2, m, b) in enumerate(GAME_TUNES):
+    sm, sb = seq(m, unit), seq(b, unit)
+    if i:
+        assert sum(sm[1::2]) == sum(sb[1::2]), (i, sum(sm[1::2]) // unit, sum(sb[1::2]) // unit)
+    gl += ['        ORG tune_buf', 'gt%d:' % i, '    db %d,%d' % (v1, v2), '    dw .m, .b', '.m:'] + dbrow(sm + [0xFF], 16) + \
+          ['.b:'] + dbrow(sb + [0xFF], 16) + ['gt%d_end:' % i,
+          '        SAVEBIN "../build/dat/tune%d.bin",gt%d,gt%d_end-gt%d' % (i, i, i, i),
+          '        ASSERT gt%d_end-gt%d <= TUNE_SZ' % (i, i)]
+w('gtunes.inc', gl)

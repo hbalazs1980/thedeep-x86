@@ -368,4 +368,11 @@ def apply(s, hu, sub):
     else:
         j = s.find('</p>', i) + 4
         s = s[:i] + rp + s[j:]
+    # BUILD 107: six in-mission tunes (EP 271)
+    if hu:
+        s = sub(s, '<td>A küldetés közbeni halk háttérdallam. Kikapcsolva', '<td>A küldetés közbeni halk háttérdallamok (hat váltakozó dallam, lásd a Zene bekezdést). Kikapcsolva')
+        s = sub(s, 'küldetés közben halk, ismétlődő háttérdallam;', 'küldetés közben halk háttérdallamok: <b>hat különböző</b> (a régi őrjárati dallam, „Csendes mélység”, „Őrjárat-induló”, „Vadászat”, „Hajnal” és „Málta”), mindegyik saját hangszereléssel (vonósok, fuvola, rézfúvók, pizzicato nagybőgő, üstdob); minden küldetés a következővel indul, és egy dallam kétszeri lejátszása után küldetés közben is a következő jön;')
+    else:
+        s = sub(s, '<td>The quiet background theme during missions. When it is off', '<td>The quiet background tunes during missions (six tunes taking turns, see the Music paragraph). When it is off')
+        s = sub(s, 'a quiet repeating theme during the mission;', 'quiet background tunes during the mission: <b>six different ones</b> (the old patrol tune, "Silent Depth", "Patrol March", "The Hunt", "Dawn" and "Malta"), each with its own instruments (strings, flute, brass, pizzicato double bass, timpani); every mission starts with the next one, and after a tune has played twice the next one follows during the mission too;')
     return s

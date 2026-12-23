@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <stdio.h>
 /* THE DEEP x86 - Sound Blaster mixer: sampled effects (THEDEEP.SND), engine loops,
    and the tunes played on sampled instruments (brass, strings, flute, bass, timpani, drums) */
 #include <string.h>
@@ -148,14 +150,24 @@ static void mus_note(int slot, int instr, int note, int vol, int pan)
     }
     vstart(v, &smp[SMP_INSTR + instr], instr >= I_SNARE ? 1.0 : note_ratio(note, smp[SMP_INSTR + instr].base), vol, pan, -1);
 }
-static const u8 tune_arr[TUNE_N][4] = {   /* melody, double (octave down), bass, march drums */
+static const u8 tune_arr[TUNE_N + N_GTUNE - 1][4] = {   /* melody, double (octave down), bass, march drums */
     {I_BRASS, I_STRINGS, I_TIMP, 1},     /* title */
     {I_STRINGS, I_FLUTE, I_PIZZ, 0},     /* game */
     {I_BRASS, I_STRINGS, I_TIMP, 1},     /* victory */
     {I_STRINGS, I_BRASS, I_TIMP, 0},     /* funeral */
     {I_BRASS, I_STRINGS, I_PIZZ, 1},     /* brief */
     {I_BRASS, I_STRINGS, I_TIMP, 1},     /* finale */
-    {I_FLUTE, I_STRINGS, I_PIZZ, 0}};    /* sad */
+    {I_FLUTE, I_STRINGS, I_PIZZ, 0},     /* sad */
+    /* the other in-mission tunes (EP 271) */
+    {I_FLUTE, I_STRINGS, I_PIZZ, 0},     /* 1 Csendes mélység: slow, A minor */
+    {I_BRASS, I_STRINGS, I_TIMP, 1},     /* 2 Őrjárat: march, E minor */
+    {I_STRINGS, I_BRASS, I_TIMP, 0},     /* 3 Vadászat: tense, C minor */
+    {I_FLUTE, I_STRINGS, I_PIZZ, 0},     /* 4 Hajnal: lyrical, G major */
+    {I_BRASS, I_FLUTE, I_PIZZ, 0}};      /* 5 Málta: shanty, D minor */
+/* in-mission tunes: every mission starts the next one, and one that has played
+   twice gives way to the next during the mission too (EP 271, same rule) */
+static int gt_cur, gt_pass;
+static int gt_tune(int i) { return i == 0 ? TUNE_GAME : TUNE_N + i - 1; }
 static void mus_step(void)                 /* one 50 Hz frame of the sequencer */
 {
     int k;
@@ -166,6 +178,11 @@ static void mus_step(void)                 /* one 50 Hz frame of the sequencer *
         if (--trk[k].left > 0) continue;
         if (trk[k].p[0] == 255) {
             if (!tune_tab[mus_tune].loop) { if (k == 0) { mus_tune = -1; return; } trk[k].left = 1 << 14; continue; }
+            if (k == 0 && mus_tune == gt_tune(gt_cur) && ++gt_pass >= 2) {    /* played twice: the next one */
+                gt_cur = (gt_cur + 1) % N_GTUNE;
+                music_play(TUNE_GAME);
+                return;
+            }
             trk[k].p = k ? tune_tab[mus_tune].b : tune_tab[mus_tune].m;
             if (k == 0 && ar[3]) mus_note(5, I_CYMBAL, 1, 1400, 120);
         }
@@ -200,6 +217,8 @@ void music_play(int tune)
     int i;
     if (!music_on || tune < 0 || tune >= TUNE_N) { music_stop(); return; }
     if (tune == TUNE_GAME && !mus_game) { music_stop(); return; }
+    if (tune == TUNE_GAME) { tune = gt_tune(gt_cur); gt_pass = 0; }
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "music %d (in-mission %d)\n", tune, gt_cur);
     for (i = 0; i < NV_MUS; i++) vmus[i].rel = vmus[i].s ? 1 : 0;
     mus_tune = tune;
     trk[0].p = tune_tab[tune].m; trk[1].p = tune_tab[tune].b;
@@ -212,6 +231,17 @@ int music_len(int tune)                   /* frames of one pass of the melody */
     int n = 0;
     for (; p[0] != 255; p += 2) n += p[1];
     return n;
+}
+void music_game_pick(int i)               /* tools/hangok.sh: in-mission tune i, its tune_tab index back */
+{
+    gt_cur = i % N_GTUNE;
+    music_play(TUNE_GAME);
+}
+int music_game_idx(int i) { return gt_tune(i % N_GTUNE); }
+void music_next_game(void)              /* a new mission: the next in-mission tune */
+{
+    gt_cur = (gt_cur + 1) % N_GTUNE;
+    music_play(TUNE_GAME);
 }
 void music_stop(void)
 {

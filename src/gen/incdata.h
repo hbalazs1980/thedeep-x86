@@ -138,6 +138,31 @@ extern const uint8_t inc_fpm[1150];
 #define L_fp_st (inc_fpm + 1132)
 #define L_fps_0 (inc_fpm + 1136)
 #define L_fps_1 (inc_fpm + 1144)
+extern const uint8_t inc_gtunes[562];
+#define L_gt0 (inc_gtunes + 0)
+#define L_gt0_m (inc_gtunes + 6)
+#define L_gt0_b (inc_gtunes + 39)
+#define L_gt0_end (inc_gtunes + 60)
+#define L_gt1 (inc_gtunes + 60)
+#define L_gt1_m (inc_gtunes + 66)
+#define L_gt1_b (inc_gtunes + 99)
+#define L_gt1_end (inc_gtunes + 120)
+#define L_gt2 (inc_gtunes + 120)
+#define L_gt2_m (inc_gtunes + 126)
+#define L_gt2_b (inc_gtunes + 181)
+#define L_gt2_end (inc_gtunes + 242)
+#define L_gt3 (inc_gtunes + 242)
+#define L_gt3_m (inc_gtunes + 248)
+#define L_gt3_b (inc_gtunes + 291)
+#define L_gt3_end (inc_gtunes + 352)
+#define L_gt4 (inc_gtunes + 352)
+#define L_gt4_m (inc_gtunes + 358)
+#define L_gt4_b (inc_gtunes + 399)
+#define L_gt4_end (inc_gtunes + 430)
+#define L_gt5 (inc_gtunes + 430)
+#define L_gt5_m (inc_gtunes + 436)
+#define L_gt5_b (inc_gtunes + 507)
+#define L_gt5_end (inc_gtunes + 562)
 extern const uint8_t inc_keys[211];
 #define L_key_noff (inc_keys + 0)
 #define L_key_nstr (inc_keys + 80)
@@ -157,29 +182,26 @@ extern const uint8_t inc_lpt[464];
 extern const uint8_t inc_mdates[906];
 #define L_md_hu (inc_mdates + 0)
 #define L_md_en (inc_mdates + 487)
-extern const uint8_t inc_music[882];
+extern const uint8_t inc_music[822];
 #define L_mus_notes (inc_music + 0)
 #define L_tune_title (inc_music + 120)
 #define L_tune_title_m (inc_music + 126)
 #define L_tune_title_b (inc_music + 199)
-#define L_tune_game (inc_music + 262)
-#define L_tune_game_m (inc_music + 268)
-#define L_tune_game_b (inc_music + 301)
-#define L_tune_victory (inc_music + 322)
-#define L_tune_victory_m (inc_music + 328)
-#define L_tune_victory_b (inc_music + 387)
-#define L_tune_funeral (inc_music + 418)
-#define L_tune_funeral_m (inc_music + 424)
-#define L_tune_funeral_b (inc_music + 469)
-#define L_tune_brief (inc_music + 502)
-#define L_tune_brief_m (inc_music + 508)
-#define L_tune_brief_b (inc_music + 597)
-#define L_tune_finale (inc_music + 676)
-#define L_tune_finale_m (inc_music + 682)
-#define L_tune_finale_b (inc_music + 785)
-#define L_tune_sad (inc_music + 850)
-#define L_tune_sad_m (inc_music + 856)
-#define L_tune_sad_b (inc_music + 871)
+#define L_tune_victory (inc_music + 262)
+#define L_tune_victory_m (inc_music + 268)
+#define L_tune_victory_b (inc_music + 327)
+#define L_tune_funeral (inc_music + 358)
+#define L_tune_funeral_m (inc_music + 364)
+#define L_tune_funeral_b (inc_music + 409)
+#define L_tune_brief (inc_music + 442)
+#define L_tune_brief_m (inc_music + 448)
+#define L_tune_brief_b (inc_music + 537)
+#define L_tune_finale (inc_music + 616)
+#define L_tune_finale_m (inc_music + 622)
+#define L_tune_finale_b (inc_music + 725)
+#define L_tune_sad (inc_music + 790)
+#define L_tune_sad_m (inc_music + 796)
+#define L_tune_sad_b (inc_music + 811)
 extern const uint8_t inc_nmis[1];
 extern const uint8_t inc_ovs_brf[63];
 #define L_o_bsp_hu (inc_ovs_brf + 0)
@@ -618,6 +640,7 @@ extern const uint8_t inc_vis[96];
 #define EQ_NB_SEA 18
 #define EQ_NB_SKY 14
 #define EQ_NB_VIEW 32
+#define EQ_NGT 6
 #define EQ_NICK_PROW 15360
 #define EQ_NMIS 35
 #define EQ_N_STARS 48

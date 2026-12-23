@@ -14,7 +14,17 @@ static const unsigned short tune_finale_m[] = {37,30,32,10,37,20,41,20,44,60,41,
 static const unsigned short tune_finale_b[] = {13,40,8,40,13,40,17,40,6,40,13,40,8,40,15,40,6,40,13,40,13,40,8,40,6,40,8,40,13,40,8,40,13,40,17,40,10,40,17,40,6,40,13,40,8,40,15,40,13,40,17,40,6,40,15,40,8,40,8,40,13,80,0,80,255,0};
 static const unsigned short tune_sad_m[] = {34,32,32,32,30,32,29,32,27,64,26,64,27,128,255,0};
 static const unsigned short tune_sad_b[] = {15,64,10,64,11,64,10,64,3,128,255,0};
-static const struct { unsigned char unit, loop, minor; const unsigned short *m, *b; } tune_tab[7] = {
+static const unsigned short tune_game1_m[] = {22,64,25,32,29,32,27,96,25,32,24,64,20,64,22,128,29,96,27,32,25,64,24,64,22,96,21,32,22,128,0,128,255,0};
+static const unsigned short tune_game1_b[] = {10,128,6,128,8,128,10,128,13,128,5,128,6,64,5,64,10,128,0,128,255,0};
+static const unsigned short tune_game2_m[] = {29,24,29,12,31,12,32,24,36,24,34,36,32,12,31,48,29,24,32,24,36,24,41,24,39,48,36,48,37,24,36,24,34,24,32,24,31,36,32,12,34,48,32,24,31,24,29,24,28,24,29,72,0,24,255,0};
+static const unsigned short tune_game2_b[] = {5,24,12,24,5,24,12,24,3,24,10,24,3,24,10,24,5,24,12,24,5,24,12,24,8,24,15,24,8,24,12,24,10,24,17,24,10,24,17,24,3,24,10,24,3,24,10,24,13,24,8,24,12,24,12,24,5,48,0,48,255,0};
+static const unsigned short tune_game3_m[] = {25,30,28,10,32,40,30,20,28,20,27,40,25,30,27,10,28,20,30,20,32,80,33,30,32,10,30,20,28,20,27,20,28,20,30,20,27,20,25,80,0,80,255,0};
+static const unsigned short tune_game3_b[] = {1,20,8,20,13,20,8,20,1,20,8,20,13,20,8,20,9,20,16,20,9,20,16,20,8,20,15,20,8,20,15,20,6,20,13,20,6,20,13,20,8,20,15,20,8,20,12,20,1,20,8,20,13,20,8,20,1,40,0,40,255,0};
+static const unsigned short tune_game4_m[] = {27,28,32,28,36,56,34,28,32,28,29,56,27,28,29,28,32,28,34,28,36,112,37,84,36,28,34,56,32,56,29,28,31,28,32,28,34,28,32,112,255,0};
+static const unsigned short tune_game4_b[] = {8,56,15,56,13,56,8,56,8,56,13,56,8,56,15,56,10,56,17,56,15,56,8,56,13,56,15,56,8,112,255,0};
+static const unsigned short tune_game5_m[] = {27,10,29,10,30,20,30,10,29,10,27,20,25,10,27,10,29,20,22,40,27,10,29,10,30,20,32,10,30,10,29,20,27,20,26,20,27,40,30,10,32,10,34,20,34,10,32,10,30,20,29,10,30,10,32,20,25,40,27,10,29,10,30,20,29,20,26,20,27,80,255,0};
+static const unsigned short tune_game5_b[] = {3,20,10,20,3,20,10,20,1,20,8,20,10,40,3,20,10,20,11,20,6,20,10,20,5,20,3,40,6,20,13,20,6,20,13,20,1,20,8,20,1,40,11,20,6,20,10,20,5,20,3,40,3,40,255,0};
+static const struct { unsigned char unit, loop, minor; const unsigned short *m, *b; } tune_tab[12] = {
   {6, 1, 0, tune_title_m, tune_title_b},
   {8, 1, 1, tune_game_m, tune_game_b},
   {5, 1, 0, tune_victory_m, tune_victory_b},
@@ -22,4 +32,10 @@ static const struct { unsigned char unit, loop, minor; const unsigned short *m, 
   {5, 1, 0, tune_brief_m, tune_brief_b},
   {5, 1, 0, tune_finale_m, tune_finale_b},
   {8, 0, 1, tune_sad_m, tune_sad_b},
+  {8, 1, 1, tune_game1_m, tune_game1_b},
+  {6, 1, 1, tune_game2_m, tune_game2_b},
+  {5, 1, 1, tune_game3_m, tune_game3_b},
+  {7, 1, 0, tune_game4_m, tune_game4_b},
+  {5, 1, 1, tune_game5_m, tune_game5_b},
 };
+#define N_GTUNE 6

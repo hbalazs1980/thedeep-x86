@@ -443,8 +443,9 @@ int main(void)
         sscanf(getenv("THEDEEP_SNDONE"), " %c %d %d", &c, &k, &sec);
         cls(0); palette_init();
         music_on = 1; mus_game = 1;
-        if (c == 't') {
-            music_play(k); n = music_len(k) + 150;
+        if (c == 't' || c == 'g') {     /* g: in-mission tune k (0..5) */
+            if (c == 'g') { music_game_pick(k); n = music_len(music_game_idx(k)) + 150; }
+            else { music_play(k); n = music_len(k) + 150; }
             for (f = 0; f < n; f++) frame_present();
             music_stop();
             for (f = 0; f < 100; f++) frame_present();

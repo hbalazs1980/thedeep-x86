@@ -300,8 +300,8 @@ static void mission_run(int resume)
                 if (k == 3) { mis_rcn = 15; mis_state = 1; }
             }
         } else { title_mode = 0; page_close(); panel_init(); sky_prepare(); }
+        if (resume) music_play(TUNE_GAME); else music_next_game();   /* every mission the next tune (EP 271) */
         resume = 0;
-        music_play(TUNE_GAME);
         in_reset = 1;
         game_loop();
         if (!mis_result) { page_close(); return; }      /* M in the pause: main menu */

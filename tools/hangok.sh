@@ -35,6 +35,11 @@ t 2 zene_04_gyozelem
 t 6 zene_05_kudarc
 t 3 zene_06_gyaszindulo
 t 5 zene_07_karrier_finale
+g 1 zene_08_csendes_melyseg
+g 2 zene_09_orjarat_indulo
+g 3 zene_10_vadaszat
+g 4 zene_11_hajnal
+g 5 zene_12_malta
 f 0 3 fx_01_asdic_ping
 f 1 4 fx_02_torpedo_kilovese
 f 2 5 fx_03_robbanas_talalat
