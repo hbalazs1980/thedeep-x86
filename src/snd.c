@@ -150,7 +150,7 @@ static void mus_note(int slot, int instr, int note, int vol, int pan)
     }
     vstart(v, &smp[SMP_INSTR + instr], instr >= I_SNARE ? 1.0 : note_ratio(note, smp[SMP_INSTR + instr].base), vol, pan, -1);
 }
-static const u8 tune_arr[TUNE_N + N_GTUNE - 1][4] = {   /* melody, double (octave down), bass, march drums */
+static const u8 tune_arr[TUNE_N + N_GTUNE - 1 + N_CTUNE][4] = {   /* melody, double (octave down), bass, march drums */
     {I_BRASS, I_STRINGS, I_TIMP, 1},     /* title */
     {I_STRINGS, I_FLUTE, I_PIZZ, 0},     /* game */
     {I_BRASS, I_STRINGS, I_TIMP, 1},     /* victory */
@@ -163,7 +163,11 @@ static const u8 tune_arr[TUNE_N + N_GTUNE - 1][4] = {   /* melody, double (octav
     {I_BRASS, I_STRINGS, I_TIMP, 1},     /* 2 Őrjárat: march, E minor */
     {I_STRINGS, I_BRASS, I_TIMP, 0},     /* 3 Vadászat: tense, C minor */
     {I_FLUTE, I_STRINGS, I_PIZZ, 0},     /* 4 Hajnal: lyrical, G major */
-    {I_BRASS, I_FLUTE, I_PIZZ, 0}};      /* 5 Málta: shanty, D minor */
+    {I_BRASS, I_FLUTE, I_PIZZ, 0},       /* 5 Málta: shanty, D minor */
+    /* the history scenes (EP ZTUNES) */
+    {I_STRINGS, I_BRASS, I_TIMP, 0},     /* 0 night attack, D minor */
+    {I_BRASS, I_STRINGS, I_TIMP, 1},     /* 1 naval march, G major */
+    {I_STRINGS, I_BRASS, I_TIMP, 0}};    /* 2 siege, C minor */
 /* in-mission tunes: every mission starts the next one, and one that has played
    twice gives way to the next during the mission too (EP 271, same rule) */
 static int gt_cur, gt_pass;
@@ -219,6 +223,19 @@ void music_play(int tune)
     if (tune == TUNE_GAME && !mus_game) { music_stop(); return; }
     if (tune == TUNE_GAME) { tune = gt_tune(gt_cur); gt_pass = 0; }
     if (getenv("THEDEEP_TRACE")) fprintf(stderr, "music %d (in-mission %d)\n", tune, gt_cur);
+    for (i = 0; i < NV_MUS; i++) vmus[i].rel = vmus[i].s ? 1 : 0;
+    mus_tune = tune;
+    trk[0].p = tune_tab[tune].m; trk[1].p = tune_tab[tune].b;
+    trk[0].left = trk[1].left = 1;
+    beat_t = 0; bar_n = 0;
+}
+void music_cine(int k)                    /* history scene tune k (255 = the finale march); plays even with in-mission music off */
+{
+    int i, tune;
+    if (k == 255) { music_play(TUNE_FINALE); return; }
+    if (!music_on || k < 0 || k >= N_CTUNE) { music_stop(); return; }
+    tune = TUNE_N + N_GTUNE - 1 + k;
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "music %d (scene %d)\n", tune, k);
     for (i = 0; i < NV_MUS; i++) vmus[i].rel = vmus[i].s ? 1 : 0;
     mus_tune = tune;
     trk[0].p = tune_tab[tune].m; trk[1].p = tune_tab[tune].b;

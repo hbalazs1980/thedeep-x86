@@ -5,14 +5,14 @@ CFLAGS = -O2 -Wall -Wno-unused-function -Isrc -DBUILD_ID='"$(BUILD_ID)"'
 # BUILD <commit count> <hash>, '+' when the tree has changes: commit first, then build
 BUILD_ID := BUILD $(shell git rev-list --count HEAD 2>/dev/null) $(shell git rev-parse --short=7 HEAD 2>/dev/null | tr a-f A-F)$(shell git diff --quiet HEAD 2>/dev/null || echo +)
 GAME = $(filter-out src/plat_dos.c src/plat_host.c src/smoke.c,$(wildcard src/*.c)) $(wildcard src/gen/*.c)
-all: build/THEDEEP.EXE build/thedeep_host data/THEDEEP.SEA data/THEDEEP.SND data/THEDEEP.MAP data/THEDEEP.PIC
+all: build/THEDEEP.EXE build/thedeep_host data/THEDEEP.SEA data/THEDEEP.SND data/THEDEEP.MAP data/THEDEEP.PIC data/THEDEEP.CIN
 data/THEDEEP.PIC: src/gen/pics.h
 	@test -f $@ -a $@ -nt tools/mkpics.py || python3 tools/mkpics.py
 data/THEDEEP.MAP: tools/mkmap.c src/chartgen.h src/gen/font.h
 	@mkdir -p build data
 	gcc -O2 -Isrc -o build/mkmap tools/mkmap.c src/gen/incdata.c -lm
 	build/mkmap data/THEDEEP.MAP
-data/THEDEEP.SND: tools/mksounds.py tools/ep/music.py
+data/THEDEEP.SND: tools/mksounds.py tools/ep/music.py tools/cinetunes.py
 	python3 tools/mksounds.py
 data/THEDEEP.SEA: tools/mksea.py
 	python3 tools/mksea.py data/THEDEEP.SEA
@@ -35,3 +35,6 @@ build/THEDEEP.EXE: $(GAME) src/plat_dos.c $(wildcard src/*.h) src/gen/font.h src
 smoke:
 	$(DCC) $(CFLAGS) -march=i486 -o build/SMOKE.EXE src/smoke.c src/gfx.c src/plat_dos.c
 	gcc $(CFLAGS) -o build/smoke_host src/smoke.c src/gfx.c src/plat_host.c
+
+data/THEDEEP.CIN: tools/mkcine.py
+	python3 tools/mkcine.py

@@ -520,6 +520,11 @@ int main(void)
         }
         plat_shutdown(); return 0;
     }
+    if (getenv("THEDEEP_CINE")) {   /* test: history scene n */
+        if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
+        cine_play(atoi(getenv("THEDEEP_CINE")));
+        plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_BRIEF")) {  /* test: the briefing officer for mission n */
         if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
         brief_officer(atoi(getenv("THEDEEP_BRIEF")));

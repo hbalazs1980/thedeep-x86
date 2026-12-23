@@ -200,6 +200,9 @@ void music_next_game(void);
 void music_game_pick(int i);
 int music_game_idx(int i);
 void music_stop(void);
+void music_cine(int k);
+int cine_play(int n);              /* history scene n (0..7); 1 = skipped */
+int cine_ok(void);                 /* THEDEEP.CIN is there */
 int music_len(int tune);
 void music_title(void);
 extern u8 engine_vol;

@@ -20,7 +20,7 @@ int snd_rate = 22050;
 char plat_info[256] = "host test runner";
 static uint8_t pal[768];
 static uint32_t vclock;
-static FILE *scr, *wav;
+static FILE *scr, *wav, *vdump;
 static long wav_bytes;
 static int wait_n, frames;
 static int kq[64], kq_h, kq_t;
@@ -105,6 +105,7 @@ int plat_init(void)
 {
     const char *s = getenv("THEDEEP_SCRIPT"), *w = getenv("THEDEEP_WAV");
     if (s) scr = fopen(s, "r");
+    if (getenv("THEDEEP_VDUMP")) vdump = fopen(getenv("THEDEEP_VDUMP"), "wb");   /* every frame as raw rgb24 (videos) */
     if (w) { wav = fopen(w, "wb"); if (wav) fwrite("RIFF\0\0\0\0WAVEfmt \20\0\0\0\1\0\2\0\42\126\0\0\210\130\1\0\4\0\20\0data\0\0\0\0", 1, 44, wav); }
     return 0;
 }
@@ -112,6 +113,7 @@ int plat_init(void)
 static void wr32(FILE *f, long pos, uint32_t v) { uint8_t b[4] = {v, v >> 8, v >> 16, v >> 24}; fseek(f, pos, SEEK_SET); fwrite(b, 1, 4, f); }
 void plat_shutdown(void)
 {
+    if (vdump) { fclose(vdump); vdump = NULL; }
     if (wav) { wr32(wav, 4, 36 + wav_bytes); wr32(wav, 40, wav_bytes); fclose(wav); wav = NULL; }
 }
 
@@ -132,6 +134,7 @@ void plat_present(const uint8_t *fb, const uint8_t *dirty)
 {
     (void)dirty;
     memcpy(last_fb, fb, sizeof last_fb);
+    if (vdump) { static uint8_t row[SCR_W * 3]; int y, x; for (y = 0; y < SCR_H; y++) { for (x = 0; x < SCR_W; x++) memcpy(row + 3 * x, pal + 3 * fb[y * SCR_W + x], 3); fwrite(row, 1, sizeof row, vdump); } }
     vclock += 20;
     frames++;
     audio_frame(20);
