@@ -56,7 +56,7 @@ def chapter(hu):
 <ol>
 <li>Az eligazítás parancslapjának utolsó sora jelzi, ha a küldetésben bónusz lesz: „+ NEM KÖTELEZŐ BÓNUSZFELADAT VÁRHATÓ”. A feladatot még nem árulja el.</li>
 <li>A fő feladat teljesül („FELADAT TELJESÍTVE! VISSZA A KIKÖTŐBE!”), és egy játékperc múlva rádióüzenet hozza a bónuszt, például: „BÓNUSZ: SÜLLYESZD EL A KÍSÉRŐT IS!” A hosszabb üzeneteket az üzenetsor kisebb betűvel írja ki.</li>
-<li>Innen a fő feladat már nem veszhet el. A bónuszt a máltai kikötésig bármikor teljesítheted, külön időkorlát nincs, csak a küldetés időkerete. Teljesüléskor nincs külön üzenet: a H lap mutatja élőben.</li>
+<li>Innen a fő feladat már nem veszhet el. A bónuszt a máltai kikötésig bármikor teljesítheted, külön időkorlát nincs, csak a küldetés időkerete. Teljesüléskor nincs külön üzenet: a H lap mutatja élőben. A kísérős feladatoknál (5., 12., 27. és 33. küldetés) a bejelentés előtt elsüllyesztett kísérő is beszámít.</li>
 <li>Bónuszos küldetésben a <kbd>H</kbd> lap alján új sor mutatja: „BÓNUSZFELADAT: ” és a feladat, alatta az állapota: A FŐ FELADAT UTÁN (még nem jött meg), FOLYAMATBAN, TELJESÍTVE vagy MEGHIÚSULT (a 30. küldetésben, ha letelt a 6 óra).</li>
 <li>A kikötés után a kiértékelés a bónuszfeladatot, alatta azt, hogy sikerült-e: TELJESÍTVE vagy NEM TELJESÜLT. A zubbony lapján megjelenik az új kitüntetés („KITÜNTETÉS: …”), és az első teljesített bónusz után a „BÓNUSZFELADATOK: n/10” sor.</li>
 </ol>
@@ -80,7 +80,7 @@ def chapter(hu):
 <ol>
 <li>The last line of the orders page tells you when the mission has a bonus: "+ AN OPTIONAL BONUS TASK WILL FOLLOW". It does not give the task away yet.</li>
 <li>The main task is done ("OBJECTIVE DONE! RETURN TO HARBOUR!"), and a game minute later a radio message brings the bonus, for example: "BONUS: SINK THE ESCORT TOO!" Long messages are written in a smaller font on the message line.</li>
-<li>From now on the main task cannot be lost. You can complete the bonus any time before you dock in Malta; there is no separate time limit, only the mission's own. There is no separate message when it is done: the H page shows it live.</li>
+<li>From now on the main task cannot be lost. You can complete the bonus any time before you dock in Malta; there is no separate time limit, only the mission's own. There is no separate message when it is done: the H page shows it live. In the escort tasks (missions 5, 12, 27 and 33) escorts sunk before the announcement count too.</li>
 <li>In a bonus mission a new line at the bottom of the <kbd>H</kbd> page shows "BONUS TASK: " and the task, below it its state: AFTER THE OBJECTIVE (not told yet), IN PROGRESS, DONE or FAILED (in mission 30 once the 6 hours are over).</li>
 <li>After docking the debriefing shows the bonus task and below it whether you made it: DONE or NOT DONE. The jacket page shows the new decoration ("AWARDED: …"), and after the first bonus completed the line "BONUS TASKS: n/10".</li>
 </ol>

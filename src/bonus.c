@@ -64,7 +64,7 @@ void bonus_start(void)
 static int achieved(int i, int at_dock)
 {
     switch (bn_kind[i]) {
-    case BK_ESC: return esc_kills() - bn_esc >= bn_n[i];
+    case BK_ESC: return esc_kills() >= bn_n[i];      /* escorts sunk before the announcement count too (his EP wish 2026-12-23) */
     case BK_MERCH: return kills[T_FREIGHTER] + kills[T_TANKER] >= mis_rec[MR_NM];
     case BK_ESUB: return kills[T_ESUB] >= bn_n[i];
     case BK_AIR: return air_k - bn_air >= bn_n[i];
