@@ -95,6 +95,8 @@ void mission_tick(void)
     if (gr_hint) gr_hint--;
     phase_tick();
     if (game_mode == GM_FREE) return;
+    /* the time limit holds whether the objective is done or not (EP 275); lessons have none */
+    if (game_mode != GM_TUT && mis_elapsed > mis_rec[MR_LIMIT] * 60) { mis_result = 2; post_msg(S(m_timeup), 2); return; }
     if (!mis_state) {
         /* reconnaissance (EP 265, his wish): until the report is sent any attack that alarms the
            convoy (torpedo hit, a ship sunk, a companion attacking on the attack signal) fails it */
@@ -108,7 +110,6 @@ void mission_tick(void)
         if (game_mode == GM_TUT) return;
         if (mis_rec[MR_TYPE] == MT_RECON && mis_rcn == 15) { mis_rcn++; post_msg(S(m_recon), 3); }
         bonus_tick();
-        if (mis_elapsed > mis_rec[MR_LIMIT] * 60) { mis_result = 2; post_msg(S(m_timeup), 2); }
         return;
     }
     bonus_dock();

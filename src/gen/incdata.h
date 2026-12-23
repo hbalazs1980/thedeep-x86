@@ -665,4 +665,4 @@ extern const uint8_t inc_vis[96];
 #define EQ_TOUR_MAX 960
 #define EQ_TUT_TEXTS 114
 #define EQ_TXM_LEN 624
-#define EQ_TX_LEN 4191
+#define EQ_TX_LEN 4184
