@@ -143,7 +143,8 @@ int cine_play(int n)
     {   /* the picture */
         const u8 *q = p, *qe = p + bl;
         u8 *d = bgbuf, *de = bgbuf + CW * CH;
-        while (q < qe && d < de) { int c = q[0]; if (c > de - d) c = de - d; memset(d, q[1], c); d += c; q += 2; }
+        if (bl == (long)CW * CH) memcpy(bgbuf, q, CW * CH);
+        else while (q < qe && d < de) { int c = q[0]; if (c > de - d) c = de - d; memset(d, q[1], c); d += c; q += 2; }
         p = qe;
     }
     for (i = 0; i < nfrm; i++) {   /* index the sprite frames */
