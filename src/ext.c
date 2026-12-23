@@ -142,7 +142,11 @@ static void passing_ship(u8 *ix, int ys, int far_)
     /* bilge keel along the middle, hawse pipe and anchor at the bow, portholes */
     if (ps_e > 0.3) {
         int y = ys + (int)(4.2 * OS_PX);
-        for (x = ps_x(ps_sgn > 0 ? 24 : 56); x != ps_x(ps_sgn > 0 ? 56 : 24); x += ps_sgn > 0 ? 1 : -1) { psp(x, y, K_UW); psp(x, y + 1, K_UW + 1); }
+        int xe = ps_x(56); x = ps_x(24);
+        if (x > xe) { int t = x; x = xe; xe = t; }
+        if (x < 0) x = 0;
+        if (xe > 639) xe = 639;
+        for (; x <= xe; x++) { psp(x, y, K_UW); psp(x, y + 1, K_UW + 1); }
         ps_box(74, 75.5, 1.4, 2.4, C_BLACK);                 /* hawse pipe */
         ps_line(74.7, 1.4, 74.7, 0.4, C_DGREY);              /* anchor chain to the anchor */
         ps_box(74.1, 75.3, 0.2, 0.6, C_DGREY);
@@ -400,7 +404,7 @@ void render_ext(void)
             if (yy >= VIEW_H - 4) break;
             hline(m % 5 ? 634 : 626, 639, VYR(yy), C_WHITE);
             if (!(m % 5) && yy > 40) {
-                char t[8];
+                char t[12];
                 sprintf(t, "%d", m);
                 text_sh(622 - text_w(t, 1), VYR(yy - 4), t, C_WHITE, C_BLACK, 1);
             }

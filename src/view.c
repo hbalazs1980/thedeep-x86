@@ -211,7 +211,7 @@ static const u8 L_cld_cnt[16] = {0,4,8,12, 4,8,12,16, 10,13,16,16, 16,16,16,16};
 static int cld_count(void)
 {
     if (fog >= 2) return 16;
-    return L_cld_cnt[sea_state * 4 + ((mis_rec[9] + mis_rec[10] + mis_no) & 3)];
+    return L_cld_cnt[(sea_state & 3) * 4 + ((mis_rec[9] + mis_rec[10] + mis_no) & 3)];
 }
 
 /* soft cloud: the EP outline (rows of x0..x1) filled with overlapping puffs, lit from above */

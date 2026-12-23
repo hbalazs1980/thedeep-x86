@@ -68,7 +68,7 @@ void aim_draw(void)
         if (difficulty) {   /* estimate error: (-1..2) x difficulty x 0.7 degrees, fixed per ship */
             u8 s = (u8)(aim_best * SH_SIZE + 0x20);
             int e = ((((s >> 3) | (s << 5)) ^ s) & 3) - 1;
-            e = (e << difficulty) >> 1;
+            e = (e * (1 << difficulty)) >> 1;
             lead += e * 128;
         }
         lead += W16(ix, SH_BRG);

@@ -199,7 +199,7 @@ static const int dial_x[4] = {58, 168, 278, 388};
 static void draw_background(void)
 {
     int x, y, i;
-    char t[8];
+    char t[12];
     /* steel plate with brushed lines */
     for (y = 0; y < PANEL_H; y++) {
         int c = C_PANEL + 3 + ((y * 7 + (y >> 3)) % 3 == 0 ? 1 : 0);

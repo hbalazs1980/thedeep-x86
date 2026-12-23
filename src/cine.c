@@ -278,5 +278,7 @@ quit:
     (void)len;
     cls(C_BLACK); gfx_all_dirty();
     pal_fade(0);
+    while (plat_getkey()) ;             /* the skip key must not also turn the briefing's first page */
+    kbd_edges();
     return skipped;
 }
