@@ -175,6 +175,21 @@ def electric():      # electric motors: hum and whine, 1 s loop
     x = sine(np.full(n, 100.0), n) * 0.5 + sine(np.full(n, 50.0), n) * 0.4 + sine(np.full(n, 600.0), n) * 0.08 \
         + lp(noise(1.0), 200) * 0.2
     return norm(x) * 0.7
+# screw noise heard through the hull (one blade beat each; the game retriggers them at the beat rate)
+def screw_fast():    # escort: bright, hissing swish of a fast screw, cavitation crackle
+    n = int(0.11 * SR); tt = np.arange(n) / SR
+    e = np.minimum(1, tt / 0.006) * env_exp(n, 0.028)
+    hiss = bp(noise(0.11), 1400, 5200) * e
+    crack = (rng.uniform(0, 1, n) > 0.985) * rng.uniform(-1, 1, n) * e * 1.4
+    chop = sine(np.full(n, 140.0), n) * env_exp(n, 0.02) * 0.35
+    return norm(lp(hiss + crack, 7000) + chop) * 0.85
+def screw_slow():    # merchant: deep, slow thud of a big slow screw
+    n = int(0.34 * SR); tt = np.arange(n) / SR
+    e = np.minimum(1, tt / 0.015) * env_exp(n, 0.09)
+    thud = sine(42 - 10 * tt / tt[-1], n) * e + sine(np.full(n, 84.0), n) * e * 0.3
+    rumble = lp2(noise(0.34), 260) * e * 2.0
+    swish = bp(noise(0.34), 400, 1400) * env_exp(n, 0.05) * 0.15
+    return norm(thud + rumble + swish)
 
 # ---------------------------------------------------------------- instruments (base C4 = 261.63 Hz)
 C4 = 261.6256
@@ -274,6 +289,8 @@ for f in FX: entries.append((fade(f()), None, 0))
 entries.append((diesel(), 0, 0))       # FX_N + 0
 entries.append((electric(), 0, 0))     # FX_N + 1
 for f, b in zip(INSTR, IBASE): entries.append((fade(f(), 0.05), None, b))
+entries.append((fade(screw_fast(), 0.01), None, 0))   # SMP_SCREWF
+entries.append((fade(screw_slow(), 0.02), None, 0))   # SMP_SCREWS
 os.makedirs(os.path.join(ROOT, 'data'), exist_ok=True)
 with open(os.path.join(ROOT, 'data', 'THEDEEP.SND'), 'wb') as fo:
     fo.write(b'TDSND1' + struct.pack('<H', len(entries)))

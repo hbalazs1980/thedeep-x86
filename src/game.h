@@ -201,6 +201,8 @@ extern u16 frame_cnt;
 /* sound (snd.c) */
 void snd_init(void);
 void engine_sound(void);
+void snd_screw(int kind, int rate, int vol, int pan);
+void screw_tick(void);
 void music_play(int tune);
 void music_next_game(void);
 void music_game_pick(int i);

@@ -9,7 +9,9 @@
 #include "gen/tunes.h"
 
 enum { I_BRASS, I_STRINGS, I_FLUTE, I_PIZZ, I_TIMP, I_SNARE, I_CYMBAL, I_N };
-#define N_SMP (FX_N + 2 + I_N)
+#define N_SMP (FX_N + 2 + I_N + 2)
+#define SMP_SCREWF (FX_N + 2 + I_N)
+#define SMP_SCREWS (FX_N + 3 + I_N)
 #define SMP_DIESEL FX_N
 #define SMP_ELEC (FX_N + 1)
 #define SMP_INSTR (FX_N + 2)
@@ -28,7 +30,7 @@ typedef struct {
 } voice_t;
 #define NV_FX 12
 #define NV_MUS 8
-static voice_t vfx[NV_FX], vmus[NV_MUS], veng;
+static voice_t vfx[NV_FX], vmus[NV_MUS], veng, vscr[2];
 u8 engine_vol;
 static int eng_kind = -1, eng_step = 1 << FRAC;
 
@@ -132,6 +134,23 @@ void engine_sound(void)
     eng_step = rate_step(engine ? 0.75 + kn * 0.035 : 0.85 + kn * 0.05);
     veng.step = eng_step;
     veng.tvol = engine_vol * (engine ? 60 : 45);
+}
+
+/* screw noise of the nearest moving ship (rules shared with the EP and the Amiga): one blade beat retriggered
+   rate/100 times a second, kind 0 escort (bright hiss), 1 merchant (deep thud), -1 silent; vol 0..4096 */
+static u32 scr_ph;
+static int scr_v;
+void snd_screw(int kind, int rate, int vol, int pan)
+{
+    int pn = pan == PAN_L ? -170 : pan == PAN_R ? 170 : 0;
+    if (!snd_ok) return;
+    if (kind < 0) { scr_ph = 0; vscr[0].rel = vscr[1].rel = vscr[0].s != NULL || vscr[1].s != NULL; return; }
+    scr_ph += (u32)rate * 65536 / 5000;           /* one frame = 1/50 s; a beat = 65536 */
+    if (scr_ph < 65536) return;
+    scr_ph -= 65536;
+    if (scr_ph >= 65536) scr_ph = 0;
+    scr_v ^= 1;
+    vstart(&vscr[scr_v], &smp[kind ? SMP_SCREWS : SMP_SCREWF], 0.94 + (rnd() & 15) / 128.0, vol, pn, -1);
 }
 
 /* ---------------------------------------------------------------- music */
@@ -316,6 +335,8 @@ void mix_render(int16_t *out, int frames)
         for (i = 0; i < NV_FX; i++) mix_one(&vfx[i], acc, n, 230);
         for (i = 0; i < NV_MUS; i++) mix_one(&vmus[i], acc, n, 110);
         if (engine_vol || veng.vol) mix_one(&veng, acc, n, 200);
+        mix_one(&vscr[0], acc, n, 220);
+        mix_one(&vscr[1], acc, n, 220);
         for (i = 0; i < n * 2; i++) {
             int32_t s = acc[i];
             if (s > 24000) s = 24000 + (s - 24000) / 4;      /* soft knee */

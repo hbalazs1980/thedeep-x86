@@ -75,13 +75,15 @@ for c in range(16000 // CELL, 48640 // CELL + 1):
 
 # horizon features: x m, y m, radius m, height m, shape (255 = peak, 120 = plateau)
 FEAT = [
-    (1000, 61000, 7200, 250, 110),    # Malta
+    (1000, 62700, 7000, 250, 70),     # Malta: four hills fitted to the land map (EP 289)
+    (300, 58300, 7300, 215, 70),
+    (4000, 55000, 3400, 150, 90),
+    (4900, 63200, 3300, 120, 70),
     (800, 51200, 3000, 170, 120),     # Gozo
     (4000, 0, 12800, 600, 200),       # Sicily coast hills (K_w must stay < 65536)
     (1600, 0, 6400, 1100, 255),       # Sicilian mountains
     (58800, 57400, 5600, 130, 70),    # Lampedusa
     (54200, 49600, 1400, 190, 230),   # Linosa
-    (3200, 55200, 3400, 150, 110),    # north-west Malta (EP 281)
     (10500, 3500, 5000, 260, 180),    # Sicily's eastern cape (EP 281)
 ]
 

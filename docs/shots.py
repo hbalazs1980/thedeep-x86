@@ -59,6 +59,11 @@ SHOTS = {
   'peri4':    (scene('10 1 1 32000 40000 0 12 8'), 'wait 30;shot'),
   'hydro':    (scene('10 0 1 32000 40000 0 42 8'), 'wait 60;shot'),
   'ext':      (scene('10 0 1 32000 40000 0 0 8'), 'wait 20;press V;wait 30;shot'),
+  # own damage in the outside view (THEDEEP_DMG = bow tower battery engine stern hull %)
+  'dmg1':     (scene('1000 0 1 32000 40000 0 0 0', THEDEEP_DMG='70 60 65 55 70 60'), 'wait 20;press V;wait 30;shot'),
+  'dmg2':     (scene('1000 0 1 32000 40000 0 0 0', THEDEEP_DMG='40 35 45 30 40 45'), 'wait 20;press V;wait 30;shot'),
+  'dmg3':     (scene('1000 0 1 32000 40000 0 24 0', THEDEEP_DMG='40 35 45 30 40 45'), 'wait 20;press V;wait 30;shot'),
+  'dmg4':     (scene('1000 0 1 32000 40000 0 0 0', THEDEEP_DMG='15 15 60 60 10 60'), 'wait 20;press V;wait 30;shot'),
   'extdeep':  (scene('10 0 1 32000 40000 0 28 8'), 'wait 20;press V;wait 30;shot'),
   'extship':  (scene('10 0 1 32000 40000 0 18 8', THEDEEP_KIND='1 15 10'), 'wait 20;press V;wait 30;shot'),
   'radar':    (scene('10 0 1 32000 40000 0 0 8'), 'wait 20;press Y;wait 10;press U;wait 80;shot'),

@@ -211,9 +211,116 @@ static void passing_ship(u8 *ix, int ys, int far_)
     }
 }
 
+/* our own damage on the boat picture (his wish 2026-12-23, all versions): the six sections of the D page
+   at their place along the hull (rules shared with the EP and the Amiga): below 75 % dents and scraped paint,
+   below 50 % torn holes (bubbles under water, thin smoke above it), below 25 % a big hole and plates missing
+   from the outline (bow eaten away, tower top torn, rudder in shreds).  Repair takes them back by the same limits.
+   x0, by: where the boat picture is; ys: the surface row. Sprite metres: x from the stern post, h up from the waterline. */
+static const struct { u8 sec, x0, x1, tower; } dmg_zone[6] = {
+    {4, 2, 11, 0}, {3, 12, 26, 0}, {1, 28, 35, 1}, {2, 37, 46, 0}, {0, 46, 55, 0}, {5, 6, 52, 0}};
+static double hull_top(double x) { return x < 4 ? 0.6 + (x + 0.6) / 4.6 : x > 52 ? 1.6 - (x - 52) / 7.6 * 1.3 : 1.6; }
+static double hull_bot(double x) { return x < 7 ? -1.4 - pow(x / 7, 0.7) * 2.4 : x > 53 ? -3.8 + pow((x - 53) / 6.6, 1.6) * 4.2 : -3.8; }
+/* the damage marks are painted once into an overlay in sprite space (codes: 0 none, 0x20|k k shades darker,
+   0x40|v hull shade v, 0x80 black) and made again only when a section changes band: cheap enough for the 486 */
+static u8 dmg_ov[OS_W * OS_H];
+static struct { short col, row, ry, seed; } dmg_hole[18];
+static int dmg_nh, dmg_any;
+static u32 dmg_key = 0xFFFFFFFFu;
+static void dmg_px(int col, int row, int c)
+{
+    if (col < 0 || col >= OS_W || row < 0 || row >= OS_H) return;
+    if (!os_px[row * OS_W + col] || os_px[row * OS_W + col] == 13) return;
+    dmg_ov[row * OS_W + col] = c;
+}
+/* below 25 %: plates missing from the outline: 1 = do not draw this sprite pixel */
+static int dmg_cut(int col, int row)
+{
+    double x = (col - OS_X0) / (double)OS_PX, h = (OS_WL - row) / (double)OS_PX;
+    int j = (int)(hashf(col * 3 + row / 3) * 3);
+    if (sec_cond[0] < 25 && x > 54.6 - j * 0.4 - fabs(h + 1) * 0.35) return 1;                       /* bow eaten away */
+    if (sec_cond[1] < 25 && x > 27.5 && x < 35.5 && h > 4.4 - j * 0.35 - 0.7 * hashf(col / 4)) return 1;   /* tower top torn */
+    if (sec_cond[4] < 25 && x < 0.2 && ((col / 3 + row / 4) % 3 == 0 || h < -2.4 - j * 0.3)) return 1;    /* rudder in shreds */
+    return 0;
+}
+static u8 cut_mask[OS_W * OS_H];      /* dmg_cut for every sprite pixel, made again when bow / tower / stern changes band */
+static int cut_key = -1;
+static void cut_prepare(void)
+{
+    int k = (sec_cond[0] < 25) | (sec_cond[1] < 25) << 1 | (sec_cond[4] < 25) << 2, x, y;
+    if (k == cut_key) return;
+    cut_key = k;
+    for (y = 0; y < OS_H; y++) for (x = 0; x < OS_W; x++) cut_mask[y * OS_W + x] = k ? dmg_cut(x, y) : 0;
+}
+static int zone_key(int c) { return c >= 75 ? 0 : 1 + (75 - c) / 15 + 8 * (c < 50 ? (50 - c) / 17 + 1 : 0) + 64 * (c < 25); }
+static void dmg_build(void)
+{
+    int z, k;
+    u32 key = 0;
+    for (z = 0; z < 6; z++) key = key * 131 + zone_key(sec_cond[dmg_zone[z].sec]);
+    if (key == dmg_key) return;
+    dmg_key = key;
+    memset(dmg_ov, 0, sizeof dmg_ov);
+    dmg_nh = dmg_any = 0;
+    for (z = 0; z < 6; z++) {
+        int c = sec_cond[dmg_zone[z].sec], nd, nh;
+        if (c >= 75) continue;
+        dmg_any = 1;
+        nd = (75 - c) / 15 + 1;                      /* dents: 1 .. 5 */
+        nh = c < 50 ? (50 - c) / 17 + 1 : 0;         /* holes: 1 .. 3, the first one big below 25 % */
+        for (k = 0; k < nd + nh; k++) {
+            int seed = z * 40 + k, hole = k >= nd, big = hole && k == nd && c < 25, col, row, rx, ry, dx, dy;
+            double x = dmg_zone[z].x0 + hashf(seed) * (dmg_zone[z].x1 - dmg_zone[z].x0), h;
+            if (dmg_zone[z].tower) h = 2.2 + hashf(seed + 7) * 2.6;
+            else { double t = hull_top(x) - 0.35, b = hull_bot(x) + 0.7; h = b + hashf(seed + 7) * (t - b); }
+            col = OS_X0 + (int)(x * OS_PX); row = OS_WL - (int)(h * OS_PX);
+            if (!hole) {                             /* a dent: darker, ragged-edged blotch with a scratch */
+                rx = 4 + (int)(hashf(seed + 3) * 6); ry = 2 + (int)(hashf(seed + 5) * 3);
+                for (dy = -ry; dy <= ry; dy++) for (dx = -rx; dx <= rx; dx++) {
+                    double e = (dx * dx) / (double)(rx * rx) + (dy * dy) / (double)(ry * ry);
+                    if (e <= 1.0 - 0.35 * hashf(seed * 31 + dx * 7 + dy * 13)) dmg_px(col + dx, row + dy, 0x20 | (e < 0.3 ? 4 : 2));
+                }
+                for (dx = 0; dx < rx + 3; dx++) dmg_px(col - rx / 2 + dx, row - ry + dx / 3, 0x40 | 10);
+            } else {                                 /* a torn hole: black core, bright torn steel above, shadow below */
+                rx = 2 + (int)(hashf(seed + 3) * 3); ry = 2 + (int)(hashf(seed + 5) * 2);
+                if (big) { rx += 5; ry += 2; }
+                for (dy = -ry - 2; dy <= ry + 2; dy++) for (dx = -rx - 2; dx <= rx + 2; dx++) {
+                    double e = (dx * dx) / (double)(rx * rx) + (dy * dy) / (double)(ry * ry), j = 0.4 * hashf(seed * 17 + dx * 5 + dy * 11);
+                    if (e <= 1.0 - j / 2) dmg_px(col + dx, row + dy, 0x80);
+                    else if (e <= 2.2 + j) dmg_px(col + dx, row + dy, dy < 0 ? 0x40 | 9 : 0x20 | 5);
+                }
+                if (dmg_nh < 18) { dmg_hole[dmg_nh].col = col; dmg_hole[dmg_nh].row = row; dmg_hole[dmg_nh].ry = ry; dmg_hole[dmg_nh++].seed = seed; }
+            }
+        }
+    }
+}
+/* every frame: thin smoke out of the holes above the water, strings of bubbles below it */
+static void dmg_effects(int x0, int by, int ys)
+{
+    int k, n;
+    for (k = 0; k < dmg_nh; k++) {
+        int seed = dmg_hole[k].seed, sx0 = x0 + dmg_hole[k].col, sy0 = by - OS_WL + dmg_hole[k].row - dmg_hole[k].ry;
+        if (sy0 < ys - 2) {
+            for (n = 0; n < 14; n++) {
+                int a = (frame_cnt + n * 11 + seed * 7) % 60;
+                int px = sx0 - a / 2 - (int)(hashf(n + seed) * 4), py = sy0 - a - (int)(hashf(n + 5) * a / 6);
+                if (px >= 0 && px < 640 && py >= 0 && py < ys) pset(px, VYR(py), a < 25 ? C_DGREY : C_GREY);
+            }
+        } else if (sy0 > ys + 4) {
+            int rng = sy0 - ys - 2;
+            if (rng > 150) rng = 150;
+            for (n = 0; n < 7; n++) {
+                int a = (frame_cnt * (2 + (seed & 1)) + n * rng / 7 + seed * 13) % rng, px = sx0 + (int)(2.5 * sin(a * 0.15 + n)) + (a >> 4) * ((seed & 2) ? 1 : -1), py = sy0 - a;
+                if (px < 1 || px >= 639 || py <= ys + 1 || py >= VIEW_H) continue;
+                pset(px, VYR(py), C_FOAM);
+                if (a > rng / 2) { pset(px + 1, VYR(py), C_FOAM); pset(px, VYR(py - 1), C_FOAM); }
+            }
+        }
+    }
+}
+
 void render_ext(void)
 {
-    int dep = sub_depth >> 8, off, by, ys, y, x, i, x0, pal_k;
+    int dep = sub_depth >> 8, off, by, ys, y, x, i, x0, pal_k, cut;
     static const u8 amp_t[4] = {2, 4, 9, 16};
     int amp = amp_t[sea_state & 3];
     double t = frame_cnt / 50.0;
@@ -315,6 +422,9 @@ void render_ext(void)
         }
     }
     /* the boat */
+    cut = sec_cond[0] < 25 || sec_cond[1] < 25 || sec_cond[4] < 25;
+    if (cut) cut_prepare();
+    dmg_build();
     x0 = 320 - (OS_X0 + (int)(29 * OS_PX));
     for (y = 0; y < OS_H; y++) {
         int sy = by - OS_WL + y, base;
@@ -326,13 +436,22 @@ void render_ext(void)
         for (x = 0; x < OS_W; x++) {
             u8 v = r[x];
             if (!v) continue;
+            if (cut && cut_mask[y * OS_W + x]) continue;
+            if (dmg_any && dmg_ov[y * OS_W + x]) {
+                int o = dmg_ov[y * OS_W + x];
+                if (o & 0x80) { p[x] = C_BLACK; continue; }
+                if (o & 0x40) { p[x] = base + 1 + (o & 15); continue; }
+                v = v > (o & 15) ? v - (o & 15) : 1;
+            }
             p[x] = v == 13 ? C_BLACK : base + v;
         }
     }
+    dmg_effects(x0, by, ys);
     {   /* screws: two blades turning with the telegraph */
         int sx = x0 + OS_X0 - (int)(0.4 * OS_PX), sy = by + (int)(2.1 * OS_PX), ph = (frame_cnt * (telegraph > 1 ? telegraph - 1 : 1)) & 3;
         int h = ph == 0 ? 12 : ph == 2 ? 4 : 8, c = sy > ys ? K_UW + 2 : C_HULL + 2;
         if (telegraph == 1) h = 10;
+        if (sec_cond[4] < 50) h = h * 2 / 3 + (int)(hashf(frame_cnt >> 2) * 3);   /* a bent blade: shorter, wobbling */
         rectfill(sx - 1, VYR(sy - h / 2), 3, h, c);
         rectfill(sx - 2, VYR(sy - 1), 5, 3, c + 1);
     }

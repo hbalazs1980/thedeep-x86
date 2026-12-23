@@ -685,3 +685,22 @@ int is_target(const u8 *ix)
         return !ty_flag(ix, TF_ESCORT);
     }
 }
+
+/* screw noise (his wish 2026-12-23, rules shared with the EP and the Amiga): keel at 6 m or deeper, the nearest
+   moving ship within 1500 m that is not sinking (allies, merchants and the hospital ship too, submarines not);
+   100 % right above us, 18 % at 1500 m; beats per second = knots / 3 for warships, knots / 4 for merchants */
+void screw_tick(void)
+{
+    int i, best = 1500, kind = -1, rate = 0, pan = PAN_C;
+    if ((sub_depth >> 8) >= 6 && !map_on && !game_over)
+        for (i = 0; i < MAX_SHIPS; i++) {
+            u8 *ix = ships[i];
+            int t = ix[SH_TYPE], d = W16(ix, SH_DIST), kn = abs16(W16(ix, SH_SPD)) >> 8;
+            if (!t || t == T_ESUB || t == T_ALLYSUB || ix[SH_STATE] == ST_SINK || kn <= 0 || d >= best) continue;
+            best = d;
+            kind = t == T_FREIGHTER || t == T_TANKER || t == T_HOSP;
+            rate = kind ? kn * 100 / 4 : kn * 100 / 3;
+            pan = pan_of_ship(ix);
+        }
+    snd_screw(kind, rate, 4096 - (int)(3359L * best / 1500), pan);
+}
