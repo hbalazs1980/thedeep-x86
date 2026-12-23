@@ -138,7 +138,11 @@ static int mp_scan(void)
     u16 x, y;
     for (i = 0; i < MAX_SHIPS; i++) {
         u8 *ix = ships[i];
-        if (!ix[SH_TYPE] || !ix[SH_SEEN] || ix[SH_DIST + 1] >= 9000 / 256 || !is_target(ix)) continue;
+        /* any convoy ship seen, heard or hunting us within 9 km ends the search (EP 288); a submarine hunt needs the submarine */
+        if (!ix[SH_TYPE] || ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY) || ix[SH_TYPE] == T_HOSP || ix[SH_DIST + 1] >= 9000 / 256) continue;
+        if (!ix[SH_SEEN] && ix[SH_STATE] != ST_HUNT) continue;
+        if (game_mode != GM_FREE && mis_rec[MR_TYPE] == MT_SUB && ix[SH_TYPE] != T_ESUB) continue;
+        if (mis_rec[MR_TYPE] == MT_RUN && game_mode == GM_FREE) continue;
         if (game_mode != GM_FREE && mis_rec[MR_TYPE] == MT_RECON) return 2;
         return 1;
     }
@@ -151,6 +155,8 @@ int mis_phase(void)
 {
     int t = mis_rec[MR_TYPE];
     if (mis_state) return 3;
+    /* the objective met: home at once, not from the next game minute (EP 288) */
+    if (game_mode != GM_TUT && t != MT_RECON && t != MT_RUN && (mis_rec[MR_FLAGS] & 1) && objective_done()) return 3;
     if (game_mode != GM_FREE) {
         if (t == MT_RUN) return 4;
         if (t >= MT_LAND && t != MT_SUB) return t - 1;

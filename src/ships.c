@@ -233,10 +233,21 @@ static void ship_sinking(u8 *ix)
     if (ty_flag(ix, TF_ALLY)) { ix[SH_TYPE] = 0; game_msg(S(m_fsunk), 2); return; }
     if (ix[SH_LOST] == 0xA5) { ix[SH_TYPE] = 0; team_t += ix[SH_TONS]; return; }
     if (ix[SH_TYPE] == T_HOSP) { ix[SH_TYPE] = 0; mis_result = 4; game_msg(S(m_hosp), 2); return; }
-    kills[ix[SH_TYPE]]++;
+    if (ix[SH_LOST] != 0x5A) { kills[ix[SH_TYPE]]++; score_n++; }   /* lessons, and ships already going down in an old save */
     ix[SH_TYPE] = 0;
-    score_n++;
     post_msg(S(m_sunk), 2);
+}
+
+/* IY = enemy ship, fatally hit by us: she counts at once, with her tons (EP 288); 0x5A = counted */
+void own_kill(u8 *iy)
+{
+    iy[SH_STATE] = ST_SINK;
+    iy[SH_SINK] = 0;
+    score_t += iy[SH_TONS];
+    if (game_mode == GM_TUT || ty_flag(iy, TF_ALLY) || iy[SH_TYPE] == T_HOSP) return;
+    kills[iy[SH_TYPE]]++;
+    score_n++;
+    iy[SH_LOST] = 0x5A;
 }
 
 static void merchant_tick(u8 *ix)
@@ -531,9 +542,7 @@ static void torp_hit(u8 *ix, u8 *iy)
             if (--iy[SH_HP]) return;
         }
     }
-    iy[SH_STATE] = ST_SINK;
-    iy[SH_SINK] = 0;
-    score_t += iy[SH_TONS];
+    own_kill(iy);
 }
 
 static void torp_one(u8 *ix)

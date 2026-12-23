@@ -329,12 +329,12 @@ static void scene_test(const char *arg)
         ix[SH_HEAD] = (i & 1) ? 64 : 192 - 20 * (i & 2);
         ix[SH_HP] = 100;
     }
-    if (getenv("THEDEEP_KIND")) {      /* test: one ship of a kind straight ahead: "type dist head" */
-        int t = T_FREIGHTER, d = 2000, h = 64;
-        sscanf(getenv("THEDEEP_KIND"), "%d %d %d", &t, &d, &h);
+    if (getenv("THEDEEP_KIND")) {      /* test: one ship of a kind straight ahead: "type dist head [hp]" */
+        int t = T_FREIGHTER, d = 2000, h = 64, hp = 100;
+        sscanf(getenv("THEDEEP_KIND"), "%d %d %d %d", &t, &d, &h, &hp);
         memset(ships, 0, sizeof ships);
         if (t == 10) { t = T_CRUISER; mis_no = 24; }     /* the Dido class from 1943 */
-        ships[0][SH_TYPE] = t; ships[0][SH_HP] = 100; ships[0][SH_HEAD] = h;
+        ships[0][SH_TYPE] = t; ships[0][SH_HP] = hp; ships[0][SH_HEAD] = h;
         W16(ships[0], 3) = sub_x + (int)(d * sin(sub_head * 6.2831853 / 65536));
         W16(ships[0], 6) = sub_y - (int)(d * cos(sub_head * 6.2831853 / 65536));
     }
@@ -357,9 +357,10 @@ static void scene_test(const char *arg)
     page_close();
     for (i = 0; i < 4; i++) { ships_tick(); }
     view_brg = sub_head;
-    if (getenv("THEDEEP_MTARGET")) {    /* test: "type mis_state bn_st mis_no" - target frames after the objective */
-        int a[4] = {0, 0, 0, 0};
-        sscanf(getenv("THEDEEP_MTARGET"), "%d %d %d %d", a, a + 1, a + 2, a + 3);
+    if (getenv("THEDEEP_MTARGET")) {    /* test: "type mis_state bn_st mis_no goal" - target frames after the objective */
+        int a[5] = {0, 0, 0, 0, 1};
+        sscanf(getenv("THEDEEP_MTARGET"), "%d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4);
+        mis_rec[MR_GOAL] = a[4]; mis_rec[MR_FLAGS] |= 1; mis_rec[MR_LIMIT] = 21;
         game_mode = GM_CAREER; mis_rec[MR_TYPE] = a[0]; mis_state = a[1]; bn_st = a[2]; mis_no = a[3];
     }
     if (getenv("THEDEEP_VIEW")) { peri_rel = (u16)(atoi(getenv("THEDEEP_VIEW")) * 65536L / 360); view_brg = sub_head + peri_rel; }   /* test: look off the bow */

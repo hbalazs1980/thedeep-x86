@@ -80,9 +80,7 @@ static void gun_hit(u8 *iy)
     if (iy[SH_TYPE] < T_DESTROYER) { set_ping(iy, sh_tb >> 8); iy[SH_FLASH] = 40; }
     iy[SH_GUN]++;
     if (iy[SH_GUN] >= gun_limit(iy)) {
-        iy[SH_STATE] = ST_SINK;
-        iy[SH_SINK] = 0;
-        score_t += iy[SH_TONS];
+        own_kill(iy);
         conv_alert = 1;
         post_msg(S(m_gsink), 2);
     } else post_msg(S(m_ghit), 1);

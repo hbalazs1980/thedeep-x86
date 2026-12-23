@@ -110,6 +110,7 @@ void enemy_gun(u8 *ix);
 void set_ping(u8 *iy, u8 a);
 u8 *sight_target(void);
 int is_target(const u8 *ix);
+void own_kill(u8 *iy);
 
 /* land.c */
 int land_at(u16 x, u16 y);
