@@ -132,6 +132,7 @@ void apply_mission(void)
     air_init();
     if (game_mode == GM_TUT) les_init();
     rp_reset();                 /* the replay's track starts here */
+    if (getenv("THEDEEP_RPDEMO")) { void rp_demo(void); rp_demo(); replay_show(); plat_shutdown(); exit(0); }
 }
 
 /* ---------------------------------------------------------------- title */
@@ -255,6 +256,11 @@ static int game_loop_run(void)
         mission_tick();
         if (getenv("THEDEEP_AUTOWIN") && game_mode != GM_TUT && ++autowin_n > (atoi(getenv("THEDEEP_AUTOWIN")) > 1 ? atoi(getenv("THEDEEP_AUTOWIN")) : 150)) {   /* test: every mission won after 3 s (career walk) */
             autowin_n = 0; score_n = 3; score_t = 120; mis_elapsed = 8 * 60; mis_result = 1;
+        }
+        if (getenv("THEDEEP_AUTOFAIL") && game_mode != GM_TUT) {    /* test: "kind frames": the mission ends with that result */
+            int k = 2, n = 300;
+            sscanf(getenv("THEDEEP_AUTOFAIL"), "%d %d", &k, &n);
+            if (++autowin_n > n) { autowin_n = 0; mis_result = k; }
         }
         if (mis_result) return mis_result;
         frame_present();

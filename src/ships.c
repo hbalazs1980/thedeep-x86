@@ -207,11 +207,10 @@ static void convoy_tick(void)
             if ((now - then + 1440) % 1440 >= 30) msg_convoy(1);
         }
     }
-    if (getenv("THEDEEP_CGONE")) {      /* test: the reported convoy is put 1.5 km from the east edge, eastbound */
+    if (getenv("THEDEEP_CGONE")) {      /* test: once reported, the convoy is put 1.5 km from the east edge, eastbound */
         static int moved;
-        if (!moved) {
+        if (!moved && (rc_t & 0x8000)) {
             moved = 1;
-            rc_t |= 0x8000;
             for (i = 0; i < CONV_SLOTS; i++) if (ships[i][SH_TYPE]) {
                 W16(ships[i], 3) = W16(ships[i], 3) - OX(conv_obj) + 63900;
                 W16(ships[i], 6) = W16(ships[i], 6) - OY(conv_obj) + 30000;

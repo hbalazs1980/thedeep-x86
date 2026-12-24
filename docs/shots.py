@@ -141,10 +141,22 @@ SHOTS = {
   'progress': ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;shot'),
   'hof':      ({'THEDEEP_LOG': '1'}, 'wait 40;press SPACE;wait 30;shot'),
   'set2':     ({}, 'wait 40;press SPACE;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 30' + ';press DOWN;wait 4' * 4 + ';press ENTER;wait 30;shot'),
-  'history':  ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30' + ';press DOWN;wait 4' * 2 + ';press ENTER;wait 30;shot'),
+  'history':  ({}, 'wait 40;press SPACE;wait 30;press ENTER;wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;press B;wait 3;press A;wait 3;press L;wait 3;press A;wait 3;press Z;wait 3;press S;wait 10;press ENTER;wait 60' + ';press ESC;wait 30' * 4 + ';wait 20' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30' + ';press DOWN;wait 4' * 3 + ';press ENTER;wait 30;shot'),
 }
 for _k, _t in enumerate((8.6, 8.4, 8.0, 8.8, 8.2, 8.0, 7.6, 11.6)):     # the history scenes, one still each
     SHOTS['cine%d' % _k] = ({'THEDEEP_CINE': str(_k)}, 'wait %d;shot' % int(_t * 50))
+# BUILD 150: patrol replay, mission code, Jolly Roger, convoy-left message (his wishes 2026-12-24)
+_MC = 'wait 200;press ENTER;wait 60;press ENTER;wait 60;press DOWN;wait 10;press DOWN;wait 10;press ENTER;wait 60'
+_SP = 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE'
+SHOTS.update({
+  'jolly':    ({'THEDEEP_JOLLY': '23 7 4 2 5'}, 'wait 30;shot'),
+  'replay1':  ({'THEDEEP_MISSION': '1', 'THEDEEP_RPDEMO': '1'}, _SP + ';wait 300;shot'),
+  'replay2':  ({'THEDEEP_MISSION': '1', 'THEDEEP_RPDEMO': '1'}, _SP + ';wait 700;shot'),
+  'mcode':    ({'THEDEEP_MCODE': '0x7777'}, _MC + ';shot'),
+  'mcbad':    ({'THEDEEP_MCODE': '0x7777'}, _MC + ';press LEFT;press LEFT;press LEFT;wait 5' + ';press A;wait 5' * 4 + ';press SPACE;wait 20;shot'),
+  'mcorders': ({'THEDEEP_MCODE': '0x7777'}, _MC + ';press SPACE;wait 100;press SPACE;wait 100;shot'),
+  'cgone':    ({'THEDEEP_MISSION': '0', 'THEDEEP_CGONE': '1'}, 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 60;wait 100;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800' + ';press H;wait 20;press DOWN;wait 10;press DOWN;wait 10;shot'),
+})
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name

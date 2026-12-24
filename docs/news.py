@@ -1,0 +1,120 @@
+"""Manual chapter 25: patrol replay, mission code, Jolly Roger, two radio messages
+(his wishes 2026-12-24; rules shared with the Enterprise 128 and the Amiga)."""
+
+def apply(s, hu, sub):
+    if hu:
+        s = sub(s, '<br>24. Történelmi átvezetők\n', '<br>24. Történelmi átvezetők<br>25. Visszajátszás, küldetéskód, kalózlobogó\n')
+        s = sub(s, '<tr><td>VÉLETLEN KÜLDETÉS</td><td>Egy véletlenszerűen összeállított feladat (célpont, kíséret, napszak, időkeret).</td></tr>',
+                '<tr><td>VÉLETLEN KÜLDETÉS</td><td>Egy véletlenszerűen összeállított feladat (célpont, kíséret, napszak, időkeret). Előbb a küldetéskód lapja jön: egy friss, négyjegyű kódot kapsz, de beírhatsz egy korábbit is, hogy ugyanazt a küldetést újra játszd (25. fejezet).</td></tr>')
+        s = sub(s, '<b>TÖRTÉNELEM</b> (a már elért történelmi jelenetek újranézése, 24. fejezet) és <b>VISSZA</b>.',
+                '<b>KALÓZLOBOGÓM</b> (a karrier eredményei a tengeralattjárósok kalózlobogóján, 25. fejezet), <b>TÖRTÉNELEM</b> (a már elért történelmi jelenetek újranézése, 24. fejezet) és <b>VISSZA</b>.')
+    else:
+        s = sub(s, '<br>24. History scenes\n', '<br>24. History scenes<br>25. Replay, mission code, Jolly Roger\n')
+        s = sub(s, '<tr><td>RANDOM MISSION</td><td>A randomly assembled task (target, escort, time of day, time limit).</td></tr>',
+                '<tr><td>RANDOM MISSION</td><td>A randomly assembled task (target, escort, time of day, time limit). First comes the mission code page: you get a fresh four-character code, or you type an earlier one to play the same mission again (chapter 25).</td></tr>')
+        s = sub(s, '<b>HISTORY</b> (replay the history scenes reached so far, chapter 24) and <b>BACK</b>.',
+                '<b>MY JOLLY ROGER</b> (the career\'s record on a submariner\'s Jolly Roger, chapter 25), <b>HISTORY</b> (replay the history scenes reached so far, chapter 24) and <b>BACK</b>.')
+    return s
+
+def chapter(hu):
+    if hu:
+        return '''<h2 class="brk">25. Visszajátszás, küldetéskód, kalózlobogó</h2>
+<h3>Az őrjárat útja (visszajátszás)</h3>
+<p>Küldetés közben a játék <b>minden játékpercben</b> feljegyzi a hajód helyét, és azt is, mi történt útközben. A küldetés végén a térkép <b>kb. 12 másodperc alatt lejátssza</b> az egész őrjáratot: pontozott vonal mutatja az utadat, a fehér pötty a hajódat, és sorban felbukkannak a jelek. Jobb oldalt a jelmagyarázat, alatta az <b>eltelt idő</b> és <b>a legutóbbi esemény</b> az idejével.</p>
+<table><tr><th>Jel</th><th>Esemény</th></tr>
+<tr><td>Pontozott sárga vonal</td><td>A hajód útja</td></tr>
+<tr><td>Sárga pötty</td><td>Torpedót lőttél ki</td></tr>
+<tr><td>Piros X</td><td>Általad elsüllyesztett kereskedelmi hajó (teher-, tartály-, csapatszállító hajó)</td></tr>
+<tr><td>Piros X fehér körben</td><td>Általad elsüllyesztett hadihajó (romboló, torpedónaszád, tengeralattjáró)</td></tr>
+<tr><td>Piros repülőgép-kereszt</td><td>Lelőtt repülőgép</td></tr>
+<tr><td>Narancs csillag</td><td>Találat ért (vízibomba, bomba, lövedék; egy sorozat egy jel)</td></tr>
+<tr><td>Zöld zászló</td><td>A fő feladat teljesült</td></tr>
+<tr><td>Sárga csillag</td><td>A bónuszfeladat teljesült</td></tr></table>
+<ul>
+<li>A térkép magától akkorára nagyít, hogy az egész út elférjen rajta.</li>
+<li>Lejátszás közben a <kbd>SPACE</kbd> a végére ugrik; a végén a <kbd>R</kbd> újra lejátssza, a <kbd>SPACE</kbd> továbbvisz.</li>
+<li><b>Sikeres küldetés</b> után a kiértékelés lapja után jön magától. <b>Sikertelen vagy elveszett</b> küldetés lapján az alsó sorban „R: AZ ŐRJÁRAT ÚTJA” áll: az <kbd>R</kbd> lejátssza, utána visszakapod ugyanazt a lapot.</li>
+<li>A kiképzés leckéiben nincs visszajátszás.</li>
+<li>A pontok száma korlátozott (720): ha egy hosszú küldetésben megtelik, minden második pont kiesik, és onnantól kétpercenként jegyez, így bármilyen hosszú őrjárat elfér. Az Enterprise 128-as változat kevesebb pontot tárol, ugyanígy.</li>
+<li>Az út és az események a játékállás mentésébe (<kbd>F1</kbd>) is bekerülnek; a régebbi mentések is betölthetők, azoknál az út a betöltés helyétől indul.</li>
+</ul>
+<figure class="half"><img src="img/replay1_hu.png"> <img src="img/replay2_hu.png"><figcaption>Balra: lejátszás közben (eltelt 3:53, a legutóbbi esemény egy elsüllyesztett hadihajó). Jobbra: a végén, a hazaúton lelőtt repülővel. (Bemutató őrjárat.)</figcaption></figure>
+<h3>Küldetéskód (véletlen küldetés)</h3>
+<p>A <b>VÉLETLEN KÜLDETÉS</b> előbb a <b>küldetéskód</b> lapját mutatja. A négy karakter (betűk és számok, a könnyen összetéveszthető I, O, 0 és 1 nélkül) <b>egyértelműen meghatározza a küldetést</b>: a feladatot, a napszakot, az időjárást, a konvojt és a kíséretet. A lap egy friss kódot ajánl; ha ezzel akarsz játszani, csak nyomd meg a <kbd>SPACE</kbd>-t.</p>
+<ul>
+<li>Ha egy korábbi küldetést akarsz újra játszani (vagy egy barátod kódját kipróbálni), <b>írd be a kódot</b>: a betű- és számbillentyűk beírják, a <kbd>◄</kbd> <kbd>►</kbd> és a <kbd>BACKSPACE</kbd> lép a négy mező között, a <kbd>▲</kbd> <kbd>▼</kbd> lapozza az aktuális karaktert.</li>
+<li><kbd>SPACE</kbd>: indulás, <kbd>ESC</kbd>: vissza a játékmódokhoz. Elgépelt kódnál „NINCS ILYEN KÓD!” jelenik meg (a kód ellenőrző részt is tartalmaz).</li>
+<li>A kód rajta van a hadműveleti parancson és a kiértékelésen is (KÓD: ... NEHÉZSÉG: ...), hogy feljegyezhesd. <b>A nehézség nincs a kódban</b>: ugyanazt a küldetést más nehézségen is játszhatod.</li>
+<li>Ha újrakezdesz egy küldetést, ugyanazt a kódot kapod; a mentett játékállás is megőrzi.</li>
+<li><b>A kódok gépenként mások:</b> egy PC-s kód a PC-s változatban mindig ugyanazt a küldetést adja, de az Enterprise 128-as és az Amiga-változatban (és fordítva) más küldetést jelent, mert a gépek másképp építik fel a küldetést.</li>
+</ul>
+<figure class="half"><img src="img/mcode_hu.png"> <img src="img/mcbad_hu.png"><figcaption>Balra: a küldetéskód lapja egy friss kóddal. Jobbra: elgépelt kód.</figcaption></figure>
+<figure><img src="img/mcorders_hu.png"><figcaption>A hadműveleti parancs fejlécében a kód és a nehézség.</figcaption></figure>
+<h3>Kalózlobogóm</h3>
+<p>A brit tengeralattjárók a háborúban <b>kalózlobogóval</b> (Jolly Roger) tértek haza egy sikeres őrjáratról, és minden sikerüket rávarrták. A főmenü <b>ELŐREHALADÁS → KALÓZLOBOGÓM</b> pontja a karriered lobogóját mutatja; a <b>megnyert karrierküldetések</b> eredményei kerülnek rá:</p>
+<table><tr><th>Jel</th><th>Jelentése</th></tr>
+<tr><td>Fehér csík (bal felső sarok)</td><td>Egy elsüllyesztett kereskedelmi hajó</td></tr>
+<tr><td>Piros csík (jobb felső sarok)</td><td>Egy elsüllyesztett hadihajó (romboló, torpedónaszád, tengeralattjáró)</td></tr>
+<tr><td>Kis repülőgép (alul)</td><td>Egy lelőtt repülőgép</td></tr>
+<tr><td>Tőr</td><td>Különleges akció: partraszállás vagy mentés</td></tr>
+<tr><td>Csillag</td><td>Teljesített bónuszfeladat</td></tr></table>
+<p>Alul a jelmagyarázat a számokkal és a kapitány nevével. Sok csíknál a csíkok kisebbek lesznek, hogy elférjenek. Az elveszett vagy sikertelen küldetés eredménye nem kerül fel a lobogóra. Az új adatok a THEDEEP.CAR fájlba és a mentésekbe kerülnek; egy korábbi karriernél a lobogót a játék a hadinaplóból rakja össze (a hadihajós küldetések hajói hadihajóként, a többiek kereskedelmi hajóként számítanak).</p>
+<figure><img src="img/jolly_hu.png"><figcaption>Egy karrier lobogója: 23 kereskedelmi hajó, 7 hadihajó, 4 repülőgép, 2 különleges akció, 5 bónuszfeladat.</figcaption></figure>
+<h3>Két új rádióüzenet</h3>
+<ul>
+<li><b>„RÁDIÓ: BÓNUSZFELADAT TELJESÍTVE!”</b> egyszer, amikor a kihirdetett bónuszfeladatot teljesítetted.</li>
+<li><b>„RÁDIÓ: A KONVOJ ELHAGYTA A KÖRZETET”</b>, amikor egy jelentett konvoj utolsó, még úszó kereskedelmi hajója is kifutott a körzet szélén (nem ha elsüllyesztetted). Utána a régi konvojjelentés már nem érvényes. A kiképzésben nincs.</li>
+</ul>
+<p>Mindkettő az üzenetsoron jelenik meg, és bekerül a <kbd>H</kbd> lap rádiónaplójába is.</p>
+<figure><img src="img/cgone_hu.png"><figcaption>A <kbd>H</kbd> lap rádiónaplója: 08:27 A KONVOJ ELHAGYTA A KÖRZETET.</figcaption></figure>
+'''
+    return '''<h2 class="brk">25. Replay, mission code, Jolly Roger</h2>
+<h3>The patrol replayed</h3>
+<p>During a mission the game notes where your boat is <b>every game minute</b>, and what happens on the way. At the end of the mission the chart <b>plays the whole patrol back in about 12 seconds</b>: a dotted line shows your track, the white dot your boat, and the marks come up one after the other. On the right the key, below it the <b>elapsed time</b> and <b>the last event</b> with its time.</p>
+<table><tr><th>Mark</th><th>Event</th></tr>
+<tr><td>Dotted yellow line</td><td>Your track</td></tr>
+<tr><td>Yellow dot</td><td>You fired a torpedo</td></tr>
+<tr><td>Red X</td><td>A merchant ship sunk by you (freighter, tanker, troopship)</td></tr>
+<tr><td>Red X in a white circle</td><td>A warship sunk by you (destroyer, torpedo boat, submarine)</td></tr>
+<tr><td>Red aircraft cross</td><td>A plane shot down</td></tr>
+<tr><td>Orange star</td><td>You took damage (depth charges, bombs, shells; one mark for a pattern)</td></tr>
+<tr><td>Green pennant</td><td>The main task was done</td></tr>
+<tr><td>Yellow star</td><td>The bonus task was done</td></tr></table>
+<ul>
+<li>The chart zooms by itself so that the whole track fits.</li>
+<li>While it plays, <kbd>SPACE</kbd> jumps to the end; at the end <kbd>R</kbd> plays it again and <kbd>SPACE</kbd> goes on.</li>
+<li>After a <b>won mission</b> it follows the debriefing by itself. On the page of a <b>failed or lost</b> mission the bottom line reads "R: THE PATROL REPLAYED": <kbd>R</kbd> plays it, then you get the same page back.</li>
+<li>The training lessons have no replay.</li>
+<li>The number of points is limited (720): when a long mission fills them, every second point is dropped and from then on a point is noted every two minutes, so a patrol of any length fits. The Enterprise 128 version keeps fewer points, the same way.</li>
+<li>The track and the events also go into a saved game (<kbd>F1</kbd>); older saves still load, and for them the track starts where you loaded.</li>
+</ul>
+<figure class="half"><img src="img/replay1_en.png"> <img src="img/replay2_en.png"><figcaption>Left: while it plays (3:53 elapsed, the last event a warship sunk). Right: at the end, with a plane shot down on the way home. (A demonstration patrol.)</figcaption></figure>
+<h3>Mission code (random mission)</h3>
+<p><b>RANDOM MISSION</b> first shows the <b>mission code</b> page. The four characters (letters and digits, without the easily confused I, O, 0 and 1) <b>fix the mission completely</b>: the task, the time of day, the weather, the convoy and its escort. The page offers a fresh code; to play it, just press <kbd>SPACE</kbd>.</p>
+<ul>
+<li>To play an earlier mission again (or try a friend's code), <b>type the code</b>: letter and digit keys enter it, <kbd>◄</kbd> <kbd>►</kbd> and <kbd>BACKSPACE</kbd> move between the four boxes, <kbd>▲</kbd> <kbd>▼</kbd> step the current character.</li>
+<li><kbd>SPACE</kbd>: start, <kbd>ESC</kbd>: back to the game modes. A mistyped code shows "NO SUCH CODE!" (the code has a check part).</li>
+<li>The code is also on the operation orders and on the debriefing (CODE: ... DIFFICULTY: ...), so you can note it down. <b>The difficulty is not in the code</b>: you can play the same mission at another difficulty.</li>
+<li>If you start a mission again you get the same code; a saved game keeps it too.</li>
+<li><b>Codes differ between machines:</b> a PC code always gives the same mission in the PC version, but means a different mission in the Enterprise 128 and Amiga versions (and the other way round), because the machines build the mission differently.</li>
+</ul>
+<figure class="half"><img src="img/mcode_en.png"> <img src="img/mcbad_en.png"><figcaption>Left: the mission code page with a fresh code. Right: a mistyped code.</figcaption></figure>
+<figure><img src="img/mcorders_en.png"><figcaption>The code and the difficulty in the heading of the operation orders.</figcaption></figure>
+<h3>My Jolly Roger</h3>
+<p>British submarines in the war came home from a successful patrol flying a <b>Jolly Roger</b>, with every success sewn on it. <b>PROGRESS → MY JOLLY ROGER</b> in the main menu shows your career's flag; the results of the <b>won career missions</b> go on it:</p>
+<table><tr><th>Mark</th><th>Meaning</th></tr>
+<tr><td>White bar (top left)</td><td>A merchant ship sunk</td></tr>
+<tr><td>Red bar (top right)</td><td>A warship sunk (destroyer, torpedo boat, submarine)</td></tr>
+<tr><td>Small plane (at the foot)</td><td>A plane shot down</td></tr>
+<tr><td>Dagger</td><td>A special action: landing party or rescue</td></tr>
+<tr><td>Star</td><td>A bonus task done</td></tr></table>
+<p>Below, the key with the numbers and the captain's name. With many bars the bars get smaller so that they fit. A lost or failed mission does not go on the flag. The new figures are kept in THEDEEP.CAR and in the saves; for an earlier career the game puts the flag together from the patrol log (the ships of warship missions count as warships, the others as merchants).</p>
+<figure><img src="img/jolly_en.png"><figcaption>A career's flag: 23 merchant ships, 7 warships, 4 planes, 2 special actions, 5 bonus tasks.</figcaption></figure>
+<h3>Two new radio messages</h3>
+<ul>
+<li><b>"RADIO: BONUS TASK DONE!"</b> once, when you have done the announced bonus task.</li>
+<li><b>"RADIO: THE CONVOY HAS LEFT THE AREA"</b> when the last merchant ship still afloat of a reported convoy has sailed over the edge of the area (not when you sank her). After that the old convoy report no longer holds. Not in training.</li>
+</ul>
+<p>Both appear on the message line and go into the radio log of the <kbd>H</kbd> page.</p>
+<figure><img src="img/cgone_en.png"><figcaption>The radio log of the <kbd>H</kbd> page: 08:27 THE CONVOY HAS LEFT THE AREA.</figcaption></figure>
+'''

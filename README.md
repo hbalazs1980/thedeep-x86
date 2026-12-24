@@ -5,6 +5,20 @@ Az Enterprise 128-as THE DEEP teljes átirata 486-os PC-re: ugyanaz a 35 küldet
 új, részletes **640×480-as, 256 színű VGA grafikával** és **Sound Blaster** hanggal.
 A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Tarantótól a hazatérésig, zenével; átugorható, kikapcsolható, az ELŐREHALADÁS menüben újranézhető).
 
+## Újdonságok
+
+- **Az őrjárat útja:** a küldetés végén a térkép kb. 12 másodperc alatt lejátssza az utadat, a torpedókkal, elsüllyesztett hajókkal, lelőtt gépekkel és a találatokkal (`SPACE` a végére, `R` újra). Sikertelen küldetés lapján az `R` indítja.
+- **Küldetéskód:** a VÉLETLEN KÜLDETÉS négyjegyű kódot ad (például `L75Z`); ugyanaz a kód ugyanazt a küldetést, időjárást és konvojt adja, így egy jó küldetés újra játszható. A kódok gépenként mások (a PC-s kód az Enterprise 128-on és az Amigán más küldetés).
+- **Kalózlobogóm:** ELŐREHALADÁS → KALÓZLOBOGÓM: a karrier sikerei a tengeralattjárósok Jolly Rogerén (fehér csík = kereskedelmi hajó, piros = hadihajó, repülő, tőr = különleges akció, csillag = bónuszfeladat).
+- **Két új rádióüzenet:** „BÓNUSZFELADAT TELJESÍTVE!” és „A KONVOJ ELHAGYTA A KÖRZETET”, a `H` lap rádiónaplójában is.
+
+Részletesen: kézikönyv, 25. fejezet.
+
+| | |
+|---|---|
+| ![Az őrjárat útja](kepek/uj_visszajatszas.png) | ![Kalózlobogóm](kepek/uj_kalozlobogo.png) |
+| ![Küldetéskód](kepek/uj_kuldeteskod.png) | ![A kód a parancson](kepek/uj_kod_parancs.png) |
+
 ## Rendszerkövetelmény
 
 | | |
@@ -66,7 +80,7 @@ Kilépéskor a játék kiírja, milyen videó- és hangmódot használt.
 | `INSTALL.EXE` | A telepítő: egyetlen DOS-os program, benne a teljes játék (lásd fent) |
 | `THEDEEP.ZIP` | A játék egyben, kézi telepítéshez |
 | `THEDEEP/` | Ugyanez kicsomagolva: `THEDEEP.BAT`, `THEDEEP.EXE`, `HDPMI32.EXE` (+ `HDPMI.TXT`), `THEDEEP.SND`, `THEDEEP.SEA`, `THEDEEP.MAP`, `THEDEEP.PIC`, `THEDEEP.CIN` (a történelmi átvezetők), `OLVASS.TXT`, `INDITO\` (minta CONFIG.SYS + AUTOEXEC.BAT MS-DOS 6-hoz és DR-DOS 5-höz) (a kézikönyv PDF-jei a ZIP mellett vannak, DOS alatt úgysem olvashatók) |
-| `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (24 fejezet, PC-s képernyőképekkel) |
+| `THEDEEP_PC_kezikonyv.pdf` | Magyar kézikönyv (25 fejezet, PC-s képernyőképekkel) |
 | `THEDEEP_PC_manual.pdf` | English manual |
 | `thedeep-x86.bundle` | A teljes forrás git bundle-ként: `git clone thedeep-x86.bundle thedeep-x86`. Benne van a kész telepítő is: `kesz/INSTALL.EXE` |
 | `kepek/` | Képernyőképek a fejlesztés közben; `atvezetok_mind_pc.mp4`: a nyolc történelmi átvezető egyben |

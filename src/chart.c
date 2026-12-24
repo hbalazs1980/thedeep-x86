@@ -738,6 +738,7 @@ int replay_show(void)
 {
     static const int lab[8] = {0, S_rp_k2, S_rp_k3, S_rp_k4, S_rp_k5, S_rp_k6, S_rp_k7, S_rp_k8};
     int x0 = 65535, y0 = 65535, x1 = 0, y1 = 0, i, span, f, total = 600, done = 0, shown = -1, again = 1;
+    u16 t0 = frame_cnt;
     char t[40];
     if (rp_n < 2 || game_mode == GM_TUT) return 0;
     for (i = 0; i < rp_n; i++) {
@@ -762,11 +763,12 @@ int replay_show(void)
     rp_key();
     gfx_dirty(0, 480);
     kbd_edges();
-    for (f = 0;; f++) {
+    for (;;) {
         int upto, k, last = -1;
         u16 tm;
-        if (again) { again = 0; done = 0; f = 0; shown = -1; }
-        upto = done ? rp_n - 1 : f * (rp_n - 1) / total;
+        if (again) { again = 0; done = 0; t0 = frame_cnt; shown = -1; }
+        f = (u16)(frame_cnt - t0);      /* by the clock, so a slow machine takes the same 12 seconds */
+        upto = done ? rp_n - 1 : (int)((long)f * (rp_n - 1) / total);
         if (upto >= rp_n - 1) { upto = rp_n - 1; if (!done) shown = -1; done = 1; }
         if (upto != shown) {
             int sx, sy, px, py;

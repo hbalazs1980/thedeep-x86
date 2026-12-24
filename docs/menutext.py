@@ -399,4 +399,8 @@ def apply(s, hu, sub):
     if hu: s = sub(s, 'a lecke onnan folytatódik.</p>', 'a lecke onnan folytatódik. A leckékben nem fogyhatsz ki a fegyverből: a tartalék torpedók száma nem csökken (az újratöltés ugyanúgy 180 másodperc), és a löveg utolsó lövedéke sosem fogy el, így a torpedós és a lövegleckét akkor is be tudod fejezni, ha sokszor mellé lősz. A küldetésekben a készlet a régi.</p>')
     else: s = sub(s, 'the lesson carries on from there.</p>', 'the lesson carries on from there. In the lessons you cannot run out of weapons: the number of spare torpedoes does not go down (reloading still takes 180 seconds) and the last gun shell is never used up, so you can finish the torpedo and gun lessons even after many misses. In missions the stocks are as before.</p>')
     s = sub(s, '</body>', cine.chapter(hu) + '</body>')
+    # BUILD 150: replay, mission code, Jolly Roger, two radio messages (his wishes 2026-12-24), chapter 25
+    import news
+    s = news.apply(s, hu, sub)
+    s = sub(s, '</body>', news.chapter(hu) + '</body>')
     return s

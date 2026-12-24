@@ -75,3 +75,30 @@ void rp_io(FILE *f, int wr)     /* after the radio log; an older save has none: 
     rp_n = n; rp_ne = ne;
     if (fread(&mis_seed, 2, 1, f) != 1) mis_seed = 0;
 }
+
+/* test (manual picture): THEDEEP_RPDEMO = a made-up patrol out of the harbour: out to
+   the convoy route, an attack with two merchants and an escort sunk, depth charges,
+   a plane shot down on the way home */
+void rp_demo(void)
+{
+    static const short wp[][3] = {      /* dx, dy (m from the start), event at the point */
+        {0, 0, 0}, {2500, -2500, 0}, {6000, -9000, 0}, {9000, -16000, 0}, {14000, -21000, 0},
+        {17000, -24500, RPE_TORP}, {17300, -24900, RPE_MERCH}, {17600, -25300, RPE_TORP},
+        {17900, -25600, RPE_MERCH}, {18500, -26500, RPE_MAIN}, {19500, -27000, RPE_HIT},
+        {20800, -26000, RPE_TORP}, {21200, -25600, RPE_WAR}, {22500, -24000, 0},
+        {19000, -18000, 0}, {15000, -12000, RPE_PLANE}, {9000, -6000, 0}, {3000, -2000, 0}, {0, 0, 0}};
+    int i, k, n = sizeof wp / sizeof wp[0];
+    u16 x0 = sub_x, y0 = sub_y;
+    rp_reset();
+    for (i = 1; i < n; i++) {
+        int dx = wp[i][0] - wp[i - 1][0], dy = wp[i][1] - wp[i - 1][1];
+        int d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy), steps = d / 220 + 1;
+        for (k = 1; k <= steps; k++) {
+            sub_x = (u16)(x0 + wp[i - 1][0] + dx * k / steps + ((k * 37) % 7 - 3) * 20);
+            sub_y = (u16)(y0 + wp[i - 1][1] + dy * k / steps);
+            rp_tick();
+        }
+        if (wp[i][2]) rp_event(wp[i][2], sub_x, sub_y, wp[i][2] == RPE_WAR ? T_DESTROYER : T_FREIGHTER);
+    }
+    sub_x = x0; sub_y = y0;
+}

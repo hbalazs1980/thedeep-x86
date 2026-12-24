@@ -115,6 +115,7 @@ def build(lang):
     image('menu', lang)
     for k in ('bnorders', 'bnradio', 'bnhpage', 'bndone', 'bndebr', 'bnuni'): image(k, lang)
     for k in ['set2', 'history'] + ['cine%d' % i for i in range(8)]: image(k, lang)
+    for k in ('replay1', 'replay2', 'mcode', 'mcbad', 'mcorders', 'jolly', 'cgone'): image(k, lang)
     bonus.make(D, OUT, lang)
     legend.make(D, OUT, lang)
     if hu:
