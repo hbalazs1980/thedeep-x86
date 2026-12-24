@@ -7,8 +7,8 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 
 ## Újdonságok
 
-- **Az őrjárat útja:** a küldetés végén a térkép kb. 12 másodperc alatt lejátssza az utadat, a torpedókkal, elsüllyesztett hajókkal, lelőtt gépekkel és a találatokkal (`SPACE` a végére, `R` újra). Sikertelen küldetés lapján az `R` indítja.
-- **Küldetéskód:** a VÉLETLEN KÜLDETÉS négyjegyű kódot ad (például `L75Z`); ugyanaz a kód ugyanazt a küldetést, időjárást és konvojt adja, így egy jó küldetés újra játszható. A kódok gépenként mások (a PC-s kód az Enterprise 128-on és az Amigán más küldetés).
+- **Az útvonalad:** a küldetés végén a térkép kb. 12 másodperc alatt lejátssza az utadat, a torpedókkal, elsüllyesztett hajókkal, lelőtt gépekkel és a találatokkal (`SPACE` a végére, `R` újra). Sikertelen küldetés lapján az `R` indítja.
+- **Küldetéskód:** a VÉLETLEN KÜLDETÉS négyjegyű kódot ad (például `L75Z`); ugyanaz a kód ugyanazt a küldetést, időjárást és konvojt adja, így egy jó küldetés újra játszható. A kódok nem vihetők át az Enterprise 128-as, a PC-s és az Amiga-változat között.
 - **Kalózlobogóm:** ELŐREHALADÁS → KALÓZLOBOGÓM: a karrier sikerei a tengeralattjárósok Jolly Rogerén (fehér csík = kereskedelmi hajó, piros = hadihajó, repülő, tőr = különleges akció, csillag = bónuszfeladat).
 - **Két új rádióüzenet:** „BÓNUSZFELADAT TELJESÍTVE!” és „A KONVOJ ELHAGYTA A KÖRZETET”, a `H` lap rádiónaplójában is.
 
@@ -16,7 +16,7 @@ Részletesen: kézikönyv, 25. fejezet.
 
 | | |
 |---|---|
-| ![Az őrjárat útja](kepek/uj_visszajatszas.png) | ![Kalózlobogóm](kepek/uj_kalozlobogo.png) |
+| ![Az útvonalad](kepek/uj_visszajatszas.png) | ![Kalózlobogóm](kepek/uj_kalozlobogo.png) |
 | ![Küldetéskód](kepek/uj_kuldeteskod.png) | ![A kód a parancson](kepek/uj_kod_parancs.png) |
 
 ## Rendszerkövetelmény

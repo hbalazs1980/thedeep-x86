@@ -87,7 +87,7 @@ def export_strings(G, write):
                # his wishes 2026-12-24 (EP rules): radio messages, replay, mission code, Jolly Roger
                ('r_bdone', 'BÓNUSZFELADAT TELJESÍTVE!', 'BONUS TASK DONE!'),
                ('r_cgone', 'A KONVOJ ELHAGYTA A KÖRZETET', 'THE CONVOY HAS LEFT THE AREA'),
-               ('rp_title', 'AZ ŐRJÁRAT ÚTJA', 'THE PATROL REPLAYED'),
+               ('rp_title', 'AZ ÚTVONALAD', 'YOUR ROUTE'),
                ('rp_k1', 'UTUNK', 'OUR TRACK'),
                ('rp_k2', 'TORPEDÓ KILŐVE', 'TORPEDO FIRED'),
                ('rp_k3', 'KERESKEDŐ SÜLLYEDT', 'MERCHANT SUNK'),
@@ -99,7 +99,7 @@ def export_strings(G, write):
                ('rp_time', 'ELTELT: ', 'ELAPSED: '),
                ('rp_keys', 'SPACE: A VÉGÉRE   R: ÚJRA', 'SPACE: TO THE END   R: AGAIN'),
                ('rp_keys2', 'SPACE: TOVÁBB   R: ÚJRA', 'SPACE: CONTINUE   R: AGAIN'),
-               ('rp_fkey', 'R: AZ ŐRJÁRAT ÚTJA', 'R: REPLAY THE PATROL'),
+               ('rp_fkey', 'R: AZ ÚTVONAL VISSZAJÁTSZÁSA', 'R: REPLAY OF YOUR ROUTE'),
                ('mc_title', 'VÉLETLEN KÜLDETÉS', 'RANDOM MISSION'),
                ('mc_code', 'KÜLDETÉSKÓD:', 'MISSION CODE:'),
                ('mc_help1', 'ÍRJ BE MÁS KÓDOT, HA ISMERT', 'TYPE ANOTHER CODE IF YOU HAVE ONE'),
@@ -108,11 +108,11 @@ def export_strings(G, write):
                ('mc_bad', 'NINCS ILYEN KÓD!', 'NO SUCH CODE!'),
                ('mc_lab', 'KÓD: ', 'CODE: '),
                ('jr_menu', 'KALÓZLOBOGÓM', 'MY JOLLY ROGER'),
-               ('jr_k1', 'KERESKEDELMI HAJÓ', 'MERCHANT SHIP'),
-               ('jr_k2', 'HADIHAJÓ', 'WARSHIP'),
-               ('jr_k3', 'LELŐTT REPÜLŐ', 'PLANE SHOT DOWN'),
-               ('jr_k4', 'KÜLÖNLEGES AKCIÓ', 'SPECIAL ACTION'),
-               ('jr_k5', 'BÓNUSZFELADAT', 'BONUS TASK')]
+               ('jr_k1', 'TEHERHAJÓ', 'MERCHANTS'),
+               ('jr_k2', 'HADIHAJÓ', 'WARSHIPS'),
+               ('jr_k3', 'REPÜLŐGÉP', 'AIRCRAFT'),
+               ('jr_k4', 'KÜLÖN AKCIÓ', 'ACTIONS'),
+               ('jr_k5', 'BÓNUSZFELADAT', 'BONUS TASKS')]
     pc = {'s_ctrl0': ('IRÁNYÍTÁS: BILLENTYŰZET', 'CONTROLS: KEYBOARD ONLY'),          # the PC has one game port
           's_ctrl1': ('IRÁNYÍTÁS: BILL. + JOYSTICK', 'CONTROLS: KEYB. + JOYSTICK'),
           'k_8': ('TAB       NAGY TÉRKÉP   T/BKSP IDŐ +/-', 'TAB       FULL CHART    T/BKSP WARP +/-')}
