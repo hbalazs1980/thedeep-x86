@@ -157,6 +157,11 @@ SHOTS.update({
   'mcorders': ({'THEDEEP_MCODE': '0x7777'}, _MC + ';press SPACE;wait 100;press SPACE;wait 100;shot'),
   'cgone':    ({'THEDEEP_MISSION': '0', 'THEDEEP_CGONE': '1'}, 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 60;wait 100;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 5;hold T 3;wait 800' + ';press H;wait 20;press DOWN;wait 10;press DOWN;wait 10;shot'),
 })
+# BUILD 154: black night sea 21:30-04:30 (EP 294, his "Maradjon így. Ez jó")
+SHOTS.update({
+  'bsea':   (scene('2100 0 1 32000 40000 0 0 8'), 'wait 30;shot'),
+  'bsea2':  (scene('2330 0 0 32000 30000 158 0 0'), 'wait 30;shot'),
+})
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name

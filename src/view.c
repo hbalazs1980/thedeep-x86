@@ -34,7 +34,20 @@ static void set_tod_palette(int idx)
 {
     int i;
     u8 c[3];
+    u8 kn[7][3];
     const u8 (*k)[3] = tod_tab[idx];
+    /* night 21:30-04:30: black sea under a dark blue sky, so the horizon shows and ships stand
+       out as dark shapes (EP BUILD 294, his "Maradjon így. Ez jó" 2026-12-24); half way at
+       21:00 and 04:30.  Stars, moon, shore lights and fires are drawn as before. */
+    if (idx < 48) {
+        static const u8 nt[4][3] = {{6, 8, 44}, {24, 30, 104}, {7, 7, 12}, {0, 0, 2}};
+        double w = (idx >= 43 || idx <= 8) ? 1.0 : (idx == 42 || idx == 9) ? 0.5 : 0.0;
+        if (w > 0) {
+            memcpy(kn, k, sizeof kn);
+            for (i = 0; i < 4; i++) lerp3(kn[i], k[i], nt[i], w);
+            k = (const u8 (*)[3])kn;
+        }
+    }
     memcpy(tod_rgb, k, sizeof tod_rgb);
     for (i = 0; i < N_SKY; i++) {
         lerp3(c, k[0], k[1], pow(i / (double)(N_SKY - 1), 1.6));

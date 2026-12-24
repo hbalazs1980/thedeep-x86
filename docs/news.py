@@ -2,6 +2,11 @@
 (his wishes 2026-12-24; rules shared with the Enterprise 128 and the Amiga)."""
 
 def apply(s, hu, sub):
+    # BUILD 154: black night sea (EP 294)
+    if hu:
+        s = sub(s, '<p>Az <b>éjszakai küldetéseket</b>', '<p><b>Éjszakai tenger.</b> 21:30 és 4:30 között a tenger fekete, felette sötétkék az ég: így a látóhatár jól kivehető, és a hajók sötét sziluettként rajzolódnak ki az ég előtt. 21:00-kor és 4:30-kor félúton jár az átmenet. A csillagok, a Hold, a parti fények, a világítótornyok, a tüzek és a kivilágított kórházhajó ugyanúgy látszanak, mint eddig; világítólövedék fényében és éjszakai ködben a régi színek maradnak.</p>\n<figure class="half"><img src="img/bsea_hu.png"> <img src="img/bsea2_hu.png"><figcaption>Balra: 21:00, az átmenet közepén, a konvoj sötét sziluettjei. Jobbra: 23:30, fekete tenger sötétkék ég alatt.</figcaption></figure>\n<p>Az <b>éjszakai küldetéseket</b>')
+    else:
+        s = sub(s, '<p>The briefing marks <b>night missions</b>', '<p><b>Night sea.</b> From 21:30 to 04:30 the sea is black under a dark blue sky: the horizon shows clearly and ships stand out as dark shapes against the sky. At 21:00 and 04:30 the change is half way. Stars, moon, shore lights, lighthouses, fires and the lit hospital ship show as before; under a star shell and in night fog the old colours stay.</p>\n<figure class="half"><img src="img/bsea_en.png"> <img src="img/bsea2_en.png"><figcaption>Left: 21:00, half way, the dark shapes of the convoy. Right: 23:30, black sea under a dark blue sky.</figcaption></figure>\n<p>The briefing marks <b>night missions</b>')
     if hu:
         s = sub(s, '<br>24. Történelmi átvezetők\n', '<br>24. Történelmi átvezetők<br>25. Visszajátszás, küldetéskód, kalózlobogó\n')
         s = sub(s, '<tr><td>VÉLETLEN KÜLDETÉS</td><td>Egy véletlenszerűen összeállított feladat (célpont, kíséret, napszak, időkeret).</td></tr>',
