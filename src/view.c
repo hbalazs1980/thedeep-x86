@@ -1444,8 +1444,8 @@ static void row_span(int y, int *x0, int *x1)
     if (*x1 > 640) *x1 = 640;
 }
 /* ---------------------------------------------------------------- rain (fog 3): short slanted
-   streaks on the bridge, in the periscope and the binoculars; light grey by day, dim blue-grey at
-   night.  Not in the outside view or on the hydrophone (as on the EP and the Amiga). */
+   streaks on the bridge, in the periscope and the binoculars; light grey by day, dim grey at
+   night.  Drawn right after the sky and the sea, so they show over those only (EP 293).  Not in the outside view or on the hydrophone (as on the EP and the Amiga). */
 static void rain_draw(void)
 {
     int i, k, night = clk_hour < 6 || clk_hour >= 19, c = night ? C_DGREY : C_LGREY;
@@ -1652,6 +1652,7 @@ static void draw_periscope(void)
     sky_sea();
     PM(1);
     draw_sky_objs();
+    rain_draw();                      /* over sky and sea only: land, hulls, rail and gun come on top (EP 293) */
     PM(2);
     memset(land_cov, 0, sizeof land_cov);
     coast_draw();                     /* nearest first: whatever it covers is not drawn again */
@@ -1762,7 +1763,6 @@ void render_view(void)
     else if (view_mode == 0) {
         draw_periscope();
         view_overlay();
-        rain_draw();
         if (cur_shape == VS_RECT) bridge_front();
         housing();
         if (!title_mode) draw_labels();
