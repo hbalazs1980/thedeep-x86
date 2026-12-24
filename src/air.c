@@ -470,7 +470,7 @@ static void ar_act(void)
             ar_mv();
             if (pa_alt <= 0) {
                 pa_alt = 0;
-                air_k++;                        /* one more shot down (debriefing, log) */
+                air_k++; rp_event(RPE_PLANE, sub_x, sub_y, 0);                        /* one more shot down (debriefing, log) */
                 wsplash((u16)pa_x, (u16)pa_y, 1);
                 if (pa_dist < 6000) snd_play(FX_FAR, PAN_C);
             }

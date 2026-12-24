@@ -324,4 +324,31 @@ int bonus_target(const u8 *ix);
 void bonus_dock(void);
 int bonus_hline(char *b, int n);
 void bonus_io(FILE *f, int wr);
+/* replay.c: the patrol replay (track + events, shown by chart.c replay_show) */
+#define RP_N 720
+#define RP_EV 96
+enum { RPE_TORP = 1, RPE_MERCH, RPE_WAR, RPE_PLANE, RPE_HIT, RPE_MAIN, RPE_BONUS };
+typedef struct { u16 x, y; } rp_pt;
+typedef struct { u8 kind, extra; u16 t, x, y; } rp_ev;
+extern rp_pt rp_trk[RP_N];
+extern rp_ev rp_evs[RP_EV];
+extern int rp_n, rp_ne;
+extern u16 rp_min, rp_step;
+void rp_reset(void);
+void rp_tick(void);
+void rp_event(int kind, u16 x, u16 y, int extra);
+void rp_io(FILE *f, int wr);
+int replay_show(void);
+/* mcode.c: mission codes for the random mission */
+extern u16 mis_seed;
+void mc_encode(u16 seed, char *out);
+const char *mc_line(void);
+int mcode_page(void);
+/* the Jolly Roger (jolly.c) */
+typedef struct { u16 merch, war, air, spec, bonus; } jr_t;
+extern jr_t car_jr;
+void jr_award(void);
+void jr_io(FILE *f, int wr);
+void jr_reset(void);
+void jolly_page(void);
 #endif

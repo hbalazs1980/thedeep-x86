@@ -131,6 +131,7 @@ void apply_mission(void)
     allies_init();
     air_init();
     if (game_mode == GM_TUT) les_init();
+    rp_reset();                 /* the replay's track starts here */
 }
 
 /* ---------------------------------------------------------------- title */
@@ -252,7 +253,7 @@ static int game_loop_run(void)
         screw_tick();
         alarm_tick();
         mission_tick();
-        if (getenv("THEDEEP_AUTOWIN") && game_mode != GM_TUT && ++autowin_n > 150) {   /* test: every mission won after 3 s (career walk) */
+        if (getenv("THEDEEP_AUTOWIN") && game_mode != GM_TUT && ++autowin_n > (atoi(getenv("THEDEEP_AUTOWIN")) > 1 ? atoi(getenv("THEDEEP_AUTOWIN")) : 150)) {   /* test: every mission won after 3 s (career walk) */
             autowin_n = 0; score_n = 3; score_t = 120; mis_elapsed = 8 * 60; mis_result = 1;
         }
         if (mis_result) return mis_result;
@@ -522,6 +523,13 @@ int main(void)
         plat_shutdown(); return 0;
     }
     if (getenv("THEDEEP_UNIFORM")) { void uniform_test(const char *); uniform_test(getenv("THEDEEP_UNIFORM")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_JOLLY")) {  /* test: "merchants warships planes specials bonus" */
+        int v[5] = {0, 0, 0, 0, 0};
+        sscanf(getenv("THEDEEP_JOLLY"), "%d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4);
+        car_jr.merch = v[0]; car_jr.war = v[1]; car_jr.air = v[2]; car_jr.spec = v[3]; car_jr.bonus = v[4];
+        strcpy(car_cap, "J. ASHDOWN");
+        jolly_page(); plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_LOG")) {    /* test: a patrol log with five patrols, then the hall of fame */
         int i;
         strcpy(car_cap, "KOVÁCS P."); car_id = 77; mis_no = 5; car_rank = 1; car_tons = 0; car_ships = 0;

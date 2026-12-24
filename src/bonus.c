@@ -76,7 +76,9 @@ static int achieved(int i, int at_dock)
 }
 static void done(int i)
 {
-    bn_st = 3;              /* car_bonus gets it with the award of the won mission; no message (EP 227): the H page shows it */
+    bn_st = 3;              /* car_bonus gets it with the award of the won mission */
+    post_msg(S(s_radio), 3); msg_append(S(r_bdone));   /* and the radio says so, into the H page log too (EP, his wish 2026-12-24) */
+    rp_event(RPE_BONUS, sub_x, sub_y, 0);
     (void)i;
 }
 

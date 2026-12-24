@@ -330,13 +330,18 @@ static void history_menu(void)
 
 static void progress_menu(void)
 {
-    static const int pm[4] = {S_s_mlog, S_s_muni, S_o_cin, S_s_mback};
+    static const int pm[5] = {S_s_mlog, S_s_muni, S_jr_menu, S_o_cin, S_s_mback};
     int c = 0;
     for (;;) {
-        c = menu_run(pm, 4, S_s_mprog, c);
-        if (c < 0 || c == 3) return;
+        c = menu_run(pm, 5, S_s_mprog, c);
+        if (c < 0 || c == 4) return;
         if (c == 0) { log_view(); title_screen(); page_close(); }
-        else if (c == 2) history_menu();
+        else if (c == 3) history_menu();
+        else if (c == 2) {    /* MY JOLLY ROGER (his wish 2026-12-24) */
+            if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); continue; }
+            jolly_page();
+            title_screen(); page_close();
+        }
         else {      /* the jacket of the saved career, with the march */
             if (!career_load() || !car_cap[0]) { post_msg(S(s_unoc), 3); continue; }
             music_play(TUNE_VICTORY);

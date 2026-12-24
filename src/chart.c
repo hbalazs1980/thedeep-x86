@@ -671,3 +671,140 @@ void map_bench(void)
     }
     if (f) fclose(f);
 }
+
+/* ---------------------------------------------------------------- the patrol replay
+   (his wish 2026-12-24, rules shared with the EP and the Amiga): the chart, framed
+   round the whole track, draws our way as a dotted line in about twelve seconds for
+   any mission, with the elapsed time and the last event; the marks appear when the
+   boat gets there.  SPACE jumps to the end, R plays it again, then SPACE (or ESC)
+   goes on. */
+static void rp_star(int sx, int sy, int c1, int c2, int big)
+{
+    int k;
+    for (k = 0; k < 8; k++) {
+        double a = k * 0.785398;
+        int r = k & 1 ? big / 2 : big;
+        line(sx, sy, sx + (int)(sin(a) * r), sy - (int)(cos(a) * r), k & 1 ? c2 : c1);
+    }
+}
+static void rp_cross(int sx, int sy)
+{
+    int d;
+    for (d = -1; d <= 1; d++) {
+        line(sx - 5, sy - 5 + d, sx + 5, sy + 5 + d, d ? C_BLACK : C_RED);
+        line(sx - 5, sy + 5 + d, sx + 5, sy - 5 + d, d ? C_BLACK : C_RED);
+    }
+}
+static void rp_mark(int kind, int sx, int sy)
+{
+    switch (kind) {
+    case RPE_TORP: disc(sx, sy, 3, C_BLACK); disc(sx, sy, 2, C_YELLOW); break;
+    case RPE_MERCH: rp_cross(sx, sy); break;
+    case RPE_WAR: circle(sx, sy, 8, C_WHITE); circle(sx, sy, 9, C_BLACK); rp_cross(sx, sy); break;
+    case RPE_PLANE: sym_plane(sx, sy, 0); break;
+    case RPE_HIT: rp_star(sx, sy, C_FIRE + 3, C_YELLOW, 8); disc(sx, sy, 2, C_RED); break;
+    case RPE_MAIN:              /* a pennant */
+        vline(sx - 3, sy - 8, sy + 6, C_BLACK); vline(sx - 2, sy - 8, sy + 6, C_WHITE);
+        tri(sx - 1, sy - 8, sx + 8, sy - 4, sx - 1, sy, C_DGREEN); break;
+    case RPE_BONUS: rp_star(sx, sy, C_YELLOW, C_YELLOW, 7); disc(sx, sy, 2, C_YELLOW); break;
+    }
+}
+/* a dotted line (3 on, 3 off, carried over from segment to segment) */
+static int rp_dash;
+static void rp_line(int x0, int y0, int x1, int y1)
+{
+    int dx = abs(x1 - x0), dy = abs(y1 - y0), n = dx > dy ? dx : dy, k;
+    for (k = 0; k <= n; k++, rp_dash++) {
+        int x = n ? x0 + (x1 - x0) * k / n : x0, y = n ? y0 + (y1 - y0) * k / n : y0;
+        if ((rp_dash / 3) & 1) continue;
+        if (x < CX0 || x >= CX0 + CW - 1 || y < CY0 || y >= CY0 + CW - 1) continue;
+        fb[(y + 1) * SCR_W + x + 1] = C_BLACK;
+        fb[y * SCR_W + x] = C_YELLOW;
+    }
+}
+static void rp_key(void)
+{
+    static const int lab[8] = {S_rp_k1, S_rp_k2, S_rp_k3, S_rp_k4, S_rp_k5, S_rp_k6, S_rp_k7, S_rp_k8};
+    int i, y = CY0 + 14;
+    text_sh(CX0 + CW / 2 - text_w(S(rp_title), 2) / 2, 3, S(rp_title), C_YELLOW, C_BLACK, 2);
+    for (i = 0; i < 8; i++, y += 24) {
+        int sx = RX + 6, sy = y + 4;
+        if (i == 0) { rp_dash = 0; rp_line(sx - 9, sy, sx + 9, sy); hline(sx - 9, sx + 9, sy, C_YELLOW); }
+        else rp_mark(i, sx, sy);
+        text_sh(RX + 22, y, SI(lab[i]), C_CREAM, C_BLACK, 1);
+    }
+}
+int replay_show(void)
+{
+    static const int lab[8] = {0, S_rp_k2, S_rp_k3, S_rp_k4, S_rp_k5, S_rp_k6, S_rp_k7, S_rp_k8};
+    int x0 = 65535, y0 = 65535, x1 = 0, y1 = 0, i, span, f, total = 600, done = 0, shown = -1, again = 1;
+    char t[40];
+    if (rp_n < 2 || game_mode == GM_TUT) return 0;
+    for (i = 0; i < rp_n; i++) {
+        if (rp_trk[i].x < x0) x0 = rp_trk[i].x;
+        if (rp_trk[i].x > x1) x1 = rp_trk[i].x;
+        if (rp_trk[i].y < y0) y0 = rp_trk[i].y;
+        if (rp_trk[i].y > y1) y1 = rp_trk[i].y;
+    }
+    span = (x1 - x0 > y1 - y0 ? x1 - x0 : y1 - y0) * 5 / 4 + 3000;
+    for (map_zs = 3; map_zs > 0 && (65536 >> map_zs) < span; map_zs--) ;
+    map_on = 1; map_legend = 0; map_sel = 0xFF; map_fol = 0;
+    mcx = (x0 + x1) / 2; mcy = (y0 + y1) / 2;
+    chart_palette();
+    map_origin();
+    if (!bgc[map_zs]) bgc[map_zs] = malloc(CW * CW);
+    bg = bgc[map_zs];
+    if (!bg) { map_close(); return 0; }
+    bgc_ox[map_zs] = bg_ox = map_ox; bgc_oy[map_zs] = bg_oy = map_oy; bg_zs = map_zs;
+    bg_build();
+    rectfill(0, 0, 640, 480, C_BLACK);
+    for (i = 0; i < 3; i++) rect(CX0 - 1 - i, CY0 - 1 - i, CW + 2 + 2 * i, CW + 2 + 2 * i, i == 1 ? C_BRASS + 5 : C_BRASS + 2);
+    rp_key();
+    gfx_dirty(0, 480);
+    kbd_edges();
+    for (f = 0;; f++) {
+        int upto, k, last = -1;
+        u16 tm;
+        if (again) { again = 0; done = 0; f = 0; shown = -1; }
+        upto = done ? rp_n - 1 : f * (rp_n - 1) / total;
+        if (upto >= rp_n - 1) { upto = rp_n - 1; if (!done) shown = -1; done = 1; }
+        if (upto != shown) {
+            int sx, sy, px, py;
+            shown = upto;
+            for (k = 0; k < CW; k++) memcpy(fb + (CY0 + k) * SCR_W + CX0, bg + k * CW, CW);
+            gfx_clip(CX0, CY0, CX0 + CW, CY0 + CW);
+            if (map_xy(PORT_X, PORT_Y, &sx, &sy)) sym_harbour(sx, sy);
+            map_xy(rp_trk[0].x, rp_trk[0].y, &px, &py);
+            rp_dash = 0;
+            for (k = 1; k <= upto; k++) {
+                map_xy(rp_trk[k].x, rp_trk[k].y, &sx, &sy);
+                rp_line(px, py, sx, sy);
+                px = sx; py = sy;
+            }
+            tm = upto == rp_n - 1 ? rp_min : (u16)(upto * rp_step);
+            for (k = 0; k < rp_ne; k++)
+                if (rp_evs[k].t <= tm) { last = k; if (map_xy(rp_evs[k].x, rp_evs[k].y, &sx, &sy)) rp_mark(rp_evs[k].kind, sx, sy); }
+            disc(px, py, 4, C_BLACK); disc(px, py, 3, C_WHITE);      /* the boat */
+            gfx_noclip();
+            rectfill(RX, CY0 + 214, 640 - RX, 70, C_BLACK);
+            sprintf(t, "%s%d:%02d", S(rp_time), tm / 60, tm % 60);
+            text_sh(RX + 4, CY0 + 222, t, C_WHITE, C_BLACK, 2);
+            if (last >= 0) {
+                rp_mark(rp_evs[last].kind, RX + 6, CY0 + 262);
+                sprintf(t, "%02d:%02d", (rp_evs[last].t / 60) % 100, rp_evs[last].t % 60);
+                text_sh(RX + 22, CY0 + 252, t, C_CREAM, C_BLACK, 1);
+                text_sh(RX + 22, CY0 + 264, SI(lab[rp_evs[last].kind & 7]), C_CREAM, C_BLACK, 1);
+            }
+            rectfill(0, 452, 640, 28, C_BLACK);
+            text_ctr(320, 458, done ? S(rp_keys2) : S(rp_keys), C_YELLOW, 2);
+            gfx_dirty(STAT_H, 480);
+        }
+        frame_present();
+        kbd_edges();
+        if (kpress[SC_R]) { again = 1; continue; }
+        if (kpress[SC_ESC] && done) break;
+        if (kpress[SC_SPACE] || kpress[SC_ENTER] || kpress[SC_ESC]) { if (done) break; done = 1; }
+    }
+    map_close();
+    return 0;
+}

@@ -101,7 +101,7 @@ static void place_ship(u8 *ix, int type, const s16 *form)
     ix[SH_PING] = rnd() & 31;
 }
 
-void convoy_spawn(void)
+static void convoy_spawn_(void)
 {
     int i, b;
     u16 cross;
@@ -141,6 +141,15 @@ void convoy_spawn(void)
     for (b = 0; b < cs_ne && b < 4; b++)
         place_ship(ships[i + b], rnd() < 110 ? T_TORPBOAT : T_DESTROYER, form_escort[b]);
 }
+/* a random mission's convoy comes from its code's seed, whatever happened before (mission codes) */
+void convoy_spawn(void)
+{
+    u16 keep = rnd_state;
+    if (game_mode == GM_RAND && mis_seed) rnd_state = (u16)(mis_seed ^ (conv_num + 1) * 0x9E37u) | 1;
+    convoy_spawn_();
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "convoy %d at %u,%u head %d\n", conv_num, OX(conv_obj), OY(conv_obj), conv_head);
+    if (game_mode == GM_RAND && mis_seed) rnd_state = keep;
+}
 
 /* the radio report of the convoy; scout = 1: a recce plane's repeat with the range */
 static void msg_convoy(int scout)
@@ -166,6 +175,17 @@ static void msg_convoy(int scout)
     snd_play(FX_BEEP, PAN_C);
 }
 
+/* a convoy ship went over the edge of the area: when that was the last merchant afloat of a
+   reported convoy, the radio says so, once (EP, his wish 2026-12-24); the old report goes */
+static void conv_left(void)
+{
+    int i;
+    if (game_mode == GM_TUT || !(rc_t & 0x8000)) return;
+    for (i = 0; i < CONV_SLOTS; i++)
+        if (ships[i][SH_TYPE] && ships[i][SH_TYPE] < T_DESTROYER && ships[i][SH_STATE] != ST_SINK) return;
+    rc_t = 0;
+    post_msg(S(s_radio), 1); msg_append(S(r_cgone));
+}
 static void convoy_tick(void)
 {
     int i;
@@ -185,6 +205,19 @@ static void convoy_tick(void)
         if (!conv_seen && game_mode != GM_TUT && (rc_t & 0x8000)) {
             int now = clk_hour * 60 + clk_min, then = ((rc_t >> 8) & 0x7F) * 60 + (rc_t & 255);
             if ((now - then + 1440) % 1440 >= 30) msg_convoy(1);
+        }
+    }
+    if (getenv("THEDEEP_CGONE")) {      /* test: the reported convoy is put 1.5 km from the east edge, eastbound */
+        static int moved;
+        if (!moved) {
+            moved = 1;
+            rc_t |= 0x8000;
+            for (i = 0; i < CONV_SLOTS; i++) if (ships[i][SH_TYPE]) {
+                W16(ships[i], 3) = W16(ships[i], 3) - OX(conv_obj) + 63900;
+                W16(ships[i], 6) = W16(ships[i], 6) - OY(conv_obj) + 30000;
+                ships[i][SH_HEAD] = ships[i][SH_THEAD] = 64;
+            }
+            W16(conv_obj, 3) = 63900; W16(conv_obj, 6) = 30000; conv_head = cs_base = 64;
         }
     }
     move_obj(conv_obj, conv_head, mulfrac(conv_spd, 132));
@@ -242,6 +275,8 @@ static void ship_sinking(u8 *ix)
 /* IY = enemy ship, fatally hit by us: she counts at once, with her tons (EP 288); 0x5A = counted */
 void own_kill(u8 *iy)
 {
+    if (iy[SH_LOST] != 0x5A && !ty_flag(iy, TF_ALLY))   /* once, at the fatal hit */
+        rp_event(iy[SH_TYPE] < T_DESTROYER || iy[SH_TYPE] == T_HOSP ? RPE_MERCH : RPE_WAR, OX(iy), OY(iy), iy[SH_TYPE]);
     iy[SH_STATE] = ST_SINK;
     iy[SH_SINK] = 0;
     score_t += iy[SH_TONS];
@@ -449,7 +484,12 @@ static void ship_tick(u8 *ix, int slot)
     }
     ship_seen_check(ix);
     if (ix[SH_STATE] == ST_SINK) { ship_sinking(ix); return; }
-    if (outchk(OX(ix)) || outchk(OY(ix))) { ix[SH_TYPE] = 0; return; }
+    if (outchk(OX(ix)) || outchk(OY(ix))) {     /* over the edge of the area: gone */
+        int merch = slot < CONV_SLOTS && ix[SH_TYPE] < T_DESTROYER;
+        ix[SH_TYPE] = 0;
+        if (merch) conv_left();
+        return;
+    }
     hull_touch(ix);
     if (ty_flag(ix, TF_ALLY)) { ally_tick(ix, slot); return; }
     if (ix[SH_TYPE] == T_HOSP) { hosp_tick(ix); return; }
@@ -498,6 +538,7 @@ void dcs_tick(void)
 void add_damage(int pts) { add_damage_z(pts, -1); }
 void add_damage_z(int b, int sec)
 {
+    if (b >= 10) rp_event(RPE_HIT, sub_x, sub_y, b);   /* attacks, not the strain of depth or a scrape */
     int c, e;
     alarm_t = ALARM_T;
     if (difficulty == 0) { b >>= 1; if (!b) b = 1; }
@@ -614,7 +655,8 @@ void fire_torpedo(void)
     for (i = 0; i < MAX_TORP; i++) if (!torps[i][0]) { ix = torps[i]; break; }
     if (!ix) return;
     *tube = 0;
-    if (reserve) { if (game_mode != GM_TUT) reserve--; *tube = 180; }   /* training: spares never run out (EP 291) */
+    if (reserve) { if (game_mode != GM_TUT) reserve--; *tube = 180; }
+    rp_event(RPE_TORP, sub_x, sub_y, sub_head >> 8);   /* training: spares never run out (EP 291) */
     ix[0] = 1;
     memcpy(ix + 2, sub_obj + 2, 6);
     dir = sub_head;                          /* always the bow tubes' way, wherever you look (his choice, EP 238) */

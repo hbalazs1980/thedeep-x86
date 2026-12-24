@@ -105,6 +105,7 @@ void mission_tick(void)
             mis_result = 2; post_msg(S(m_rcnatk), 2); return;
         }
         if (!objective_done() || game_mode == GM_TUT) return;
+        rp_event(RPE_MAIN, sub_x, sub_y, 0);
         if (mis_rec[MR_FLAGS] & 1) { mis_state = 1; post_msg(S(m_objok), 3); bonus_start(); return; }
     } else if (!docked) {
         if (game_mode == GM_TUT) return;

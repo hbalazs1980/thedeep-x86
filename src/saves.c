@@ -36,6 +36,7 @@ static int career_write(void)
     fwrite(car_magic, 4, 1, f);
     car_io(f, 1);
     car_tail(f, 1);
+    jr_io(f, 1);
     return wdone(f);
 }
 /* a save that failed is not passed over in silence (Amiga deep test 2026-12-24):
@@ -60,7 +61,7 @@ int career_load(void)
     int ok = 0;
     if (!f) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, car_magic, 4)) ok = car_io(f, 0);
-    if (ok) car_tail(f, 0);
+    if (ok) { car_tail(f, 0); jr_io(f, 0); }
     fclose(f);
     car_cap[sizeof car_cap - 1] = 0;
     if (ok && mis_no >= NMIS) ok = 0;        /* a finished career cannot be continued */
@@ -289,6 +290,7 @@ int career_new(void)
     car_id = (rnd() | (rnd() << 8)) | 1;
     mis_no = car_rank = car_medals = 0;
     car_bonus = 0;
+    jr_reset();
     car_tons = car_ships = 0;
     memset(car_log, 0, sizeof car_log);
     career_save();
@@ -410,6 +412,7 @@ static int car_slot_write(int n)
     fwrite(&h, sizeof h, 1, f);
     car_io(f, 1);
     car_tail(f, 1);
+    jr_io(f, 1);
     return wdone(f) ? n : 0;
 }
 /* JÁTÉKÁLLÁS MENTÉSE in the main menu: the current career (THEDEEP.CAR) into a slot;
@@ -455,7 +458,7 @@ int menu_load_slot(void)
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = 1;
     if (ok && !(h.mode & SM_CAR)) { fclose(f); return game_load(n) ? 2 : -1; }
     if (ok) ok = car_io(f, 0);
-    if (ok) car_tail(f, 0);
+    if (ok) { car_tail(f, 0); jr_io(f, 0); }
     fclose(f);
     car_cap[sizeof car_cap - 1] = 0;
     if (!ok) return -1;
@@ -479,6 +482,8 @@ int game_save(int n)
     car_tail(f, 1);
     bonus_io(f, 1);
     rlog_io(f, 1);
+    rp_io(f, 1);
+    jr_io(f, 1);
     if (!wdone(f)) return 0;
     if (game_mode == GM_CAREER) career_save();    /* the career travels with the save (two captains) */
     return 1;
@@ -492,7 +497,7 @@ int game_load(int n)
     slot_name(n, fn);
     if (!(f = fopen(fn, "rb"))) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = state_io(f, 0);
-    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); }
+    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); rp_io(f, 0); jr_io(f, 0); }
     fclose(f);
     if (!ok) return 0;
     car_cap[sizeof car_cap - 1] = 0;

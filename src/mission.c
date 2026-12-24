@@ -120,6 +120,7 @@ static int orders_page(void)
         sprintf(b, "%d%s", mis_no + 1, S(s_misn));
         text(584 - text_w(b, 2), 48, b, C_INK, 2);
     }
+    if (mc_line()) text(584 - text_w(mc_line(), 1), 54, mc_line(), C_INK, 1);   /* the mission code and the difficulty */
     hline(56, 584, 72, C_INK);
     ord_y = 82;
     text(64, ord_y, title, C_DRED, 2);
@@ -217,11 +218,13 @@ static void debrief_page(void)
         text_sh(320 - text_w(t, 2) / 2, 430, t, C_WHITE, C_BLACK, 2);
         text_sh(320 - text_w(u, 2) / 2, 450, u, bn_st == 3 ? C_YELLOW : C_LGREY, C_BLACK, 2);
     }
+    if (mc_line()) text_sh(320 - text_w(mc_line(), 2) / 2, 444, mc_line(), C_CREAM, C_BLACK, 2);
     text_sh(622 - text_w(S(s_space), 2), 282, S(s_space), C_YELLOW, C_BLACK, 2);
     scr_wait();
 }
 
 /* failed (out of time), court martial (hospital ship), boat lost -> 0 retry, 1 menu */
+static int fail_wait(int kind);
 static int fail_page(int kind)
 {
     if (kind == 3) {
@@ -236,7 +239,8 @@ static int fail_page(int kind)
         text_sh(320 - text_w(S(s_lost), 2) / 2, 330, S(s_lost), C_RED, C_BLACK, 2);
         text_sh(320 - text_w(S(s_fail), 2) / 2, 360, S(s_fail), C_WHITE, C_BLACK, 2);
         text_sh(320 - text_w(S(s_retry), 2) / 2, 440, S(s_retry), C_YELLOW, C_BLACK, 2);
-        return scr_wait();
+        if (rp_n >= 2) text_sh(320 - text_w(S(rp_fkey), 2) / 2, 410, S(rp_fkey), C_CREAM, C_BLACK, 2);
+        return fail_wait(kind);
     }
     else {
         music_play(TUNE_SAD);
@@ -246,7 +250,19 @@ static int fail_page(int kind)
         stat_lines(scr_row_y(6));
     }
     scr_ctext(23, 2, S(s_retry));
-    return scr_wait();
+    if (rp_n >= 2) scr_ctext(21, 1, S(rp_fkey));
+    return fail_wait(kind);
+}
+/* the failed / lost page: SPACE again, ESC menu, R the patrol replay (then the page again) */
+static int fail_wait(int kind)
+{
+    for (;;) {
+        frame_present();
+        kbd_edges();
+        if (kpress[SC_ESC]) return 1;
+        if (kpress[SC_SPACE] || kpress[SC_ENTER]) return 0;
+        if (kpress[SC_R] && rp_n >= 2) { page_close(); replay_show(); return fail_page(kind); }
+    }
 }
 
 /* ---------------------------------------------------------------- the flow */
@@ -263,7 +279,12 @@ static void mission_run(int resume)
         if (!resume) {
             if (game_mode == GM_CAREER) load_rec(mis_no);
             else if (game_mode == GM_TUT) load_rec(NMIS);
-            else if (game_mode == GM_RAND && !retry_f) random_mission();
+            if (game_mode != GM_RAND) mis_seed = 0;
+            else {                          /* the mission code page first; a retry plays the same code again */
+                if (!retry_f && !mcode_page()) return;
+                rnd_state = mis_seed ? mis_seed : 0x5A3C;
+                random_mission();
+            }
             if (getenv("THEDEEP_HOUR")) mis_rec[MR_HOUR] = atoi(getenv("THEDEEP_HOUR"));
             new_game();
             bonus_reset();
@@ -365,7 +386,10 @@ static int mission_end(void)
     music_play(TUNE_VICTORY);
     if (game_mode == GM_TUT) { tr_back = 1; train_done(); page_close(); return 1; }
     debrief_page();
+    page_close();
+    replay_show();                      /* the patrol, played back on the chart (his wish 2026-12-24) */
     if (game_mode != GM_CAREER) { page_close(); return 1; }
+    jr_award();                         /* the Jolly Roger, before mis_no moves on */
     career_award();
     career_save();
     hof_update();
