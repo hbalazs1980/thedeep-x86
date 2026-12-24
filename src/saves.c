@@ -26,15 +26,33 @@ static void car_tail(FILE *f, int wr)
     if (wr) fwrite(&car_bonus, sizeof car_bonus, 1, f);
     else if (fread(&car_bonus, sizeof car_bonus, 1, f) != 1) car_bonus = 0;
 }
-void career_save(void)
+/* a file written in full and closed without error (a write-protected or full disk fails here) */
+static int wdone(FILE *f) { int e = ferror(f); return (fclose(f) == 0) & !e; }
+/* the career, THEDEEP.CAR -> 0 if it could not be written */
+static int career_write(void)
 {
     FILE *f = fopen("THEDEEP.CAR", "wb");
-    if (!f) return;
+    if (!f) return 0;
     fwrite(car_magic, 4, 1, f);
     car_io(f, 1);
     car_tail(f, 1);
-    fclose(f);
+    return wdone(f);
 }
+/* a save that failed is not passed over in silence (Amiga deep test 2026-12-24):
+   SPACE tries again, ESC goes on without it */
+static int save_retry(int (*fn)(void))
+{
+    while (!fn()) {
+        scr_open(0);
+        scr_ctext(8, 3, S(s_saverr));
+        scr_ctext(10, 1, S(s_saverr2));
+        scr_ctext(23, 2, S(s_saverr3));
+        if (scr_wait()) { scr_close(); return 0; }
+        scr_close();
+    }
+    return 1;
+}
+void career_save(void) { save_retry(career_write); }
 int career_load(void)
 {
     FILE *f = fopen("THEDEEP.CAR", "rb");
@@ -76,11 +94,17 @@ static void hof_load(void)
     if (fread(hof, sizeof hof, 1, f) != 1) memset(hof, 0, sizeof hof);
     fclose(f);
 }
+static int hof_write(void)
+{
+    FILE *f = fopen("THEDEEP.HOF", "wb");
+    if (!f) return 0;
+    fwrite(hof, sizeof hof, 1, f);
+    return wdone(f);
+}
 static long hof_key(const hof_t *h) { return h->mis ? h->tons + 1L : 0; }
 void hof_update(void)
 {
     int i, j, k = -1;
-    FILE *f;
     hof_load();
     for (i = 0; i < 5; i++) if (hof[i].mis && hof[i].id == car_id) k = i;
     if (k < 0) { if (car_tons + 1L <= hof_key(&hof[4])) return; k = 4; }
@@ -89,8 +113,7 @@ void hof_update(void)
     for (i = 0; i < 4; i++)
         for (j = 0; j < 4 - i; j++)
             if (hof_key(&hof[j + 1]) > hof_key(&hof[j])) { hof_t t = hof[j]; hof[j] = hof[j + 1]; hof[j + 1] = t; }
-    f = fopen("THEDEEP.HOF", "wb");
-    if (f) { fwrite(hof, sizeof hof, 1, f); fclose(f); }
+    save_retry(hof_write);
 }
 void hof_show(void)
 {
@@ -387,8 +410,7 @@ static int car_slot_write(int n)
     fwrite(&h, sizeof h, 1, f);
     car_io(f, 1);
     car_tail(f, 1);
-    fclose(f);
-    return n;
+    return wdone(f) ? n : 0;
 }
 /* JÁTÉKÁLLÁS MENTÉSE in the main menu: the current career (THEDEEP.CAR) into a slot;
    0 = cancelled, -1 = no active career */
@@ -402,6 +424,8 @@ int career_save_slot(void)
 /* after a won career mission: the career is saved by itself, into the slot that
    already holds this captain's career save, else into a free slot; with all five
    taken the player picks one (ESC: no save). -> slot, 0 = none */
+static int as_slot;
+static int as_write(void) { return car_slot_write(as_slot) != 0; }
 int career_autosave(void)
 {
     slot_hdr h;
@@ -413,7 +437,8 @@ int career_autosave(void)
     if (!n) n = slot_page(4);
     if (!n) return 0;
     slot_last = n - 1;
-    return car_slot_write(n);
+    as_slot = n;
+    return save_retry(as_write) ? n : 0;
 }
 /* JÁTÉKÁLLÁS BETÖLTÉSE in the main menu: a game saved in a mission goes on there (2),
    a career saved in the menu becomes the current career and the player stays in
@@ -454,7 +479,7 @@ int game_save(int n)
     car_tail(f, 1);
     bonus_io(f, 1);
     rlog_io(f, 1);
-    fclose(f);
+    if (!wdone(f)) return 0;
     if (game_mode == GM_CAREER) career_save();    /* the career travels with the save (two captains) */
     return 1;
 }

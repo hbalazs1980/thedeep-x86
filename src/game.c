@@ -221,7 +221,7 @@ static int game_loop_run(void)
             int n, ld = kpress[SC_F2];
             n = slot_pick(ld);
             page_close();
-            if (n && !ld) post_msg(game_save(n) ? S(m_saved) : S(m_loaderr), 3);
+            if (n && !ld) post_msg(game_save(n) ? S(m_saved) : S(s_saverr), 3);
             else if (n) post_msg(game_load(n) ? S(m_loaded) : S(m_loaderr), 3);
             last_frame = frame_cnt; in_reset = 1;
             continue;

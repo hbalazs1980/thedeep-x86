@@ -23,7 +23,7 @@ EMM386 vagy más memóriakezelő mellett is fut. 8 MB-os gépen kb. 6,5 MB szaba
 <tr><td><b>THEDEEP.PIC</b></td><td>A festett képek (címkép, eligazítás, egyenruha, kiképzés, finálé): mindig csak az éppen látható van a memóriában.</td></tr>
 <tr><td><b>THEDEEP.MAP</b></td><td>A TAB térkép előre kiszámolt szárazföld- és mélységtáblája (2 MB). A játék nem tölti be: rajzoláskor a szükséges sorokat olvassa belőle.</td></tr>
 <tr><td>THEDEEP1.SAV … THEDEEP5.SAV</td><td>A mentett játékállások (F1). Az első mentéskor jönnek létre.</td></tr>
-<tr><td>THEDEEP.CAR</td><td>A karrier állása és hadinaplója. Magától mentődik: új karrier indításakor, minden sikeres küldetés után és karrier közben minden <kbd>F1</kbd> mentéskor.</td></tr>
+<tr><td>THEDEEP.CAR</td><td>A karrier állása és hadinaplója. Magától mentődik: új karrier indításakor, minden sikeres küldetés után és karrier közben minden <kbd>F1</kbd> mentéskor. Ha a karriert, a dicsőséglistát vagy az automatikus mentést nem lehet kiírni (írásvédett vagy betelt lemez), a játék megáll: „A MENTÉS NEM SIKERÜLT!”, a <kbd>SPACE</kbd> újra próbálja (közben levehető az írásvédelem, vagy helyet csinálhatsz), az <kbd>ESC</kbd> mentés nélkül megy tovább. Az <kbd>F1</kbd> mentés hibáját az üzenetsor írja ki.</td></tr>
 <tr><td>THEDEEP.HOF</td><td>A dicsőséglista (öt legjobb karrier).</td></tr>
 <tr><td>THEDEEP.KEY, THEDEEP.CFG</td><td>Az átdefiniált billentyűk és a menü beállításai (nyelv, nehézség, irányítás, zene, segítségek).</td></tr>
 </table>
@@ -63,7 +63,7 @@ It also runs beside EMM386 and other memory managers. On an 8 MB PC it needs abo
 <tr><td><b>THEDEEP.PIC</b></td><td>The painted pictures (title, briefing, uniform, training, finale): only the one on screen is kept in memory.</td></tr>
 <tr><td><b>THEDEEP.MAP</b></td><td>The precomputed land and depth table of the TAB chart (2 MB). The game does not load it: it reads the rows it needs while drawing.</td></tr>
 <tr><td>THEDEEP1.SAV … THEDEEP5.SAV</td><td>Saved games (F1), created at the first save.</td></tr>
-<tr><td>THEDEEP.CAR</td><td>The career and its patrol log. Saved by itself: at a new career, after every successful mission and at every <kbd>F1</kbd> save during a career.</td></tr>
+<tr><td>THEDEEP.CAR</td><td>The career and its patrol log. Saved by itself: at a new career, after every successful mission and at every <kbd>F1</kbd> save during a career. If the career, the hall of fame or the automatic save cannot be written (write-protected or full disk), the game stops: "SAVING FAILED!", <kbd>SPACE</kbd> tries again (meanwhile you can remove the write protection or make room), <kbd>ESC</kbd> goes on without saving. A failed <kbd>F1</kbd> save is reported on the message line.</td></tr>
 <tr><td>THEDEEP.HOF</td><td>The hall of fame (the five best careers).</td></tr>
 <tr><td>THEDEEP.KEY, THEDEEP.CFG</td><td>Redefined keys and the menu settings (language, difficulty, controls, music, aids).</td></tr>
 </table>

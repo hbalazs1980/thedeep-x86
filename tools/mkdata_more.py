@@ -52,6 +52,11 @@ def export_strings(G, write):
                ('s_dock', 'D:', 'D:'),
                ('s_noact', 'CSAK AKTÍV KARRIER ESETÉN LEHETSÉGES', 'ONLY POSSIBLE WITH AN ACTIVE CAREER'),
                ('s_cyes', 'ÚJ KARRIER INDÍTÁSA', 'START A NEW CAREER'),
+               ('s_saverr', 'A MENTÉS NEM SIKERÜLT!', 'SAVING FAILED!'),
+               ('s_saverr2', 'ÍRÁSVÉDETT VAGY BETELT A LEMEZ?', 'DISK WRITE-PROTECTED OR FULL?'),
+               ('s_saverr3', 'SPACE: ÚJRA   ESC: MENTÉS NÉLKÜL', 'SPACE: TRY AGAIN   ESC: WITHOUT SAVING'),
+               ('h_o8a', 'SÜLLYESSZ EL ', 'SINK '),
+               ('h_o8b', ' OLASZ TENGERALATTJÁRÓT!', ' ITALIAN SUBMARINES!'),
                ('s_cwarn', 'MENTÉS NÉLKÜL A MOSTANI KARRIER ELVÉSZ!', 'THE CURRENT CAREER IS LOST IF NOT SAVED!'),
                # bonus tasks and the bonus-only decorations (EP design 2026-12-21; final texts from the EP build)
                ('bt_0', 'SÜLLYESZD EL A KÍSÉRŐT IS!', 'SINK THE ESCORT TOO!'),

@@ -200,6 +200,7 @@ static void help_task(void)
     else {
         strcpy(b, SI(objs[mis_rec[MR_TYPE] % 9]));
         if (mis_rec[MR_TYPE] == MT_TANK || mis_rec[MR_TYPE] == MT_DEST) sprintf(b + strlen(b), "%d", mis_rec[MR_GOAL]);   /* goal number (EP 286) */
+        if (mis_rec[MR_TYPE] == MT_SUB && mis_rec[MR_GOAL] > 1) sprintf(b, "%s%d%s", S(h_o8a), mis_rec[MR_GOAL], S(h_o8b));   /* mission 18: two of them (Amiga deep test) */
     }
     scr_text(3, 1, 1, b);
     if (game_mode != GM_FREE && game_mode != GM_TUT) {
