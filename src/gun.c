@@ -121,7 +121,7 @@ void fire_gun(void)
     u16 d;
     if ((sub_depth >> 8) >= 6) { post_msg(S(m_gsurf), 3); return; }
     if (!gun_ammo) { post_msg(S(m_gammo), 3); return; }
-    gun_ammo--;
+    if (game_mode != GM_TUT || gun_ammo > 1) gun_ammo--;   /* training: the last shell stays (EP 291) */
     snd_play(FX_GUN, PAN_C);
     fired_t = 40;                       /* gunfire is heard by the escorts */
     gd_fl = 6;

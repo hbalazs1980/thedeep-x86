@@ -949,7 +949,7 @@ static void harbour_draw(int zm)
     pw = (int32_t)16 * 10432 * zm * 13 / 10 / d8;  /* 40.75 px per m at d8 = 1, x256; 1.3 x wide, and a */
     ph = pw / 2;                                /* 4 m height unit 2/3 of a width unit: 2.7 x high */
     if (pw < 64) return;                  /* under a quarter pixel a unit: too far to matter */
-    x = ((int32_t)xc << 8) - 28 * pw;
+    x = (int32_t)xc * 256 - 28 * pw;
     u0 = (int)(pw >> 8); if (u0 < 1) u0 = 1;
     for (k = 0; k < (int)(sizeof hb_el / sizeof hb_el[0]); k++) {
         int kind = hb_el[k][2], xa = (int)(x >> 8), xb = (int)((x + hb_el[k][0] * pw) >> 8), xx;
@@ -1311,13 +1311,15 @@ static void sea_load(void)
         for (l = 0; l < 4; l++) {
             int n = (ST_N >> l) * (ST_N >> l);
             sea_mip[l] = malloc(n);
-            if (!sea_mip[l] || fread(sea_mip[l], 1, n, f) != (size_t)n) { sea_mip[0] = NULL; break; }
+            if (!sea_mip[l] || fread(sea_mip[l], 1, n, f) != (size_t)n) { while (l >= 0) { free(sea_mip[l]); sea_mip[l--] = NULL; } break; }
         }
     }
     if (f) fclose(f);
-    if (!sea_mip[0]) {   /* no file: a flat sea */
-        memset(sea_fallback, 96, sizeof sea_fallback);
-        for (l = 0; l < 4; l++) sea_mip[l] = sea_fallback;
+    if (!sea_mip[0]) {   /* no file (or short): a flat sea, as big as the largest level is indexed */
+        u8 *flat = malloc(ST_N * ST_N);
+        if (!flat) { memset(sea_fallback, 96, sizeof sea_fallback); flat = sea_fallback; }
+        else memset(flat, 96, ST_N * ST_N);
+        for (l = 0; l < 4; l++) sea_mip[l] = flat;
     }
 }
 static int sea_reff(int r) { return zoom ? r / 4 : r; }

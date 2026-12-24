@@ -614,7 +614,7 @@ void fire_torpedo(void)
     for (i = 0; i < MAX_TORP; i++) if (!torps[i][0]) { ix = torps[i]; break; }
     if (!ix) return;
     *tube = 0;
-    if (reserve) { reserve--; *tube = 180; }
+    if (reserve) { if (game_mode != GM_TUT) reserve--; *tube = 180; }   /* training: spares never run out (EP 291) */
     ix[0] = 1;
     memcpy(ix + 2, sub_obj + 2, 6);
     dir = sub_head;                          /* always the bow tubes' way, wherever you look (his choice, EP 238) */

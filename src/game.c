@@ -181,6 +181,7 @@ static void draw_frame(void)
     msg_draw();
 }
 
+static int autowin_n;
 static int game_loop_run(void);
 /* the chart's buffers and the MAP file are freed when a mission ends with the TAB chart open (Amiga deep test) */
 int game_loop(void)
@@ -251,6 +252,9 @@ static int game_loop_run(void)
         screw_tick();
         alarm_tick();
         mission_tick();
+        if (getenv("THEDEEP_AUTOWIN") && game_mode != GM_TUT && ++autowin_n > 150) {   /* test: every mission won after 3 s (career walk) */
+            autowin_n = 0; score_n = 3; score_t = 120; mis_elapsed = 8 * 60; mis_result = 1;
+        }
         if (mis_result) return mis_result;
         frame_present();
     }
