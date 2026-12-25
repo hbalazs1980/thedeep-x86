@@ -61,7 +61,8 @@ void sup_apply(void)
 #define NP 64                   /* 16 greys from ink to paper: palette 64..79 (no sky on this page) */
 static int nw_x0, nw_x1;
 
-/* the headline that fits first: 0 lost .. 9 nothing sunk */
+/* the headline that fits first (EP 299 final): 0 lost, 1 coast, 2 >= 3 merchants, 3 Italian sub, 4 escort,
+   5 landing, 6 rescue, 7 recon, 8 blockade run, 9 1-2 merchants (or only schooners or other ships), 10 nothing */
 static int nw_kind(int lost)
 {
     int merch = kills[T_FREIGHTER] + kills[T_TANKER], t = mis_rec[MR_TYPE];
@@ -70,14 +71,13 @@ static int nw_kind(int lost)
     if (merch >= 3) return 2;
     if (kills[T_ESUB]) return 3;
     if (kills[T_DESTROYER] + kills[T_TORPBOAT]) return 4;
-    if (game_mode == GM_CAREER || game_mode == GM_RAND) {
-        if (t == MT_LAND || t == MT_RESC) return 5;
-        if (t == MT_RECON) return 6;
-        if (t == MT_RUN) return 7;
-    }
-    return score_n ? 8 : 9;
+    if (t == MT_LAND) return 5;
+    if (t == MT_RESC) return 6;
+    if (t == MT_RECON) return 7;
+    if (t == MT_RUN) return 8;
+    return score_n ? 9 : 10;
 }
-static const u8 nw_photo[10] = {0, 1, 2, 3, 3, 4, 4, 4, 2, 5};
+static const u8 nw_photo[11] = {0, 1, 2, 3, 3, 4, 4, 4, 4, 2, 5};
 
 /* words over lines of at most w pixels at scale sc, from y; -> the y under the last line */
 static int nw_wrap(int x, int y, int w, const char *s, int sc, int lh, int draw)
@@ -170,10 +170,27 @@ void news_page(int lost)
     text(nw_x0 + 4, 14, b, NP, 1);
     text(nw_x1 - 4 - text_w(S(nw_price), 1), 14, S(nw_price), NP, 1);
     nw_rule(25, 1);
-    text_ctr(320, 30, S(nw_name), NP, 4);
+    {                                   /* the masthead: letter-spaced at scale 4 over the full width */
+        const char *m = S(nw_name);
+        int n = 0, i2, w = 0, sc = 4, gap, xx;
+        const char *q;
+        char c2[2] = {0, 0};
+        for (q = m; *q; q++) if (*q != ' ') { c2[0] = *q; w += text_w(c2, sc); } else n++;
+        while (sc > 2 && w > nw_x1 - nw_x0 - 40) {            /* too long even unspaced: smaller */
+            sc--; w = 0;
+            for (q = m; *q; q++) if (*q != ' ') { c2[0] = *q; w += text_w(c2, sc); }
+        }
+        gap = n ? (nw_x1 - nw_x0 - 40 - w) / n : 0;
+        if (gap > 7 * sc) gap = 7 * sc;
+        xx = 320 - (w + gap * n) / 2;
+        for (i2 = 0; m[i2]; i2++) {
+            if (m[i2] == ' ') { xx += gap; continue; }
+            c2[0] = m[i2]; text(xx, 30 + (4 - sc) * 4, c2, NP, sc); xx += text_w(c2, sc);
+        }
+    }
     nw_rule(66, 2); nw_rule(70, 1);
     /* the headline */
-    y = nw_head(78, SI(S_nw_h0 + k));
+    y = nw_head(78, SI(S_nw_h0 + k * 3));
     nw_rule(y + 2, 1);
     y += 10;
     /* the photo and its caption */
@@ -185,19 +202,15 @@ void news_page(int lost)
     yr = y;
     {
         int cw = nw_x1 - x - 4;
-        if (lost) yr = nw_wrap(x, yr, cw, S(nw_lost), 2, 19, 1) + 8;
-        else if (score_t) {                 /* the sub-headline: the tonnage */
-            sprintf(v, "%ld", (long)score_t * 100);
-            snprintf(b, sizeof b, "%s%s", v, S(nw_sub));
-            yr = nw_wrap(x, yr, cw, b, 2, 19, 1) + 8;
-        } else yr = nw_wrap(x, yr, cw, k >= 5 && k <= 7 ? S(nw_spec) : S(nw_none), 2, 19, 1) + 8;
-        if (score_n || !lost) {             /* the figures, a little table */
-            sprintf(v, "%d", score_n); nw_row(x, &yr, cw, S(nw_ships), v);
-            sprintf(v, "%ld%s", (long)score_t * 100, S(nw_brt)); nw_row(x, &yr, cw, S(nw_tons), v);
-        }
-        if (air_k) { sprintf(v, "%d", air_k); nw_row(x, &yr, cw, S(nw_air), v); }
-        if (ct_count()) { sprintf(v, "%d", ct_count()); nw_row(x, &yr, cw, S(nw_coast), v); }
-        if (!lost) yr = nw_wrap(x, yr + 8, cw, S(nw_cens), 1, 11, 1);
+        snprintf(b, sizeof b, "%s %s", SI(S_nw_a0 + k * 3), SI(S_nw_b0 + k * 3));     /* the deck under the headline */
+        yr = nw_wrap(x, yr, cw, b, 2, 19, 1) + 8;
+        if (score_n) {                      /* the figures, a little table */
+            sprintf(v, "%d%s", score_n, S(nw_s2)); nw_row(x, &yr, cw, S(nw_s1), v);
+            sprintf(v, "%ld%s", (long)score_t * 100, S(nw_s3)); nw_row(x, &yr, cw, "", v);
+        } else if (!lost) { text(x, yr, S(nw_s0), NP, 1); yr += 12; text(x, yr, S(nw_s0b), NP, 1); yr += 12; }
+        if (air_k) { sprintf(v, "%d", air_k); nw_row(x, &yr, cw, S(nw_s4), v); }
+        if (ct_count()) { sprintf(v, "%d", ct_count()); nw_row(x, &yr, cw, S(nw_s5), v); }
+        if (!lost) { text(x, yr + 4, S(nw_s6), NP, 1); yr += 16; }   /* the censor */
     }
     /* the supply balance of the career (from the 3rd won mission) */
     y = 470 - 72;
@@ -205,13 +218,19 @@ void news_page(int lost)
         int bw = 300, bx = nw_x0 + 6, by = y + 22, f = bw * pc / 100;
         nw_rule(y - 4, 1);
         sprintf(v, "%d %%", pc);
-        snprintf(b, sizeof b, "%s%s", S(nw_sup), v);
+        snprintf(b, sizeof b, "%s%s", S(nw_l), v);
         text(bx, y + 2, b, NP, 2);
         rect(bx, by, bw, 14, NP);
         for (i = 1; i < f; i++) if (i & 1) { int j; for (j = 1; j < 13; j++) if ((i + j) & 1) pset(bx + i, by + j, NP); }
         rectfill(bx + 1, by + 1, f > 1 ? f - 1 : 0, 2, NP);
         for (i = 25; i < 100; i += 25) vline(bx + bw * i / 100, by - 3, by, NP);
-        nw_wrap(bx + bw + 14, by - 2, nw_x1 - bx - bw - 18, pc >= 75 ? S(nw_s0) : pc <= 50 ? S(nw_s2) : S(nw_s1), 1, 11, 1);
+        nw_wrap(bx + bw + 14, by - 2, nw_x1 - bx - bw - 18, pc >= 75 ? S(nw_e0) : pc <= 50 ? S(nw_e2) : S(nw_e1), 1, 11, 1);
+    } else {                            /* a notice of the island under siege fills the corner */
+        const char *f = (mis_no & 1) ? S(nw_f2) : S(nw_f1);
+        int fw = text_w(f, 2) + 24, fx = nw_x0 + 6;
+        nw_rule(y - 4, 1);
+        rect(fx, y + 6, fw, 30, NP); rect(fx + 2, y + 8, fw - 4, 26, NP);
+        text(fx + 12, y + 13, f, NP, 2);
     }
     text(nw_x1 - 4 - text_w(S(s_space), 1), 456, S(s_space), NP + 4, 1);
     gfx_all_dirty();

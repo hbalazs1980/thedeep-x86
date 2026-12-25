@@ -17,6 +17,7 @@
 #define SC_SHOWN 2
 #define SC_STOP 4
 #define SC_TOLD 8
+#define SC_WAIT 16              /* skips her first gun turn: first shot 8-16 s after the gun shows (EP 299 final) */
 static u16 sc_t = 20 * 60;              /* [S] game seconds to the next look */
 extern s8 pr_l, pr_a;
 extern u8 pr_run, pr_msg;
@@ -92,8 +93,9 @@ void sc_spawn_tick(void)
 static void sc_unmask(u8 *ix)
 {
     if (ix[SH_TIMER] & SC_SHOWN) return;
-    ix[SH_TIMER] |= SC_SHOWN | SC_TOLD;
+    ix[SH_TIMER] |= SC_SHOWN | SC_TOLD | SC_WAIT;
     game_msg(S(sc_gun), 2);
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "schooner unmasks at %lu\n", (unsigned long)clk_sec);
     time_scale = 0;
 }
 
@@ -114,7 +116,9 @@ void sc_tick(u8 *ix)
     ship_move(ix);
     if ((f & SC_ARMED) && !(f & SC_SHOWN) && (sub_depth >> 8) < 6 && d < 1800) sc_unmask(ix);
     if (!(ix[SH_TIMER] & SC_SHOWN) || title_mode || (sub_depth >> 8) >= 7 || d > 3000 || ((clk_sec + ix[SH_PING]) & 7)) return;
+    if (ix[SH_TIMER] & SC_WAIT) { ix[SH_TIMER] &= ~SC_WAIT; return; }   /* the trap message can be read */
     snd_play(FX_FAR, pan_of_ship(ix));                /* the Q-ship's gun */
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "schooner fires at %lu\n", (unsigned long)clk_sec);
     ix[SH_FLASH] = 6;
     if (rnd() < 26) {
         add_damage_z(5, 1);

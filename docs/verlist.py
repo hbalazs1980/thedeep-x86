@@ -4,6 +4,12 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
+    ('179', '2026. 12. 25.', [
+        ('Újság: új főcímek két sor hírrel, letisztult számtáblázat, hirdetmény, ahol nincs mérleg (27.)', 'Newspaper: new headlines with two lines of story, a cleaner table of figures, a notice where there is no balance (27)'),
+        ('A csapdahajó első lövése 8–16 másodperccel a leleplezés után jön (27.)', 'The Q-ship fires her first shot 8–16 seconds after unmasking (27)'),
+        ('A 7., 10., 13., 19. és 24. küldetés eligazítása nem mondja meg a kísérők számát, mert a mérleg változtathat rajta (27.)', 'The briefings of missions 7, 10, 13, 19 and 24 do not give the number of escorts, as the balance can change it (27)'),
+        ('A szkúner és a parti üteg rajza a hajós fejezetben az Enterprise 128-as kézikönyvével azonos (13.)', 'The schooner and shore battery drawings in the ships chapter match the Enterprise 128 manual (13)'),
+    ]),
     ('171–177', '2026. 12. 25.', [
         ('Vitorlás szkúnerek és álcázott, visszalövő csapdahajók (13., 27.)', 'Sailing schooners and disguised Q-ships that fire back (13, 27)'),
         ('Nehéz fokozaton a kísérők párban vadásznak: az egyik hallgatózik, a másik csendben támad (27.)', 'On hard, escorts hunt in pairs: one listens, the other attacks silently (27)'),
