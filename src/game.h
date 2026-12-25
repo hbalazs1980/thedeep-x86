@@ -355,4 +355,15 @@ void jolly_page(void);
 void wx_reset(void);
 void wx_tick(void);
 void wx_io(FILE *f, int wr);
+/* torpedo analysis (tq.c) */
+extern u16 car_tf, car_th;
+void tq_reset(void);
+void tq_fire(int slot);
+void tq_track(int slot, const u8 *ix);
+void tq_end(int slot, int how, const u8 *ix);
+void tq_career(void);
+int tq_any(void);
+void tq_io(FILE *f, int wr);
+void tqc_io(FILE *f, int wr);
+void tq_page(void);
 #endif

@@ -239,7 +239,7 @@ static int fail_page(int kind)
         text_sh(320 - text_w(S(s_lost), 2) / 2, 330, S(s_lost), C_RED, C_BLACK, 2);
         text_sh(320 - text_w(S(s_fail), 2) / 2, 360, S(s_fail), C_WHITE, C_BLACK, 2);
         text_sh(320 - text_w(S(s_retry), 2) / 2, 440, S(s_retry), C_YELLOW, C_BLACK, 2);
-        if (rp_n >= 2) text_sh(320 - text_w(S(rp_fkey), 2) / 2, 410, S(rp_fkey), C_CREAM, C_BLACK, 2);
+        if (rp_n >= 2 || tq_any()) text_sh(320 - text_w(S(rp_fkey), 2) / 2, 410, S(rp_fkey), C_CREAM, C_BLACK, 2);
         return fail_wait(kind);
     }
     else {
@@ -250,7 +250,7 @@ static int fail_page(int kind)
         stat_lines(scr_row_y(6));
     }
     scr_ctext(23, 2, S(s_retry));
-    if (rp_n >= 2) scr_ctext(21, 1, S(rp_fkey));
+    if (rp_n >= 2 || tq_any()) scr_ctext(21, 1, S(rp_fkey));
     return fail_wait(kind);
 }
 /* the failed / lost page: SPACE again, ESC menu, R the patrol replay (then the page again) */
@@ -261,7 +261,7 @@ static int fail_wait(int kind)
         kbd_edges();
         if (kpress[SC_ESC]) return 1;
         if (kpress[SC_SPACE] || kpress[SC_ENTER]) return 0;
-        if (kpress[SC_R] && rp_n >= 2) { page_close(); replay_show(); return fail_page(kind); }
+        if (kpress[SC_R] && (rp_n >= 2 || tq_any())) { page_close(); replay_show(); tq_page(); return fail_page(kind); }
     }
 }
 
@@ -379,6 +379,7 @@ static int mission_end(void)
     engine_vol = 0;
     for (i = 0; i < 100; i++) { panel_draw(); frame_present(); }
     log_mission();
+    tq_career();                        /* torpedoes and hits of every career try */
     if (r >= 2) {
         if (fail_page(r)) { page_close(); return 1; }
         return 0;
@@ -388,6 +389,7 @@ static int mission_end(void)
     debrief_page();
     page_close();
     replay_show();                      /* the patrol, played back on the chart (his wish 2026-12-24) */
+    tq_page();                          /* then the torpedo analysis (EP 297) */
     if (game_mode != GM_CAREER) { page_close(); return 1; }
     jr_award();                         /* the Jolly Roger, before mis_no moves on */
     career_award();

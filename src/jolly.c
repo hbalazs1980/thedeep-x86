@@ -150,6 +150,10 @@ void jolly_page(void)
         text_sh(kx + 32, ky, t, C_CREAM, C_BLACK, 1);
     }
     if (car_cap[0]) text_sh(350 + 32, y + 44, car_cap, C_YELLOW, C_BLACK, 1);
+    if (car_tf) {   /* the career's torpedo hit rate (EP 297), rounded down */
+        sprintf(t, "%s: %u", S(jr_hit), (unsigned)(car_th * 100UL / car_tf));
+        text_sh(350 + 32, y + 66, t, C_CREAM, C_BLACK, 1);
+    }
     text_sh(622 - text_w(S(s_space), 2), 452, S(s_space), C_YELLOW, C_BLACK, 2);
     scr_wait();
 }

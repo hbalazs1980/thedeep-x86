@@ -585,7 +585,7 @@ static void torp_hit(u8 *ix, u8 *iy)
         ship_hit_at[(iy - ships[0]) / SH_SIZE] = a > 92 ? 92 : a < -92 ? -92 : (s8)a;
     }
     ix[0] = 0;
-    if (ix[11] & 1) { post_msg(S(m_dud), 3); return; }
+    if (ix[11] & 1) { tq_end((int)(ix - torps[0]) / TP_SIZE, 2, ix); post_msg(S(m_dud), 3); return; }
     snd_play(FX_BOOM, pan_of_ship(iy));
     iy[SH_FLASH] = 30;
     set_ping(iy, ix[8]);
@@ -593,13 +593,15 @@ static void torp_hit(u8 *ix, u8 *iy)
     game_msg(S(m_hit), 2);
     conv_alert = 1;
     fired_t = 30;
-    if (iy[SH_TYPE] != T_HOSP) {
-        u8 c = ix[11];
-        if (--iy[SH_HP]) {
-            if (!(c & 4)) return;
-            if (iy[SH_TYPE] >= T_DESTROYER) return;
-            if (--iy[SH_HP]) return;
+    {
+        int slot = (int)(ix - torps[0]) / TP_SIZE;
+        if (iy[SH_TYPE] != T_HOSP) {
+            u8 c = ix[11];
+            if (--iy[SH_HP]) {
+                if (!(c & 4) || iy[SH_TYPE] >= T_DESTROYER || --iy[SH_HP]) { tq_end(slot, 1, ix); return; }
+            }
         }
+        tq_end(slot, 7, ix);    /* torpedo analysis: hit and sunk */
     }
     own_kill(iy);
 }
@@ -613,9 +615,10 @@ static void torp_one(u8 *ix)
         if (!(ix[11] & 8) && ix[10] < 4570 / 256 - 1) { ix[11] |= 8; post_msg(S(m_errat), 3); }
     }
     move_obj(ix, ix[8], 5933);
-    if (land_obj(ix)) { ix[0] = 0; post_msg(S(m_tshore), 3); return; }
-    if (W16(ix, 9) < 23) { ix[0] = 0; post_msg(S(m_miss), 3); return; }
+    if (land_obj(ix)) { ix[0] = 0; tq_end((int)(ix - torps[0]) / TP_SIZE, 5, ix); post_msg(S(m_tshore), 3); return; }
+    if (W16(ix, 9) < 23) { ix[0] = 0; tq_end((int)(ix - torps[0]) / TP_SIZE, 3, ix); post_msg(S(m_miss), 3); return; }
     W16(ix, 9) -= 23;
+    tq_track((int)(ix - torps[0]) / TP_SIZE, ix);
     for (i = 0; i < MAX_SHIPS; i++) {
         u8 *iy = ships[i];
         u16 d, r;
@@ -669,6 +672,7 @@ void fire_torpedo(void)
     b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 26 / 100;   /* a damaged torpedo room: +1 % per 10 % missing, up to +10 % (as the EP) */
     if (rnd() < b) c |= 2;
     ix[11] = c;
+    tq_fire((int)(ix - torps[0]) / TP_SIZE);
     fired_t = 60;
     peri_rel = 0;                            /* the view swings ahead to watch it run */
     game_msg(S(m_fire), 1);

@@ -133,6 +133,7 @@ void apply_mission(void)
     if (game_mode == GM_TUT) les_init();
     rp_reset();                 /* the replay's track starts here */
     wx_reset();                 /* the first weather look after 90 minutes */
+    tq_reset();                 /* the torpedo analysis of this mission */
     if (getenv("THEDEEP_RPDEMO")) { void rp_demo(void); rp_demo(); replay_show(); plat_shutdown(); exit(0); }
 }
 
@@ -405,7 +406,10 @@ static void scene_test(const char *arg)
         in_reset = 1; sub_spd = 0x400; telegraph = 3;
         if (getenv("THEDEEP_TELE")) { telegraph = atoi(getenv("THEDEEP_TELE")); sub_spd = atoi(getenv("THEDEEP_SPD") ? getenv("THEDEEP_SPD") : "0"); }   /* test: engine order, speed */
         if (getenv("THEDEEP_BAL")) ballast = atoi(getenv("THEDEEP_BAL"));   /* test: ballast (128 = neutral) */
-        game_loop(); return;
+        if (getenv("THEDEEP_TQPAGE")) { game_mode = GM_FREE; car_tf = 31; car_th = 12; tq_reset(); }   /* test: the torpedo analysis after the scene */
+        game_loop();
+        if (getenv("THEDEEP_TQPAGE")) { void tq_fake(int); game_mode = GM_CAREER; if (getenv("THEDEEP_TQFAKE")) tq_fake(atoi(getenv("THEDEEP_TQFAKE"))); tq_career(); tq_page(); }
+        return;
     }
     if (getenv("THEDEEP_BENCH")) {   /* render n frames flat out, print the time of each part */
         static const char *nm[12] = {"motion", "sky+sea", "clouds/sun", "land", "ships", "roll/wash", "overlay", "panel+status", "present", "panel copy", "dials", "chart"};
@@ -533,7 +537,9 @@ int main(void)
     if (getenv("THEDEEP_WXSIM")) { void wx_sim(int); wx_sim(atoi(getenv("THEDEEP_WXSIM"))); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_JOLLY")) {  /* test: "merchants warships planes specials bonus" */
         int v[5] = {0, 0, 0, 0, 0};
-        sscanf(getenv("THEDEEP_JOLLY"), "%d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4);
+        int tf = 0, th = 0;
+        sscanf(getenv("THEDEEP_JOLLY"), "%d %d %d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4, &tf, &th);
+        car_tf = tf; car_th = th;
         car_jr.merch = v[0]; car_jr.war = v[1]; car_jr.air = v[2]; car_jr.spec = v[3]; car_jr.bonus = v[4];
         strcpy(car_cap, "J. ASHDOWN");
         jolly_page(); plat_shutdown(); return 0;
