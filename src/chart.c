@@ -469,6 +469,7 @@ static void markers(void)
        the chart aids say (real charts show them too) */
     for (i = 0; i < LIGHT_N; i++) if (map_xy(light_tab[i].x, light_tab[i].y, &sx, &sy)) sym_light(sx, sy);
     ct_chart(map_xy);           /* targets on the coast: a red bar, always (EP 298) */
+    sp_chart(map_xy);           /* special operations: net, lane, mines, ring (EP 303) */
     /* patrol point: a white ring */
     if (wp_pos(&wx, &wy) && map_xy(wx, wy, &sx, &sy)) sym_patrol(sx, sy);
     /* special mission meeting point: ring with a dot */

@@ -46,7 +46,7 @@ enum {
 enum { A_FASTER, A_SLOWER, A_LEFT, A_RIGHT, A_UP, A_DOWN, A_FLOOD, A_BLOW, A_ENGINE, A_COMPR,
        A_FIRE, A_TDEPTH, A_GUN, A_MG, A_PERI, A_VLEFT, A_VRIGHT, A_AHEAD, A_ZOOM, A_BINO,
        A_EXT, A_MAP, A_SMAP, A_WARP, A_HELP, A_KEYS, A_DMG, A_RADIO1, A_RADIO2, A_RADIO3,
-       A_ECHO, A_RADAR, A_RADTX, A_ECHOTOG, A_WARPDN, N_ACT };
+       A_ECHO, A_RADAR, A_RADTX, A_ECHOTOG, A_WARPDN, A_SPEC, N_ACT };
 extern u8 key_bind[N_ACT];
 extern const u8 key_default[N_ACT];
 extern u8 kpress[256];
@@ -299,6 +299,16 @@ void echo_show(void);
 #define CH_DOWN ((char)EQ_CH_DOWN)
 
 /* profiling (THEDEEP_BENCH) */
+/* special operations (EP 303): specop.c */
+extern u8 spec_op, sp_held;
+void tgt_delta(const u8 *ix, s16 *dx, s16 *dy);
+void ship_place(u8 *ix, int type, const s16 *form);
+int sp_harbour(void); int sp_mines(void); void sp_reset(void); int sp_lane(u16 *x, u16 *y, u8 *head);
+void sp_net_sub(u16 ox, u16 oy); int sp_net_torp(u16 ox, u16 oy, u16 x, u16 y);
+int sp_anchored(u8 *ix); int sp_patrol(u8 *ix); void sp_setup(void); void sp_key(void); void sp_tick(void);
+int brief_officer_t(const char *txt);
+void sp_rec_load(void); const char *sp_brief(void); extern u8 sp_marks; void sp_marks_load(void); void sp_mark_done(void);
+int sp_done(void); void sp_chart(int (*xy)(int, int, int *, int *)); int sp_left(void); void sp_io(FILE *f, int wr);
 extern u32 prof_acc[12], prof_last; extern int prof_on;
 u32 plat_us(void);
 static inline void PM(int i) { if (prof_on) { u32 t = plat_us(); prof_acc[i] += t - prof_last; prof_last = t; } }

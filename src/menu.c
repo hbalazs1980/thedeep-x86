@@ -286,15 +286,39 @@ static int save_menu(void)
     }
 }
 
+/* KÜLÖNLEGES BEVETÉSEK / SPECIAL OPERATIONS (EP 303): the six, a mark on those done -> 1 one chosen */
+static int spec_menu(void)
+{
+    int def[7], i, c = 0;
+    for (;;) {
+        sp_marks_load();
+        for (i = 0; i < 6; i++) {
+            snprintf(menu_raw[i], sizeof menu_raw[i], "%d. %s%s", i + 1, SI(S_sp_t1 + i), sp_marks >> i & 1 ? " *" : "");
+            def[i] = MS_RAW - i;
+        }
+        def[6] = S_s_mback;
+        c = menu_run(def, 7, S_sp_menu, c);
+        if (c < 0 || c == 6) return 0;
+        spec_op = c + 1;
+        return 1;
+    }
+}
+
 /* -> GM_* game mode chosen (mis_rec ready), or -1 back */
 static int mode_menu(void)
 {
-    static const int md[5] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_s_mback};
+    static const int md[6] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_sp_menu, S_s_mback};
     static const int cf[2] = {S_s_cyes, S_s_mback};
     int c = 0;
     for (;;) {
-        c = menu_run(md, 5, S_s_mmode, c);
-        if (c < 0 || c >= 4) return -1;
+        spec_op = 0;
+        c = menu_run(md, 6, S_s_mmode, c);
+        if (c < 0 || c >= 5) return -1;
+        if (c == 4) {               /* only with a running career (his wish 2026-12-25) */
+            if (!career_load() || mis_no >= NMIS) { post_msg(S(sp_nocar), 3); continue; }
+            if (spec_menu()) return GM_RAND;
+            continue;
+        }
         if (c == 0) { if (train_menu() >= 0) return GM_TUT; continue; }
         if (c == 1) { if (fp_menu() == 0) return GM_FREE; continue; }
         if (c == 2) return GM_RAND;
@@ -378,6 +402,7 @@ int main_menu(void)
         switch (id) {
         case -2: break;
         case S_s_mccont:
+            spec_op = 0;
             if (career_load()) { game_mode = GM_CAREER; return 1; }
             break;
         case S_s_mnew:

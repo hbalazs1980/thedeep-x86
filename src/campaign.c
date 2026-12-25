@@ -166,7 +166,7 @@ void news_page(int lost)
     for (y = 6; y < 468; y++)                          /* the grain of cheap paper */
         for (x = 20 + ((y * 41) & 15); x < 612; x += 13 + ((x * y) & 7)) fb[y * SCR_W + x] = NP + 14;
     /* the masthead */
-    snprintf(b, sizeof b, "%s, %s", S(nw_town), game_mode == GM_CAREER ? mis_date(mis_no) : mis_date(NMIS + 1));
+    snprintf(b, sizeof b, "%s, %s", S(nw_town), game_mode == GM_CAREER ? mis_date(mis_no) : spec_op ? SI(S_sp_d1 + spec_op - 1) : mis_date(NMIS + 1));
     text(nw_x0 + 4, 14, b, NP, 1);
     text(nw_x1 - 4 - text_w(S(nw_price), 1), 14, S(nw_price), NP, 1);
     nw_rule(25, 1);

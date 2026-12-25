@@ -111,7 +111,7 @@ static int orders_page(void)
 {
     char b[96], v[64];
     int t = mis_rec[MR_TYPE];
-    const char *txt = (const char *)brief_tab[lang][game_mode == GM_CAREER ? mis_no : game_mode == GM_RAND ? BR_RAND : BR_LES + tut_les];
+    const char *txt = spec_op ? sp_brief() : (const char *)brief_tab[lang][game_mode == GM_CAREER ? mis_no : game_mode == GM_RAND ? BR_RAND : BR_LES + tut_les];
     const char *title = txt, *date = txt + strlen(txt) + 1;
     desk_paper();
     text(64, 26, t_hq[lang], C_INK, 2);
@@ -120,7 +120,7 @@ static int orders_page(void)
         sprintf(b, "%d%s", mis_no + 1, S(s_misn));
         text(584 - text_w(b, 2), 48, b, C_INK, 2);
     }
-    if (mc_line()) text(584 - text_w(mc_line(), 1), 54, mc_line(), C_INK, 1);   /* the mission code and the difficulty */
+    if (mc_line() && !spec_op) text(584 - text_w(mc_line(), 1), 54, mc_line(), C_INK, 1);   /* the mission code and the difficulty */
     hline(56, 584, 72, C_INK);
     ord_y = 82;
     text(64, ord_y, title, C_DRED, 2);
@@ -132,7 +132,12 @@ static int orders_page(void)
     if (game_mode == GM_TUT) { paper_line(S(s_obj), "", C_INK); paper_line(les_goal(), "", C_DRED); goto done; }
     paper_line(S(s_obj), "", C_INK);
     /* objective (brfl ob_entry) */
-    if (t == MT_TONS || t == MT_FLEET) {
+    if (spec_op) {                      /* special operations (EP 303) */
+        static const u8 ng[6] = {3, 2, 4, 0, 2, 2};
+        const char *o = SI(spec_op == 5 ? S_sp_o2 : S_sp_o1 + spec_op - 1);
+        if (ng[spec_op - 1]) sprintf(v, "%d", ng[spec_op - 1]); else v[0] = 0;
+        paper_line(o, v, C_DRED);
+    } else if (t == MT_TONS || t == MT_FLEET) {
         sprintf(v, "%d%s", mis_rec[MR_GOAL] * 1000, S(o_brt));
         paper_line(t == MT_FLEET ? S(o_fleet) : S(o_tons), v, C_DRED);
     } else if (t == MT_TANK || t == MT_DEST || t == MT_SUB) {
@@ -178,7 +183,8 @@ static int briefing(void)
 {
     int id = game_mode == GM_TUT ? BR_LES + tut_les : game_mode == GM_FREE ? BR_FREE : game_mode == GM_RAND ? BR_RAND : mis_no;
     if (id >= N_BRIEF) id = BR_FREE;
-    if (brief_officer(id)) return 1;
+    if (spec_op) { if (brief_officer_t(sp_brief())) return 1; }
+    else if (brief_officer(id)) return 1;
     if (game_mode == GM_FREE) return 0;
     return orders_page();
 }
@@ -283,6 +289,7 @@ static void mission_run(int resume)
             if (game_mode == GM_CAREER) { load_rec(mis_no); sup_apply(); }   /* the supply balance (EP 299) */
             else if (game_mode == GM_TUT) load_rec(NMIS);
             if (game_mode != GM_RAND) mis_seed = 0;
+            else if (spec_op) { mis_seed = 0; sp_rec_load(); }    /* a special operation (EP 303) */
             else {                          /* the mission code page first; a retry plays the same code again */
                 if (!retry_f && !mcode_page()) return;
                 rnd_state = mis_seed ? mis_seed : 0x5A3C;
@@ -301,6 +308,7 @@ static void mission_run(int resume)
             title_mode = 0;
             page_close();
             apply_mission();
+            sp_setup();                 /* special operations: harbour, guards, mines (EP 303) */
             wx_vis();
             sky_prepare();
             if (getenv("THEDEEP_BTEST")) {    /* test: the main task done: 1 bonus told, 2 bonus done, 3 home with it */
@@ -395,6 +403,7 @@ static int mission_end(void)
     page_close();
     replay_show();                      /* the patrol, played back on the chart (his wish 2026-12-24) */
     tq_page();                          /* then the torpedo analysis (EP 297) */
+    sp_mark_done();                     /* a special operation done (EP 303) */
     news_page(0);                       /* then the paper (EP 299): career and random missions */
     if (game_mode != GM_CAREER) { page_close(); return 1; }
     jr_award();                         /* the Jolly Roger, before mis_no moves on */

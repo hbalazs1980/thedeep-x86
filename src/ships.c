@@ -39,7 +39,7 @@ int gun_limit(const u8 *iy)
 }
 
 void obj_delta(const u8 *ix, s16 *dx, s16 *dy) { *dx = dsub(OX(ix), sub_x); *dy = dsub(OY(ix), sub_y); }
-static void tgt_delta(const u8 *ix, s16 *dx, s16 *dy)
+void tgt_delta(const u8 *ix, s16 *dx, s16 *dy)
 {
     *dx = dsub(W16(ix, SH_TX), OX(ix));
     *dy = dsub(W16(ix, SH_TY), OY(ix));
@@ -82,7 +82,7 @@ static void rot_off(u8 h, s16 al, s16 ac, s16 *dx, s16 *dy)
     *dy = smul(ac, sin_a(h)) - smul(al, cos_a(h));
 }
 
-static void place_ship(u8 *ix, int type, const s16 *form)
+void ship_place(u8 *ix, int type, const s16 *form)
 {
     s16 dx, dy;
     ix[SH_TYPE] = type;
@@ -123,6 +123,10 @@ static void convoy_spawn_(void)
     default: OY(conv_obj) = 62600; OX(conv_obj) = cross; conv_head = 0; break;
     }
     conv_head += b;
+    {   /* special operations: the convoy keeps to its lane (EP 303) */
+        u16 lx, ly; u8 lh;
+        if (sp_lane(&lx, &ly, &lh)) { OX(conv_obj) = lx; OY(conv_obj) = ly; conv_head = lh; }
+    }
     cs_base = conv_head;
     conv_spd = ((rnd() & 3) + 7) << 8;
     if (mis_rec[MR_CSPD]) conv_spd = mis_rec[MR_CSPD] << 8;
@@ -138,10 +142,10 @@ static void convoy_spawn_(void)
         int t;
         if (cs_ft) { cs_ft--; t = T_TANKER; }
         else t = rnd() < 80 ? T_TANKER : T_FREIGHTER;
-        place_ship(ships[i], t, form_merchant[i]);
+        ship_place(ships[i], t, form_merchant[i]);
     }
     for (b = 0; b < cs_ne && b < 4; b++)
-        place_ship(ships[i + b], rnd() < 110 ? T_TORPBOAT : T_DESTROYER, form_escort[b]);
+        ship_place(ships[i + b], rnd() < 110 ? T_TORPBOAT : T_DESTROYER, form_escort[b]);
 }
 /* a random mission's convoy comes from its code's seed, whatever happened before (mission codes) */
 void convoy_spawn(void)
@@ -225,6 +229,7 @@ static void convoy_tick(void)
     conv_land();
     if (--conv_zig) return;
     conv_zig = 420;
+    if (sp_mines()) return;             /* on the lane: no zigzag (EP 303) */
     conv_head = cs_base + (s8)((rnd() & 31) - 16);
 }
 
@@ -236,7 +241,7 @@ void ships_tick(void)
     int i;
     if (fk_eng) fk_eng--;
     convoy_tick();
-    sc_spawn_tick();                    /* schooners (EP 299) */
+    if (!spec_op) sc_spawn_tick();      /* schooners (EP 299); none in the special operations */
     pair_tick();                        /* escorts working in pairs, hard (EP 299) */
     if (fired_t) fired_t--;
     for (i = 0; i < MAX_SHIPS; i++) if (ships[i][SH_TYPE]) ship_tick(ships[i], i);
@@ -293,6 +298,7 @@ static void merchant_tick(u8 *ix)
 {
     s16 dx, dy;
     s16 spd;
+    if (sp_anchored(ix)) return;        /* at anchor in the harbour (EP 303) */
     if (conv_alert) { speed_toward(ix, conv_spd + 0x300); ship_move(ix); return; }
     W16(ix, SH_TX) = OX(conv_obj) + S16(ix, SH_OFFX);
     W16(ix, SH_TY) = OY(conv_obj) + S16(ix, SH_OFFY);
@@ -354,6 +360,7 @@ void contact(u8 *ix)
 {
     u16 m;
     int b;
+    if (getenv("THEDEEP_TRACE")) fprintf(stderr, "contact slot %d dist %u\n", (int)(ix - ships[0]) / SH_SIZE, W16(ix, SH_DIST));
     ix[SH_LOST] = 0;
     m = W16(ix, SH_DIST) >> 4;
     b = (int)(rnd() & 7) - 4;
@@ -500,6 +507,7 @@ static void destroyer_tick(u8 *ix)
         ship_move(ix);
         return;
     }
+    if (sp_patrol(ix)) return;          /* a harbour guard on her beat (EP 303) */
     if (fk_eng) {
         W16(ix, SH_TX) = fk_x;
         W16(ix, SH_TY) = fk_y;
@@ -692,7 +700,11 @@ static void torp_one(u8 *ix)
         ix[8] += (s8)((rnd() & 15) - 7);
         if (!(ix[11] & 8) && ix[10] < 4570 / 256 - 1) { ix[11] |= 8; post_msg(S(m_errat), 3); }
     }
-    move_obj(ix, ix[8], 5933);
+    {
+        u16 ox = OX(ix), oy = OY(ix);
+        move_obj(ix, ix[8], 5933);
+        if (sp_net_torp(ox, oy, OX(ix), OY(ix))) { if (getenv("THEDEEP_TRACE")) fprintf(stderr, "torpedo in the net\n"); ix[0] = 0; tq_end((int)(ix - torps[0]) / TP_SIZE, 5, ix); post_msg(S(sp_tnet), 3); return; }
+    }
     if (land_obj(ix)) { ix[0] = 0; tq_end((int)(ix - torps[0]) / TP_SIZE, 5, ix); post_msg(S(m_tshore), 3); return; }
     if (W16(ix, 9) < 23) { ix[0] = 0; tq_end((int)(ix - torps[0]) / TP_SIZE, 3, ix); post_msg(S(m_miss), 3); return; }
     W16(ix, 9) -= 23;

@@ -548,6 +548,12 @@ int main(void)
         in_reset = 1; game_loop();
         plat_shutdown(); return 0;
     }
+    if (getenv("THEDEEP_SPEC")) {       /* test: special operation n (1..6) from its briefing (EP 303) */
+        if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
+        game_mode = GM_RAND; spec_op = atoi(getenv("THEDEEP_SPEC"));
+        mission_start();
+        plat_shutdown(); return 0;
+    }
     if (getenv("THEDEEP_MISSION")) {    /* test: career mission n from its briefing */
         if (getenv("THEDEEP_LANG")) lang = atoi(getenv("THEDEEP_LANG"));
         game_mode = GM_CAREER; mis_no = atoi(getenv("THEDEEP_MISSION"));

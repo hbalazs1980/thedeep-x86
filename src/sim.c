@@ -24,6 +24,7 @@ void beep(void) { snd_play(FX_BEEP, PAN_C); }
 void handle_input(void)
 {
     td_keys();                  /* the torpedo director, keys 8 9 0 (EP 298) */
+    if (KH(A_SPEC)) sp_key();   /* ENTER: mine, photograph, human torpedoes (EP 303) */
     u16 de;
     sh_tick();
     rudder = planes = 0;
@@ -159,6 +160,7 @@ void sim_tick(void)
     son_tick();
     nf_tick();
     air_tick();
+    sp_tick();                  /* special operations (EP 303) */
 }
 
 void clock_tick(void)
@@ -338,7 +340,11 @@ void sub_tick(void)
         if (sub_spd < 0) h += 128;
         memcpy(sv_pos, sub_obj + 2, 6);
         gr_old = land_obj(sub_obj);
-        move_obj(sub_obj, h, mulfrac(d, 132));
+        {
+            u16 ox = sub_x, oy = sub_y;
+            move_obj(sub_obj, h, mulfrac(d, 132));
+            sp_net_sub(ox, oy);         /* the harbour net holds her (EP 303) */
+        }
         if (land_obj(sub_obj)) {
             if (!gr_old) aground();
             else {

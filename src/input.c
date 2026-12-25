@@ -7,7 +7,7 @@ const u8 key_default[N_ACT] = {
     SC_Q, SC_A, SC_LEFT, SC_RIGHT, SC_UP, SC_DOWN, SC_W, SC_S, SC_E, SC_C,
     SC_SPACE, SC_F, SC_G, SC_J, SC_P, SC_Z, SC_X, SC_R, SC_N, SC_B,
     SC_V, SC_TAB, SC_M, SC_T, SC_H, SC_K, SC_D, SC_1, SC_2, SC_3,
-    SC_L, SC_Y, SC_U, SC_SEMI, SC_BKSP};
+    SC_L, SC_Y, SC_U, SC_SEMI, SC_BKSP, SC_ENTER};
 u8 key_bind[N_ACT];
 u8 kpress[256];
 u8 kmap_on;

@@ -102,9 +102,10 @@ static void draw_glyphs(int li, int from, int to)
 }
 
 /* id: index into brief_tab (career 0..34, free, random, lessons) -> 0 go on, 1 ESC */
-int brief_officer(int id)
+int brief_officer_t(const char *txt);
+int brief_officer(int id) { return brief_officer_t((const char *)brief_tab[lang][id]); }
+int brief_officer_t(const char *txt)
 {
-    const char *txt = (const char *)brief_tab[lang][id];
     const char *title = txt, *date = txt + strlen(txt) + 1, *body = date + strlen(date) + 1;
     int i, total = 0, shown = 0, y;
     int len[BR_MAXL];

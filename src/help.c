@@ -21,6 +21,7 @@ void sp_point(u16 *x, u16 *y, const u8 **rec)
 int objective_done(void)
 {
     int t = mis_rec[MR_TYPE], g = mis_rec[MR_GOAL], i;
+    if (spec_op) return sp_done();      /* special operations (EP 303) */
     switch (t) {
     case MT_TONS: return score_t >= g * 10;
     case MT_TANK: return kills[T_TANKER] >= g;
