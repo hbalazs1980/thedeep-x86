@@ -199,6 +199,7 @@ static void help_task(void)
     scr_ctext(1, 2, S(h_title));
     if (game_mode == GM_FREE) strcpy(b, S(h_ofree));
     else if (game_mode == GM_TUT) { strcpy(b, S(h_otut)); b[17] = 0; sprintf(b + strlen(b), "%d", tut_les + 1); }
+    else if (spec_op) strcpy(b, SI(spec_op == 5 ? S_sp_o2 : S_sp_o1 + spec_op - 1));   /* special operations (EP 303) */
     else {
         strcpy(b, SI(objs[mis_rec[MR_TYPE] % 9]));
         if (mis_rec[MR_TYPE] == MT_TANK || mis_rec[MR_TYPE] == MT_DEST) sprintf(b + strlen(b), "%d", mis_rec[MR_GOAL]);   /* goal number (EP 286) */
@@ -210,7 +211,8 @@ static void help_task(void)
         if (mis_rec[MR_FLAGS] & 1) scr_text(4, 1, 1, S(h_ret));
         if (t == MT_RECON) scr_text(5, 1, mis_state ? 2 : 3, mis_state ? S(o_rcnok) : S(o_rcnno));   /* when attacking is allowed (EP 265) */
         scr_text(6, 1, 1, S(h_prog));
-        if (t == MT_TONS || t == MT_FLEET) {
+        if (spec_op) sp_progress(b);
+        else if (t == MT_TONS || t == MT_FLEET) {
             tons(n1, t == MT_FLEET ? score_t + team_t : score_t); tons(n2, g * 10L);
             sprintf(b, "%s%s%s%s", n1, S(h_of), n2, S(h_brt));
         } else if (t == MT_TANK || t == MT_DEST || t == MT_SUB) {

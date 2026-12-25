@@ -312,6 +312,21 @@ int sp_done(void)
     return 0;
 }
 
+/* the H page's progress line: done of goal, then the film or the mines left */
+void sp_progress(char *b)
+{
+    int n = 0, i;
+    switch (spec_op) {
+    case 1: case 3:
+        for (i = 0; i < 16; i++) n += sp.got >> i & 1;
+        sprintf(b, "%d%s%d  %s%d", n, S(h_of), spec_op == 1 ? 3 : 4, S(sp_film), sp.film);
+        break;
+    case 2: case 5: sprintf(b, "%d%s2  %s%d", sp.hits, S(h_of), S(sp_minel), 8 - sp.nm); break;
+    case 4: sprintf(b, "%d%s4", sp.ch_st, S(h_of)); break;
+    default: sprintf(b, "%d%s2", kills[T_FREIGHTER] + kills[T_TANKER], S(h_of)); break;
+    }
+}
+
 /* the chart: the net, the lane, our mines, the pick-up ring */
 void sp_chart(int (*xy)(int, int, int *, int *))
 {
@@ -321,11 +336,12 @@ void sp_chart(int (*xy)(int, int, int *, int *))
     if (!spec_op) return;
     if (sp_harbour()) {
         int x0, y0, x1, y1, x2, y2;
-        if (xy(NET_X0, NET_Y, &x0, &y0) && xy(NET_X1, NET_Y, &x1, &y1) && xy(NET_X1, NET_YE, &x2, &y2)) {
+        int v0 = xy(NET_X0, NET_Y, &x0, &y0), v1 = xy(NET_X1, NET_Y, &x1, &y1), v2 = xy(NET_X1, NET_YE, &x2, &y2);
+        if (v0 | v1 | v2) {
             int g0, g1, gy;
             xy(GAP_X0, NET_Y, &g0, &gy); xy(GAP_X1, NET_Y, &g1, &gy);
-            for (k = x0; k <= x1; k++) if ((k < g0 || k > g1) && (k & 1)) pset(k, y0, C_YELLOW);
-            for (k = y2; k <= y1; k++) if (k & 1) pset(x1, k, C_YELLOW);
+            for (k = x0; k <= x1; k++) if ((k < g0 || k > g1) && (k & 3) < 2) { pset(k, y0, C_BLACK); pset(k, y0 + 1, C_BLACK); }   /* the net, dashed */
+            for (k = y2; k <= y1; k++) if ((k & 3) < 2) { pset(x1, k, C_BLACK); pset(x1 + 1, k, C_BLACK); }
         }
     }
     if (sp_lane(&x, &y, &h)) {

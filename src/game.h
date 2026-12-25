@@ -308,7 +308,7 @@ void sp_net_sub(u16 ox, u16 oy); int sp_net_torp(u16 ox, u16 oy, u16 x, u16 y);
 int sp_anchored(u8 *ix); int sp_patrol(u8 *ix); void sp_setup(void); void sp_key(void); void sp_tick(void);
 int brief_officer_t(const char *txt);
 void sp_rec_load(void); const char *sp_brief(void); extern u8 sp_marks; void sp_marks_load(void); void sp_mark_done(void);
-int sp_done(void); void sp_chart(int (*xy)(int, int, int *, int *)); int sp_left(void); void sp_io(FILE *f, int wr);
+int sp_done(void); void sp_progress(char *b); void sp_chart(int (*xy)(int, int, int *, int *)); int sp_left(void); void sp_io(FILE *f, int wr);
 extern u32 prof_acc[12], prof_last; extern int prof_on;
 u32 plat_us(void);
 static inline void PM(int i) { if (prof_on) { u32 t = plat_us(); prof_acc[i] += t - prof_last; prof_last = t; } }
