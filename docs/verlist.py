@@ -4,6 +4,9 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
+    ('199–200', '2026. 12. 25.', [
+        ('A teljesített különleges bevetés a listán marad, halványan, de nem választható ki újra (4.)', 'A completed special operation stays on the list, dimmed, but cannot be chosen again (4)'),
+    ]),
     ('197–198', '2026. 12. 25.', [
         ('A különleges bevetések a KARRIER FOLYTATÁSA alá kerültek: következő karrierküldetés, különleges bevetések, vissza (3., 4.)', 'The special operations moved under CONTINUE CAREER: next career mission, special operations, back (3, 4)'),
     ]),

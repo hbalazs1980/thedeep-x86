@@ -12,8 +12,8 @@ def images():
 def sections(hu):
     if hu:
         return '''<h3>Különleges bevetések</h3>
-<p>Hat önálló küldetés a karrier mellett, saját kitüntetésekért. A <b>KÜLÖNLEGES BEVETÉSEK</b> a főmenü <b>KARRIER FOLYTATÁSA</b> pontja alatt van, így <b>csak akkor érhető el, ha fut egy karrier</b> (van THEDEEP.CAR, és a 35. küldetés még nincs meg). Az almenü sorai: KÖVETKEZŐ KARRIERKÜLDETÉS, KÜLÖNLEGES BEVETÉSEK, VISSZA (a főmenübe). A pont a hat bevetés listáját nyitja; a már teljesítettek mellett „TELJESÍTVE” áll. Egy teljesített bevetés újra játszható, de kitüntetést csak egyszer ér.</p>
-<figure class="half"><img src="img/sp_mode_hu.png"> <img src="img/sp_menu_hu.png"><figcaption>Balra: a KARRIER FOLYTATÁSA almenüje. Jobbra: a hat bevetés, kettő már teljesítve.</figcaption></figure>
+<p>Hat önálló küldetés a karrier mellett, saját kitüntetésekért. A <b>KÜLÖNLEGES BEVETÉSEK</b> a főmenü <b>KARRIER FOLYTATÁSA</b> pontja alatt van, így <b>csak akkor érhető el, ha fut egy karrier</b> (van THEDEEP.CAR, és a 35. küldetés még nincs meg). Az almenü sorai: KÖVETKEZŐ KARRIERKÜLDETÉS, KÜLÖNLEGES BEVETÉSEK, VISSZA (a főmenübe). A pont a hat bevetés listáját nyitja; a már teljesítettek is a listán maradnak, halvány szürkével és „TELJESÍTVE” jelzéssel, de <b>nem választhatók ki</b>: a kurzor átugorja őket. Ha mind a hat kész, csak a VISSZA választható, és alul „MIND TELJESÍTVE!” áll.</p>
+<figure class="half"><img src="img/sp_mode_hu.png"> <img src="img/sp_menu_hu.png"><figcaption>Balra: a KARRIER FOLYTATÁSA almenüje. Jobbra: a hat bevetés, kettő már teljesítve (halványan, nem választható).</figcaption></figure>
 <ul>
 <li><b>A karriert nem érinti:</b> a bevetés nem ad tonnát, nem lépteti a küldetésszámot, nem változtat a legénységen és az utánpótlás-mérlegen. A kudarc sem kerül semmibe. A bevetés közben is lehet menteni és betölteni (<kbd>F1</kbd>, <kbd>F2</kbd>).</li>
 <li><b>A jel a karrierbe kerül:</b> a sikeres bevetés után a játék újra beolvassa a karriert, és csak akkor írja bele a jelet, ha még ugyanaz a karrier fut (nem indítottál közben újat). Az újság után a zubbony lapja mutatja az új kitüntetést.</li>
@@ -59,8 +59,8 @@ def sections(hu):
 <figure><img src="img/sp_full_hu.png"><figcaption><b>A teljes zubbony:</b> a legmagasabb rang (sorhajókapitány) és minden kitüntetés: balra fent az arany tengeralattjáró a három különleges kitüntetés fölött, pánttal; jobbra a rendes szalagok és érmek a pántokkal és a tölgyfalevéllel, alattuk a bónuszfeladatok öt kitüntetése (23. fejezet).</figcaption></figure>
 '''
     return '''<h3>Special operations</h3>
-<p>Six missions of their own beside the career, for decorations of their own. <b>SPECIAL OPERATIONS</b> sits under <b>CONTINUE CAREER</b> in the main menu, so it is <b>there only while a career is running</b> (THEDEEP.CAR exists and mission 35 is not done yet). The submenu lines are NEXT CAREER MISSION, SPECIAL OPERATIONS, BACK (to the main menu). It opens the list of the six; those done are marked "DONE". A done operation can be played again, but it is decorated only once.</p>
-<figure class="half"><img src="img/sp_mode_en.png"> <img src="img/sp_menu_en.png"><figcaption>Left: the submenu of CONTINUE CAREER. Right: the six operations, two of them done.</figcaption></figure>
+<p>Six missions of their own beside the career, for decorations of their own. <b>SPECIAL OPERATIONS</b> sits under <b>CONTINUE CAREER</b> in the main menu, so it is <b>there only while a career is running</b> (THEDEEP.CAR exists and mission 35 is not done yet). The submenu lines are NEXT CAREER MISSION, SPECIAL OPERATIONS, BACK (to the main menu). It opens the list of the six; those done stay on the list, dimmed grey and marked "DONE", but <b>cannot be chosen</b>: the cursor skips them. When all six are done only BACK can be chosen, and the bottom line says "ALL DONE!".</p>
+<figure class="half"><img src="img/sp_mode_en.png"> <img src="img/sp_menu_en.png"><figcaption>Left: the submenu of CONTINUE CAREER. Right: the six operations, two of them done (dimmed, cannot be chosen).</figcaption></figure>
 <ul>
 <li><b>The career is not touched:</b> an operation gives no tonnage, does not move the mission number, changes neither the crew nor the supply balance. A failure costs nothing either. You can save and load during an operation (<kbd>F1</kbd>, <kbd>F2</kbd>).</li>
 <li><b>The mark goes into the career:</b> after a successful operation the game reads the career again and writes the mark only if it is still the same career (you have not started a new one meanwhile). After the newspaper the jacket page shows the new decoration.</li>
@@ -109,14 +109,10 @@ def sections(hu):
 
 def apply(s, hu, sub):
     if hu:
-        s = sub(s, 'hogy ugyanazt a küldetést újra játszd (25. fejezet).</td></tr>',
-                'hogy ugyanazt a küldetést újra játszd (25. fejezet).</td></tr>\n<tr><td>KÜLÖNLEGES BEVETÉSEK</td><td>Csak futó karrier mellett látszik: hat önálló bevetés (fényképezés, aknarakás, rajtaütés a kikötőben) saját kitüntetésekért; a karriert nem érinti (lásd lent).</td></tr>')
         s = sub(s, '<tr><td>Tőr</td><td>Különleges akció: partraszállás vagy mentés', '<tr><td>Tőr</td><td>Különleges akció: partraszállás, mentés, parti célpont vagy teljesített különleges bevetés (4. fejezet)')
         s = sub(s, '<figure><img src="img/name_hu.png"><figcaption>14. ábra – A parancsnok nevének megadása új karrier indításakor.</figcaption></figure>',
                 '<figure><img src="img/name_hu.png"><figcaption>14. ábra – A parancsnok nevének megadása új karrier indításakor.</figcaption></figure>\n' + sections(hu))
     else:
-        s = sub(s, 'to play the same mission again (chapter 25).</td></tr>',
-                'to play the same mission again (chapter 25).</td></tr>\n<tr><td>SPECIAL OPERATIONS</td><td>Only while a career is running: six operations of their own (photography, minelaying, raids on a harbour) for decorations of their own; the career is not touched (see below).</td></tr>')
         s = sub(s, '<tr><td>Dagger</td><td>A special action: landing party or rescue', '<tr><td>Dagger</td><td>A special action: landing party, rescue, coast target or a special operation done (chapter 4)')
         s = sub(s, '<figure><img src="img/name_en.png"><figcaption>Figure 14 – Entering the commander’s name when starting a new career.</figcaption></figure>',
                 '<figure><img src="img/name_en.png"><figcaption>Figure 14 – Entering the commander’s name when starting a new career.</figcaption></figure>\n' + sections(hu))

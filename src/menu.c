@@ -9,6 +9,7 @@ enum { MS_CTRL = -1, MS_MUS = -2, MS_DIFF = -3, MS_SKY = -4, MS_AIM = -5, MS_MAP
 char menu_raw[10][48];
 static const int *mn_def;
 static int mn_n, mn_title, mn_sel;
+static unsigned mn_off;       /* items shown dimmed that cannot be chosen (bit per item; set for one menu_run) */
 static u8 pic_cur = 0xFF;
 
 /* inc tables hold offsets into their own blob */
@@ -151,7 +152,7 @@ void menu_draw(void)
             text(x0 + 6, yy, "\x69", C_BLACK, 2);
             text(x1 - 22, yy, "\x68", C_BLACK, 2);
             text_c(yy, s, C_BLACK, 2);
-        } else text_c(yy, s, C_LGREY, 2);
+        } else text_c(yy, s, mn_off >> c & 1 ? C_DGREY : C_LGREY, 2);
     }
     text_c(MSG_Y - 14, S(s_mhint), C_BRASS + 4, 1);
 }
@@ -171,16 +172,20 @@ void title_frame(void)
 /* -> choice, -1 = ESC */
 int menu_run(const int *def, int n, int title, int sel)
 {
+    unsigned off = mn_off;
     mn_def = def; mn_n = n; mn_title = title; mn_sel = sel;
+    mn_off = 0;
+    if (off >> sel & 1) while (off >> mn_sel & 1) mn_sel = (mn_sel + 1) % n;
+    mn_off = off;
     menu_on = 1;
     if (n <= 7) { rectfill(0, PANEL_Y - 100, 640, 100, C_BLACK); force_full = 2; }
     menu_draw();
     for (;;) {
         title_frame();
-        if (KHS(SC_UP)) { mn_sel = mn_sel ? mn_sel - 1 : n - 1; beep(); menu_draw(); }
-        else if (KHS(SC_DOWN)) { mn_sel = mn_sel + 1 < n ? mn_sel + 1 : 0; beep(); menu_draw(); }
-        else if (KHS(SC_ESC)) { menu_on = 0; return -1; }
-        else if (KHS(SC_ENTER) || KHS(SC_SPACE)) { beep(); menu_on = 0; return mn_sel; }
+        if (KHS(SC_UP)) { do mn_sel = mn_sel ? mn_sel - 1 : n - 1; while (mn_off >> mn_sel & 1); beep(); menu_draw(); }
+        else if (KHS(SC_DOWN)) { do mn_sel = mn_sel + 1 < n ? mn_sel + 1 : 0; while (mn_off >> mn_sel & 1); beep(); menu_draw(); }
+        else if (KHS(SC_ESC)) { menu_on = 0; mn_off = 0; return -1; }
+        else if (KHS(SC_ENTER) || KHS(SC_SPACE)) { beep(); menu_on = 0; mn_off = 0; return mn_sel; }
     }
 }
 void menu_redraw(void) { menu_draw(); }
@@ -287,23 +292,27 @@ static int save_menu(void)
     }
 }
 
-/* KÜLÖNLEGES BEVETÉSEK / SPECIAL OPERATIONS (EP 303): the six, those done marked; a done one can be
-   played again, but it is decorated only once -> 1 one chosen */
+/* KÜLÖNLEGES BEVETÉSEK / SPECIAL OPERATIONS (EP 303): the six; a done one stays on the list, dimmed, and
+   cannot be chosen any more (his wish 2026-12-25) -> 1 one chosen */
 static int spec_menu(void)
 {
+    static int last;      /* the last one chosen: the cursor starts there while it is open, else on the next open one */
     int def[7], i, c;
     for (i = 0; i < 6; i++) {
         snprintf(menu_raw[i], sizeof menu_raw[i], "%d. %s%s%s", i + 1, sp_brief_n(i), car_sp >> i & 1 ? " - " : "", car_sp >> i & 1 ? S(sp_done) : "");
         def[i] = MS_RAW - i;
     }
     def[6] = S_s_mback;
-    {
+    if ((car_sp & 63) == 63) post_msg(S(sp_all), 1);
+    else {
         static char m[96];
         snprintf(m, sizeof m, "%s %s", S(so_1), S(so_2));
         post_msg(m, 1);
     }
-    c = menu_run(def, 7, S_sp_menu, 0);
+    mn_off = car_sp & 63;
+    c = menu_run(def, 7, S_sp_menu, last);       /* all six done: only VISSZA */
     if (c < 0 || c == 6) return 0;
+    last = c;
     spec_op = c + 1;
     sp_car = car_id;
     return 1;
