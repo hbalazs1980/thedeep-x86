@@ -26,7 +26,8 @@ def export_strings(G, write):
                ('s_unoc', 'CSAK KARRIER ESETÉN ELÉRHETŐ', 'ONLY AVAILABLE IN A CAREER'),
                ('s_msav', 'JÁTÉKÁLLÁS', 'SAVED GAMES'),
                ('s_mprog', 'ELŐREHALADÁS', 'PROGRESS'),
-               ('y_cin', 'TÖRTÉNELEM: ', 'HISTORY: '),                 # history scenes (EP 276)
+               ('y_cin', 'TÖRTÉNELEM: ', 'HISTORY: '),
+               ('y_tf', 'TORPEDÓHIBÁK: ', 'TORPEDO FAILURES: '),       # his wish 2026-12-25 (EP)                 # history scenes (EP 276)
                ('o_cin', 'TÖRTÉNELEM', 'HISTORY'),
                ('c_n0', 'TARANTO, 1940. NOVEMBER', 'TARANTO, NOVEMBER 1940'),
                ('c_n1', 'KERKENNAH, 1941. ÁPRILIS', 'KERKENNAH, APRIL 1941'),

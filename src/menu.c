@@ -4,7 +4,7 @@
 #include "plat.h"
 #include "gen/pics.h"
 
-enum { MS_CTRL = -1, MS_MUS = -2, MS_DIFF = -3, MS_SKY = -4, MS_AIM = -5, MS_MAP = -6, MS_SON = -7, MS_GMUS = -8, MS_CIN = -9,
+enum { MS_CTRL = -1, MS_MUS = -2, MS_DIFF = -3, MS_SKY = -4, MS_AIM = -5, MS_MAP = -6, MS_SON = -7, MS_GMUS = -8, MS_CIN = -9, MS_TF = -10,
        MS_RAW = -100 };      /* MS_RAW - k: menu_raw[k] (built strings) */
 char menu_raw[10][48];
 static const int *mn_def;
@@ -106,8 +106,8 @@ void opening_screen(void)
 /* ---------------------------------------------------------------- menus */
 static const char *item_str(int it, char *buf)
 {
-    static const u8 *const tg_var[6] = {&sky_on, &aid_aim, &aid_map, &son_on, &mus_game, &cin_on};
-    static const int tg_lbl[6] = {S_y_sky, S_y_aim, S_y_map, S_y_son, S_y_gmus, S_y_cin};
+    static const u8 *const tg_var[7] = {&sky_on, &aid_aim, &aid_map, &son_on, &mus_game, &cin_on, &tf_on};
+    static const int tg_lbl[7] = {S_y_sky, S_y_aim, S_y_map, S_y_son, S_y_gmus, S_y_cin, S_y_tf};
     if (it >= 0) return SI(it);
     if (it <= MS_RAW) return menu_raw[MS_RAW - it];
     switch (it) {
@@ -232,9 +232,9 @@ static void set_menu(void)
     /* three pages; ELŐZŐ / KÖVETKEZŐ OLDAL switch between them */
     static const int p1[6] = {MS_DIFF, S_s_mlang, MS_CTRL, S_s_mkeys, S_s_mnext, S_s_mback};
     static const int p2[8] = {MS_MUS, MS_GMUS, MS_SKY, MS_SON, MS_CIN, S_s_mprev, S_s_mnext, S_s_mback};
-    static const int p3[4] = {MS_AIM, MS_MAP, S_s_mprev, S_s_mback};
+    static const int p3[5] = {MS_AIM, MS_MAP, MS_TF, S_s_mprev, S_s_mback};
     static const int *const pd[3] = {p1, p2, p3};
-    static const int pn[3] = {6, 8, 4}, pt[3] = {S_s_set1, S_s_set2, S_s_set3};
+    static const int pn[3] = {6, 8, 5}, pt[3] = {S_s_set1, S_s_set2, S_s_set3};
     int pg = 0, c = 0, it;
     for (;;) {
         c = menu_run(pd[pg], pn[pg], pt[pg], c);
@@ -255,6 +255,7 @@ static void set_menu(void)
         case MS_CIN: cin_on ^= 1; break;
         case MS_AIM: aid_aim ^= 1; break;
         case MS_MAP: aid_map ^= 1; break;
+        case MS_TF: tf_on ^= 1; break;
         }
         settings_save();
     }

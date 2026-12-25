@@ -619,6 +619,7 @@ enum {
     S_s_msav,
     S_s_mprog,
     S_y_cin,
+    S_y_tf,
     S_o_cin,
     S_c_n0,
     S_c_n1,

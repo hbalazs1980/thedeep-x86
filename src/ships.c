@@ -671,7 +671,7 @@ static void torp_hit(u8 *ix, u8 *iy)
         ship_hit_at[(iy - ships[0]) / SH_SIZE] = a > 92 ? 92 : a < -92 ? -92 : (s8)a;
     }
     ix[0] = 0;
-    if (ix[11] & 1) { tq_end((int)(ix - torps[0]) / TP_SIZE, 2, ix); post_msg(S(m_dud), 3); return; }
+    if (ix[11] & 1) { tq_end((int)(ix - torps[0]) / TP_SIZE, 2, ix); game_msg(S(m_dud), 2); return; }
     snd_play(FX_BOOM, pan_of_ship(iy));
     iy[SH_FLASH] = 30;
     set_ping(iy, ix[8]);
@@ -698,7 +698,7 @@ static void torp_one(u8 *ix)
     if (ix[11] & 0x80) { etorp_one(ix); return; }
     if (ix[11] & 2) {
         ix[8] += (s8)((rnd() & 15) - 7);
-        if (!(ix[11] & 8) && ix[10] < 4570 / 256 - 1) { ix[11] |= 8; post_msg(S(m_errat), 3); }
+        if (!(ix[11] & 8) && ix[10] < 4570 / 256 - 1) { ix[11] |= 8; game_msg(S(m_errat), 2); alarm_t = ALARM_T; time_scale = 0; }   /* plainly told (2026-12-25) */
     }
     {
         u16 ox = OX(ix), oy = OY(ix);
@@ -756,12 +756,14 @@ void fire_torpedo(void)
     ix[8] = (dir + 128) >> 8;
     W16(ix, 9) = 4570;
     c = 0;
-    if (rnd() < 26) c |= 1;
-    b = 4 + 4 * difficulty;                  /* erratic runs: easy 1.6 %, normal 3 %, hard 4.7 % (as the EP) */
+    /* torpedo failures (his choice 2026-12-25 "Kapcsoló, és ritkább hibák", default on): duds 5 %, erratic
+       runs easy 0.8 %, normal 1.5 %, hard 2.3 %, half the sea's share; switched off: none */
+    if (tf_on && rnd() < 13) c |= 1;
+    b = 2 + 2 * difficulty;
     if (tdepth) c |= 4;
-    else b += sea_state * 8;
+    else b += sea_state * 4;
     b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 26 / 100;   /* a damaged torpedo room: +1 % per 10 % missing, up to +10 % (as the EP) */
-    if (rnd() < b) c |= 2;
+    if (tf_on && rnd() < b) c |= 2;
     ix[11] = c;
     tq_fire((int)(ix - torps[0]) / TP_SIZE);
     td_fire();                          /* the director's estimate (EP 298) */

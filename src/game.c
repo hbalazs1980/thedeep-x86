@@ -282,7 +282,7 @@ void settings_save(void)
     if (!f) return;
     memcpy(b, "TDC1", 4);
     b[4] = lang; b[5] = difficulty; b[6] = ctrl_mode; b[7] = music_on;
-    b[8] = mus_game; b[9] = (sky_on) | (aid_aim << 1) | (aid_map << 2) | (son_on << 3) | (!cin_on << 4); b[10] = kb_hu; b[11] = 0;
+    b[8] = mus_game; b[9] = (sky_on) | (aid_aim << 1) | (aid_map << 2) | (son_on << 3) | (!cin_on << 4) | (!tf_on << 5); b[10] = kb_hu; b[11] = 0;
     fwrite(b, 1, 12, f);
     fclose(f);
 }
@@ -294,7 +294,7 @@ void settings_load(void)
     if (fread(b, 1, 12, f) == 12 && !memcmp(b, "TDC1", 4)) {
         lang = b[4] & 1; difficulty = b[5] % 3; ctrl_mode = b[6] ? 1 : 0; music_on = b[7] & 1;
         mus_game = b[8] & 1; sky_on = b[9] & 1; aid_aim = b[9] >> 1 & 1; aid_map = b[9] >> 2 & 1;
-        son_on = b[9] >> 3 & 1; cin_on = !(b[9] >> 4 & 1); kb_hu = b[10] & 1;
+        son_on = b[9] >> 3 & 1; cin_on = !(b[9] >> 4 & 1); tf_on = !(b[9] >> 5 & 1);   /* torpedo failures: on unless switched off (his wish 2026-12-25) */ kb_hu = b[10] & 1;
     }
     fclose(f);
 }
