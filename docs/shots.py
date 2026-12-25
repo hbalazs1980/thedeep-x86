@@ -149,7 +149,7 @@ for _k, _t in enumerate((8.6, 8.4, 8.0, 8.8, 8.2, 8.0, 7.6, 11.6)):     # the hi
 _MC = 'wait 200;press ENTER;wait 60;press ENTER;wait 60;press DOWN;wait 10;press DOWN;wait 10;press ENTER;wait 60'
 _SP = 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE'
 SHOTS.update({
-  'jolly':    ({'THEDEEP_JOLLY': '23 7 4 2 5'}, 'wait 30;shot'),
+  'jolly':    ({'THEDEEP_JOLLY': '23 7 4 2 5 64 21'}, 'wait 30;shot'),
   'replay1':  ({'THEDEEP_MISSION': '1', 'THEDEEP_RPDEMO': '1'}, _SP + ';wait 300;shot'),
   'replay2':  ({'THEDEEP_MISSION': '1', 'THEDEEP_RPDEMO': '1'}, _SP + ';wait 700;shot'),
   'mcode':    ({'THEDEEP_MCODE': '0x7777'}, _MC + ';shot'),
@@ -166,6 +166,13 @@ SHOTS.update({
 SHOTS.update({
   'wxa': ({'THEDEEP_MISSION': '4', 'THEDEEP_WXSET': '3 3 2'}, 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 3500;shot'),
   'wxb': ({'THEDEEP_MISSION': '4', 'THEDEEP_WXSET': '3 3 2'}, 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 4500;shot'),
+})
+# BUILD 161: torpedo analysis (EP 297): a made-up page of every outcome, a real hit, the fail page key
+SHOTS.update({
+  'tqpage': (scene('1100 0 0 32000 40000 0 10 1', THEDEEP_AUTOFAIL='2 5', THEDEEP_TQPAGE='1', THEDEEP_TQFAKE='8'), 'wait 30;shot'),
+  'tqhit':  (scene('1100 0 0 32000 40000 0 10 1', THEDEEP_KIND='1 700 192 2 0', THEDEEP_AUTOFAIL='2 3300', THEDEEP_TQPAGE='1'),
+             'wait 20;press SPACE;wait 60;press SPACE;wait 60;hold RIGHT 25;wait 10;press SPACE;wait 60;hold LEFT 50;wait 10;press SPACE;wait 3500;shot'),
+  'tqfail': ({'THEDEEP_MISSION': '1', 'THEDEEP_AUTOFAIL': '2 3000'}, _SP + ';wait 3300;shot'),
 })
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name

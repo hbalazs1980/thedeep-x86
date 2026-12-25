@@ -67,11 +67,12 @@ void rp_io(FILE *f, int wr)     /* after the radio log; an older save has none: 
         return;
     }
     if (fread(&n, 2, 1, f) != 1 || fread(&ne, 2, 1, f) != 1 || n > RP_N || ne > RP_EV ||
-        fread(&rp_min, 2, 1, f) != 1 || fread(&rp_step, 2, 1, f) != 1 || !rp_step ||
+        fread(&rp_min, 2, 1, f) != 1 || fread(&rp_step, 2, 1, f) != 1 ||
         fread(rp_trk, sizeof rp_trk[0], n, f) != n || fread(rp_evs, sizeof rp_evs[0], ne, f) != ne) {
         rp_reset(); mis_seed = 0;
         return;
     }
+    if (!rp_step) rp_step = 1;      /* an empty track (none drawn yet): the rest of the save stays in step */
     rp_n = n; rp_ne = ne;
     if (fread(&mis_seed, 2, 1, f) != 1) mis_seed = 0;
 }
