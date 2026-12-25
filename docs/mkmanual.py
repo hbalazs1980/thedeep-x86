@@ -40,6 +40,8 @@ def image(ref, lang):
         m0, m1 = ((44, 61), (25, 38), (34, 48), (10, 27), (-4, 13), (-4, 61))[int(name[2])]
         im = im.crop((146 + 6 * m0, 70, 146 + 6 * m1, 160))
         im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+    elif name.startswith('rc_id_'): im = im.crop((145, 62, 455, 142)).resize((930, 240), Image.LANCZOS)   # ship recognition: one ship side-on
+    elif name.startswith('rc_'): im = im.crop((20, 40, 620, 190))                                      # ship recognition: range, angle, night
     elif name.startswith('dmg'): im = im.crop((60, 40, 580, 200)).resize((1040, 320), Image.LANCZOS)   # the boat in the outside view
     elif name.startswith('u_r'): im = im.crop((90, 220, 210, 298)).resize((240, 156), Image.LANCZOS)   # the sleeve lace
     im.save(OUT + '/img/' + dst)
@@ -115,7 +117,9 @@ def build(lang):
     image('menu', lang)
     for k in ('bnorders', 'bnradio', 'bnhpage', 'bndone', 'bndebr', 'bnuni'): image(k, lang)
     for k in ['set2', 'history'] + ['cine%d' % i for i in range(8)]: image(k, lang)
-    for k in ('replay1', 'replay2', 'mcode', 'mcbad', 'mcorders', 'jolly', 'cgone', 'bsea', 'bsea2', 'wxa', 'wxb'): image(k, lang)
+    import recog
+    for k in recog.images(): image(k, lang)
+    for k in ('replay1', 'replay2', 'mcode', 'mcbad', 'mcorders', 'jolly', 'cgone', 'bsea', 'bsea2', 'wxa', 'wxb', 'tqhit', 'tqpage', 'tqfail'): image(k, lang)
     bonus.make(D, OUT, lang)
     legend.make(D, OUT, lang)
     if hu:

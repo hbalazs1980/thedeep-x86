@@ -230,12 +230,14 @@ def apply(s, hu, sub):
         s = sub(s, 'azaz a periszkóp vonalát a sárga ▼ jel alá fordítsd, 10. fejezet), <kbd>SPACE</kbd> torpedó (a periszkóp irányába megy)', 'azaz előre nézve fordítsd a hajót, hogy a sárga ▼ a vonalra érjen, 10. fejezet), <kbd>SPACE</kbd> torpedó (mindig az orr felé megy)')
         s = sub(s, 'egy kis sárga <b>▼</b> jel mutatja azt az irányt, ahová a periszkóp függőleges vonalát kell állítanod a lövéshez.', 'egy kis sárga <b>▼</b> jel mutatja azt az irányt, ahová a torpedót indítani kell. Előre nézve (<kbd>R</kbd>) a függőleges vonal az orr: a hajót kell úgy fordítanod, hogy a ▼ a vonalra érjen.')
         s = sub(s, '2 torpedónál a nézési irányban és mellette jobbra', '2 torpedónál az orr irányában és mellette jobbra')
+        s = sub(s, 'Torpedó a periszkóp irányába (víz alatt a hajó orrirányába), legfeljebb', 'Torpedó, mindig a hajó orrirányába (bármerre nézel), legfeljebb')   # EP 297 found it too
     else:
         s = sub(s, 'runs in the <b>periscope direction</b>; deeper, along the boat’s heading.', 'always runs along the <b>boat’s heading</b>, wherever you look; when you fire, the view swings ahead so that you can watch it.')
         s = sub(s, '<li>Lead a moving target: the torpedo needs time to get there.</li>\n</ul>\n', '<li>Lead a moving target: the torpedo needs time to get there.</li>\n</ul>\n<h3>The torpedo always leaves along the bow</h3>\n<p>HMS UNDERTOW\'s tubes are in the bow, and in reality a torpedo could not be sent off to the side either: the captain <b>turned the boat</b> to fire. The game works the same way: the torpedo (and the salvo\'s fan) always leaves along the bow, even if you look to the side through the periscope or from the bridge. When you fire, the view swings ahead. Looking ahead (<kbd>R</kbd>) the periscope\'s vertical line is the bow itself: turn the boat until the target (or, with the aiming aid on, the yellow ▼) is on the line, or wait until it gets there, and fire. The gun and the machine gun still turn with the view.</p>\n')
         s = sub(s, 'i.e. turn the periscope line under the yellow ▼, chapter 10), <kbd>SPACE</kbd> torpedo (it runs where the periscope looks)', 'i.e. looking ahead, turn the boat until the yellow ▼ is on the line, chapter 10), <kbd>SPACE</kbd> torpedo (it always runs along the bow)')
         s = sub(s, "shows where to put the periscope's vertical line to fire.", "shows the direction the torpedo has to be fired in. Looking ahead (<kbd>R</kbd>) the vertical line is the bow: turn the boat until the ▼ is on the line.")
         s = sub(s, 'with 2, one along the view and one just to the right', 'with 2, one along the bow and one just to the right')
+        s = sub(s, 'Torpedo in the periscope direction (under water: along the heading), from', 'Torpedo, always along the bow (wherever you look), from')   # EP 297 found it too
     # BUILD 77: EP 240: shorter Hungarian labels, the 63-element harbour (Floriana, dockyard crane)
     if hu:
         for a, b in (('KILÉPÉS A JÁTÉKBÓL', 'KILÉPÉS'), ('BILLENTYŰK ÁTDEFINIÁLÁSA', 'BILLENTYŰK'),
@@ -402,5 +404,7 @@ def apply(s, hu, sub):
     # BUILD 150: replay, mission code, Jolly Roger, two radio messages (his wishes 2026-12-24), chapter 25
     import news
     s = news.apply(s, hu, sub)
+    import recog
+    s = recog.apply(s, hu, sub)
     s = sub(s, '</body>', news.chapter(hu) + '</body>')
     return s

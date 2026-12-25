@@ -8,18 +8,21 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 ## Újdonságok
 
 - **Az útvonalad:** a küldetés végén a térkép kb. 12 másodperc alatt lejátssza az utadat, a torpedókkal, elsüllyesztett hajókkal, lelőtt gépekkel és a találatokkal (`SPACE` a végére, `R` újra). Sikertelen küldetés lapján az `R` indítja.
+- **Torpedóelemzés:** az útvonal után egy lap minden torpedódról megmondja, melyik hajóhoz ment a legközelebb, mennyit futott, mekkora szögben keresztezte az útját, és mi lett vele (találat, csütörtök, partra futott, a hajó alatt átfutott, vagy hány méterrel ment el az orra előtt vagy a fara mögött). Alul a karrier találati aránya, ami a kalózlobogón is látszik.
+- **Hajófelismerő könyv:** a kézikönyv 13. fejezete új résszel bővült: minden hajótípus egyforma távolságból, felismerő jegyek, hány torpedó és lövedék kell neki, távolságbecslés a periszkóp célzóvonalával, a hajó szöge képekkel, éjszakai körvonalak és a könnyen összetéveszthető párok.
 - **Küldetéskód:** a VÉLETLEN KÜLDETÉS négyjegyű kódot ad (például `L75Z`); ugyanaz a kód ugyanazt a küldetést, időjárást és konvojt adja, így egy jó küldetés újra játszható. A kódok nem vihetők át az Enterprise 128-as, a PC-s és az Amiga-változat között.
 - **Kalózlobogóm:** ELŐREHALADÁS → KALÓZLOBOGÓM: a karrier sikerei a tengeralattjárósok Jolly Rogerén (fehér csík = kereskedelmi hajó, piros = hadihajó, repülő, tőr = különleges akció, csillag = bónuszfeladat).
 - **Változó időjárás:** küldetés közben feltámadhat a szél, kitörhet a vihar, eleredhet az eső, leszállhat a köd vagy kitisztulhat az ég (90 perc után, majd 60-187 percenként, egyszerre egy lépés; az üzenetsor jelzi).
 - **Fekete éjszakai tenger:** 21:30 és 4:30 között fekete a tenger, sötétkék az ég, a hajók sötét sziluettként látszanak (mint az Enterprise 128-on).
 - **Két új rádióüzenet:** „BÓNUSZFELADAT TELJESÍTVE!” és „A KONVOJ ELHAGYTA A KÖRZETET”, a `H` lap rádiónaplójában is.
 
-Részletesen: kézikönyv, 25. fejezet.
+Részletesen: kézikönyv, 25. fejezet (a hajófelismerés a 13. fejezetben).
 
 | | |
 |---|---|
 | ![Az útvonalad](kepek/uj_visszajatszas.png) | ![Kalózlobogóm](kepek/uj_kalozlobogo.png) |
 | ![Küldetéskód](kepek/uj_kuldeteskod.png) | ![A kód a parancson](kepek/uj_kod_parancs.png) |
+| ![Torpedóelemzés](kepek/uj_torpedoelemzes.png) | ![Hajófelismerés](kepek/uj_hajofelismeres.png) |
 
 ## Rendszerkövetelmény
 

@@ -333,6 +333,7 @@ static void scene_test(const char *arg)
     sub_x = px; sub_y = py; sub_head = hd * 65536 / 360; sub_spd = 0;
     sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
     if (getenv("THEDEEP_FOG")) { fog = atoi(getenv("THEDEEP_FOG")); }   /* test: 3 = rain */
+    if (getenv("THEDEEP_NOAIM")) aid_aim = 0;   /* test: manual pictures without the aiming mark */
     if (zm == 2) { zoom = 1; bino = 1; }   /* zoom 2 = binoculars on the bridge */
     gun_ammo = 120; mg_rnd = MG_RNDS;
     memset(ships, 0, sizeof ships);

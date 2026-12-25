@@ -174,6 +174,17 @@ SHOTS.update({
              'wait 20;press SPACE;wait 60;press SPACE;wait 60;hold RIGHT 25;wait 10;press SPACE;wait 60;hold LEFT 50;wait 10;press SPACE;wait 3500;shot'),
   'tqfail': ({'THEDEEP_MISSION': '1', 'THEDEEP_AUTOFAIL': '2 3000'}, _SP + ';wait 3300;shot'),
 })
+# BUILD 161: ship recognition (manual ch. 13, his "miért nem azt a részt bővítjük?"): every type side-on at 2.5 km X4,
+# a merchant at 1/2/4/6 km, merchant and destroyer at 0/30/60/90 degrees on the bow, night silhouettes
+def _rc(t, d, h, hr='10'):
+    return (still(hr + ' 1 0 32000 40000 0 12 0', THEDEEP_KIND='%d %d %d' % (t, d, h), THEDEEP_BENCH='2', THEDEEP_NOAIM='1'), '')
+for _n, _t in (('merchant', 1), ('tanker', 2), ('destroyer', 3), ('torpboat', 4), ('allysub', 5), ('cruiser', 6), ('allydd', 7), ('hospital', 8), ('esub', 9), ('dido', 10)):
+    SHOTS['rc_id_' + _n] = _rc(_t, 2500, 64)
+for _d in (1, 2, 4, 6): SHOTS['rc_dist_%d' % _d] = _rc(1, _d * 1000, 64)
+for _a, _h in ((0, 128), (30, 149), (60, 171), (90, 192)):
+    SHOTS['rc_ang_merchant_%d' % _a] = _rc(1, 2500, _h)
+    SHOTS['rc_ang_destroyer_%d' % _a] = _rc(3, 2500, _h)
+for _n, _t in (('merchant', 1), ('tanker', 2), ('destroyer', 3), ('hospital', 8)): SHOTS['rc_night_' + _n] = _rc(_t, 2500, 64, '23')
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name
