@@ -169,10 +169,35 @@ void ct_draw(void)
                 bar(tx, tx + dw, hb - h - 1, hb - h, C_HULL + 2);
             }
         }
-        {   /* the battery: a low block 180 m to the right, its gun's flash */
-            int bx = xc + M(180), bw = M(40) < 2 ? 2 : M(40), bh = M(8) < 1 ? 1 : M(8);
-            bar(bx - bw / 2, bx + bw / 2, hb - bh, hb - 1, C_HULL + 2);
-            if (bat_fl && bat_k == i) bar(bx - 1, bx + 1, hb - bh - 2, hb - bh - 1, C_FLASH);
+        {   /* the battery 180 m to the right (EP 299 picture): a sloped concrete parapet 60 m long and 6 m high,
+               three guns behind shields with their barrels over the sea, a rangefinder post at the end */
+            int bx = xc + M(180), bw = M(60) < 3 ? 3 : M(60), bh = M(6) < 1 ? 1 : M(6), y, k, mh = M(9) < 1 ? 1 : M(9);
+            for (y = 0; y < mh; y++) {             /* the rocky headland it stands on: limestone, wider at the foot */
+                int out = (mh - y) * M(30) / mh, c = y == mh - 1 ? C_LAND + 2 : C_LAND + 5 - (y * 3 / mh), xa = bx - bw / 2 - M(12) - out, xb = bx + bw / 2 + M(10) + out * 2 / 3, q;
+                bar(xa, xb, hb - y - 1, hb - y - 1, c);
+                if (y % 3 == 1) for (q = xa + (y * 5) % 7; q < xb; q += 7 + (q % 3)) bar(q, q, hb - y - 1, hb - y - 1, C_LAND + 9);   /* the rock's shadows */
+            }
+            hb -= mh;
+            for (y = 0; y < bh; y++) {             /* the parapet, narrower towards its top, lit along the top */
+                int in = (bh - y) * M(5) / (bh ? bh : 1);
+                bar(bx - bw / 2 + in, bx + bw / 2 - in, hb - y - 1, hb - y - 1, y == bh - 1 ? C_SUPER + 1 : C_SUPER + 3 + (y < bh / 3));
+            }
+            for (k = 0; k < 3; k++) {              /* the guns: shield 6 x 3.5 m, barrel 11 m towards the sea (left) */
+                int gx = bx + (k - 1) * M(18), sw = M(6) < 1 ? 1 : M(6), sh = M(3.5) < 1 ? 1 : M(3.5), top = hb - bh - sh;
+                bar(gx - sw / 2, gx + sw / 2, top, hb - bh - 1, C_HULL + 2);
+                bar(gx - sw / 2, gx + sw / 2, top, top, C_HULL + 1);
+                bar(gx - sw / 2 - M(8), gx - sw / 2, top + sh / 3, top + sh / 3 + (M(0.8) < 1 ? 0 : M(0.8) - 1), C_HULL + 3);
+                if (bat_fl && bat_k == i && k == (frame_cnt >> 4) % 3) {   /* the gun that fired: its muzzle flash */
+                    int fx = gx - sw / 2 - M(8), r = M(4) < 2 ? 2 : M(4);
+                    bar(fx - r, fx, top + sh / 3 - r / 2, top + sh / 3 + r / 2, C_FLASH);
+                }
+            }
+            {   /* the rangefinder post at the right end */
+                int px = bx + bw / 2 - M(6), pw = M(4) < 1 ? 1 : M(4), ph = M(10) < 2 ? 2 : M(10);
+                bar(px, px + pw, hb - ph, hb - bh - 1, C_SUPER + 4);
+                bar(px - M(2), px + pw + M(2), hb - ph - (M(1.5) < 1 ? 1 : M(1.5)), hb - ph, C_HULL + 2);
+            }
+            hb += mh;
         }
         if (ct.dead[i]) {                         /* fire and smoke */
             int k, r = M(14) < 1 ? 1 : M(14), top = HORIZON - (ct_kind[i] ? M(28) : M(32));

@@ -51,7 +51,7 @@ static int sc_spawn(u16 d, int brg, int armed)
     ix[SH_TYPE] = T_SCHOONER;
     ix[SH_STATE] = ST_CRUISE;
     ix[SH_HP] = 1;
-    ix[SH_TONS] = 1 + rnd() % 3;
+    ix[SH_TONS] = (rnd() & 1) ? 1 : 2 + (rnd() & 1);   /* 100 GRT half the time, else 200 or 300 (EP 299) */
     ix[SH_HEAD] = ix[SH_THEAD] = (u8)(brg + 128 + (int)(rnd() % 43) - 21);   /* towards us, +-30 degrees */
     W16(ix, SH_SPD) = 5 << 8;
     ix[SH_PING] = rnd() & 7;

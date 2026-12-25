@@ -388,9 +388,10 @@ static void drop_charge(u8 *ix)
 }
 
 /* escorts working in pairs (EP 299, hard only): when two or more hunt us within 3 km, one LISTENS (8 kn,
-   500-900 m from her contact, no charges) and the other ATTACKS (12 kn, no ASDIC pings, steered by the
-   listener's fix, which is much better than her own) with her normal pattern; then they change roles.
-   The fix is only as good as the listener's contact: lost contact = single hunting again. */
+   circling 256-768 m from her contact, no charges) and the other ATTACKS: no ASDIC pings, steered by the
+   listener's fix (position and contact age), full hunting speed down to 12 kn inside 768 m, her pattern
+   from 60 m with half as many charges again; right after it they change roles.  The fix is only as good
+   as the listener's contact: 9 missed listens (~36 s) and both hunt singly again. */
 s8 pr_l = -1, pr_a = -1;                /* [S] slots of the listener and the attacker */
 u8 pr_run, pr_msg;                      /* [S] the attacker's run has started; the message of this hunt is out */
 static int pair_ok(int i)
@@ -401,11 +402,11 @@ static int pair_ok(int i)
 void pair_tick(void)
 {
     int i, n = 0, hunt = 0, best = -1, other = -1;
-    if (pr_l >= 0 && !(pair_ok(pr_l) && pair_ok(pr_a) && ships[pr_l][SH_LOST] < 6)) {
+    if (pr_l >= 0 && !(pair_ok(pr_l) && pair_ok(pr_a) && ships[pr_l][SH_LOST] < 9)) {
         if (getenv("THEDEEP_TRACE")) fprintf(stderr, "pair off: %d %d lost %d dist %u %u st %d %d\n", pair_ok(pr_l), pair_ok(pr_a), ships[pr_l][SH_LOST], W16(ships[pr_l], SH_DIST), W16(ships[pr_a], SH_DIST), ships[pr_l][SH_STATE], ships[pr_a][SH_STATE]);
         if (pr_a >= 0 && ships[pr_a][SH_TYPE] && ships[pr_a][SH_LOST] < ships[pr_l][SH_LOST]) ships[pr_a][SH_LOST] = ships[pr_l][SH_LOST];   /* she had no contact of her own */
         pr_l = pr_a = -1;
-    }   /* ~20 s without contact: single hunting */
+    }   
     for (i = 0; i < MAX_SHIPS; i++) {
         if (ships[i][SH_TYPE] && ty_flag(ships[i], TF_ESCORT) && ships[i][SH_STATE] == ST_HUNT) hunt = 1;
         if (pr_l >= 0 || !pair_ok(i)) continue;
@@ -422,15 +423,13 @@ void pair_tick(void)
         if (!pr_msg) { pr_msg = 1; game_msg(S(pr_two), 2); }
     }
     if (pr_l < 0) return;
-    {   /* the attacker runs at the listener's fix: her error is the listener's range / 64 */
+    {   /* the attacker runs at the listener's fix: her position and her contact age */
         u8 *a = ships[pr_a], *l = ships[pr_l];
-        if (!l[SH_LOST] && !((clk_sec + l[SH_PING]) & 3)) {
-            s16 e = (s16)(W16(l, SH_DIST) >> 6);
-            W16(a, SH_TX) = sub_x + (s16)(((int)(rnd() & 15) - 8) * e / 8);
-            W16(a, SH_TY) = sub_y + (s16)(((int)(rnd() & 15) - 8) * e / 8);
-        }
-        if (a[SH_TIMER]) pr_run = 1;
-        else if (pr_run && !a[SH_DROPS]) {   /* pattern done: change roles */
+        W16(a, SH_TX) = W16(l, SH_TX); W16(a, SH_TY) = W16(l, SH_TY);
+        a[SH_LOST] = l[SH_LOST];
+        if (a[SH_DROPS]) pr_run = 1;
+        else if (pr_run) {                 /* pattern done: change roles at once */
+            a[SH_TIMER] = 0;
             s8 t = pr_l; pr_l = pr_a; pr_a = t; pr_run = 0;
             if (getenv("THEDEEP_TRACE")) fprintf(stderr, "pair swap: listener %d attacker %d\n", pr_l, pr_a);
         }
@@ -472,7 +471,7 @@ static void destroyer_tick(u8 *ix)
             tgt_delta(ix, &dx, &dy);
             d = approx_dist(dx, dy);
             b = atan2_16(dx, dy) >> 8;
-            turn_toward(ix, d < 500 ? b + 128 : d > 900 ? b : b + 64, 5);
+            turn_toward(ix, d < 256 ? b + 128 : d > 768 ? b : b + 64, 5);
             ix[SH_DROPS] = 0; ix[SH_TIMER] = 0;
             speed_toward(ix, 8 << 8);
             ship_move(ix);
@@ -487,13 +486,17 @@ static void destroyer_tick(u8 *ix)
             tgt_delta(ix, &dx, &dy);
             d = approx_dist(dx, dy);
             turn_toward(ix, atan2_16(dx, dy) >> 8, 5);
-            if (d < 140 && !ix[SH_TIMER]) {
-                ix[SH_DROPS] = TY(ix, TY_DCS);
+            if (d < (role == 2 ? 60 : 140) && !ix[SH_TIMER]) {    /* the paired attacker: from 60 m, half as many again */
+                ix[SH_DROPS] = role == 2 ? TY(ix, TY_DCS) * 3 / 2 : TY(ix, TY_DCS);
                 ix[SH_TIMER] = 50;
             }
         }
         if (ix[SH_DROPS] && !(clk_sec & 1)) { ix[SH_DROPS]--; drop_charge(ix); }
-        speed_toward(ix, role == 2 ? 12 << 8 : TY(ix, TY_HUNT) << 8);
+        {
+            int near = 0;
+            if (role == 2) { tgt_delta(ix, &dx, &dy); near = approx_dist(dx, dy) < 768; }
+            speed_toward(ix, near ? 12 << 8 : TY(ix, TY_HUNT) << 8);   /* the attacker slows to 12 kn inside 768 m */
+        }
         ship_move(ix);
         return;
     }

@@ -410,4 +410,7 @@ def apply(s, hu, sub):
     import news2                # BUILD 165: EP 298 four features, chapter 26
     s = news2.apply(s, hu, sub)
     s = sub(s, '</body>', news2.chapter(hu) + '</body>')
+    import news3                # BUILD 171: EP 299 schooners, escorts in pairs, supply balance, newspaper, chapter 27
+    s = news3.apply(s, hu, sub)
+    s = sub(s, '</body>', news3.chapter(hu) + '</body>')
     return s

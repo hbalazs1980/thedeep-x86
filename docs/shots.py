@@ -185,6 +185,7 @@ for _a, _h in ((0, 128), (30, 149), (60, 171), (90, 192)):
     SHOTS['rc_ang_merchant_%d' % _a] = _rc(1, 2500, _h)
     SHOTS['rc_ang_destroyer_%d' % _a] = _rc(3, 2500, _h)
 for _n, _t in (('merchant', 1), ('tanker', 2), ('destroyer', 3), ('hospital', 8)): SHOTS['rc_night_' + _n] = _rc(_t, 2500, 64, '23')
+SHOTS['rc_id_schooner'] = (scene('1000 1 0 32000 40000 0 12 0', THEDEEP_SCHOONER='2500 0 0', THEDEEP_NOAIM='1'), 'wait 30;shot')   # EP 299
 # BUILD 165: EP 298 four features: director, coast targets, bottom, crew
 SHOTS.update({
   'tdticks': (scene('1000 1 0 32000 40000 0 12 0', THEDEEP_KIND='1 2500 64 100 8', THEDEEP_TDSET='3 0 90 2500 8', THEDEEP_NOAIM='1'), 'wait 40;shot'),
@@ -202,6 +203,10 @@ SHOTS.update({
   'newsct':  ({'THEDEEP_END': '5', 'THEDEEP_NEWSK': '0 0 0 0 0', 'THEDEEP_CTSET': '1 1', 'THEDEEP_SUP': '81'}, 'wait 40;shot'),
   'schooner': (scene('1000 2 0 32000 30000 0 0 0', THEDEEP_SCHOONER='1600 0 0'), 'wait 60;shot'),
   'qship':   (scene('1000 2 0 32000 30000 0 0 0', THEDEEP_SCHOONER='1200 0 2'), 'wait 200;shot'),
+  'k_schooner': (scene('1000 1 0 32000 30000 0 12 0', THEDEEP_SCHOONER='1500 0 0'), 'wait 40;shot'),
+  'k_qship': (scene('1000 1 0 32000 30000 0 12 0', THEDEEP_SCHOONER='1500 0 2'), 'wait 40;shot'),
+  'k_battery': (scene('1000 1 0 15104 4700 8 12 0'), 'wait 40;shot'),
+  'schmap':  (scene('1000 0 0 32000 30000 0 0 0', THEDEEP_SCHOONER='2500 40 0'), 'wait 40;press TAB;wait 20;press N;wait 10;press N;wait 30;shot'),
   'newslost': ({'THEDEEP_END': '6', 'THEDEEP_NEWSK': '1 0 0 0 0', 'THEDEEP_SUP': '63'}, 'wait 40;shot'),
 })
 def run(name, env, script, lang):
