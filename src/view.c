@@ -631,7 +631,27 @@ static void draw_sky(void)
             } else {   /* half-width X4 panorama: every stored column twice */
                 int w2 = pano_w * 2 - 1, sx = (off + x) & w2;
                 if ((sx & 1) && x < x1) { p[x++] = src[sx >> 1]; sx = (sx + 1) & w2; }
-                for (; x + 1 < x1; x += 2, sx = (sx + 2) & w2) { u8 c = src[sx >> 1]; p[x] = c; p[x + 1] = c; }
+                while (x + 1 < x1) {   /* runs up to the panorama's wrap: two stored columns -> one 32-bit write */
+                    int si = sx >> 1, n = pano_w - si, m = (x1 - x) >> 1, k;
+                    const u8 *s2 = src + si;
+                    u8 *d = p + x;
+                    if (n > m) n = m;
+                    for (k = 0; k + 3 < n; k += 4) {   /* 4 stored columns A B C D -> A A B B C C D D */
+                        u32 w, t, u;
+                        memcpy(&w, s2 + k, 4);
+                        t = ((w & 0xffff) | (w & 0xffff) << 8) & 0x00ff00ffu;
+                        u = ((w >> 16) | (w >> 16) << 8) & 0x00ff00ffu;
+                        t |= t << 8; u |= u << 8;
+                        memcpy(d + k * 2, &t, 4);
+                        memcpy(d + k * 2 + 4, &u, 4);
+                    }
+                    for (; k + 1 < n; k += 2) {
+                        u32 v = s2[k] * 0x101u | s2[k + 1] * 0x1010000u;
+                        memcpy(d + k * 2, &v, 4);
+                    }
+                    if (k < n) { d[k * 2] = d[k * 2 + 1] = s2[k]; }
+                    x += n * 2; sx = (sx + n * 2) & w2;
+                }
                 if (x < x1) p[x] = src[sx >> 1];
             }
         }

@@ -4,6 +4,9 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
+    ('183', '2026. 12. 25.', [
+        ('Gyorsabb felhős ég a periszkópban X4 nagyításnál: felhős időben kb. 17 %-kal több kép másodpercenként', 'Faster cloudy sky in the periscope at X4: about 17 % more pictures a second in cloudy weather'),
+    ]),
     ('179–180', '2026. 12. 25.', [
         ('Újság: új főcímek két sor hírrel, letisztult számtáblázat, hirdetmény, ahol nincs mérleg (27.)', 'Newspaper: new headlines with two lines of story, a cleaner table of figures, a notice where there is no balance (27)'),
         ('A csapdahajó első lövése 8–16 másodperccel a leleplezés után jön (27.)', 'The Q-ship fires her first shot 8–16 seconds after unmasking (27)'),
