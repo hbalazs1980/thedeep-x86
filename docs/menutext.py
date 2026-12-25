@@ -2,7 +2,7 @@
 import re
 
 HU_MAIN = '''<table><tr><th style="width:32%%">Főmenü</th><th>Funkció</th></tr>
-<tr><td>KARRIER FOLYTATÁSA</td><td>Csak akkor látszik (legfelül, kijelölve), ha van folytatható karrier: azonnal a következő karrierküldetés eligazításával indul.</td></tr>
+<tr><td>KARRIER FOLYTATÁSA</td><td>Csak akkor látszik (legfelül, kijelölve), ha van folytatható karrier. Almenüt nyit: <b>KÖVETKEZŐ KARRIERKÜLDETÉS</b> (kijelölve; a következő karrierküldetés eligazításával indul), <b>KÜLÖNLEGES BEVETÉSEK</b> (4. fejezet), <b>VISSZA</b> (a főmenübe, mint az <kbd>ESC</kbd>). Befejezett karriernél nincs almenü.</td></tr>
 <tr><td>ÚJ JÁTÉK</td><td>A játékmód választása (4. fejezet). Itt a KARRIER (35 KÜLDETÉS) mindig <b>új</b> karriert kezd; ha már van karrier, előbb rákérdez („MENTÉS NÉLKÜL A MOSTANI KARRIER ELVÉSZ!”: ÚJ KARRIER INDÍTÁSA / VISSZA). Ha a mostanit meg akarod tartani, előbb mentsd el a JÁTÉKÁLLÁS / KARRIER menüben.</td></tr>
 <tr><td>JÁTÉKÁLLÁS / KARRIER</td><td>Almenü: <b>JÁTÉKÁLLÁS BETÖLTÉSE</b> és <b>JÁTÉKÁLLÁS MENTÉSE</b> az öt mentési hely egyikéről, illetve egyikére. A menüben mentett játékállás a karriert menti (lásd lent, Mentés és betöltés).</td></tr>
 <tr><td>NAPLÓ ÉS DICSŐSÉGLISTA</td><td>A karrier hadinaplója és az öt legjobb karrier (4. fejezet).</td></tr>
@@ -21,7 +21,7 @@ HU_MAIN = '''<table><tr><th style="width:32%%">Főmenü</th><th>Funkció</th></t
 <tr><td colspan="2"><b>2. oldal: hang és kép</b></td></tr>
 '''
 EN_MAIN = '''<table><tr><th style="width:32%%">Main menu</th><th>Function</th></tr>
-<tr><td>CONTINUE CAREER</td><td>Only shown (at the top, selected) when there is a career to continue: it goes straight to the briefing of the next career mission.</td></tr>
+<tr><td>CONTINUE CAREER</td><td>Only shown (at the top, selected) when there is a career to continue. It opens a submenu: <b>NEXT CAREER MISSION</b> (selected; starts with the briefing of the next career mission), <b>SPECIAL OPERATIONS</b> (chapter 4), <b>BACK</b> (to the main menu, like <kbd>ESC</kbd>). A finished career has no submenu.</td></tr>
 <tr><td>NEW GAME</td><td>Choose a game mode (chapter 4). CAREER (35 MISSIONS) here always starts a <b>new</b> career; if there is one already, it asks first ("THE CURRENT CAREER IS LOST IF NOT SAVED!": START A NEW CAREER / BACK). To keep the current one, save it first in the SAVED GAMES / CAREER menu.</td></tr>
 <tr><td>SAVED GAMES / CAREER</td><td>Submenu: <b>LOAD SAVED GAME</b> and <b>SAVE GAME</b>, from or to one of the five save slots. A game saved in the menu saves the career (see below, Saving and loading).</td></tr>
 <tr><td>LOG AND HALL OF FAME</td><td>The patrol log of your career and the five best careers (chapter 4).</td></tr>

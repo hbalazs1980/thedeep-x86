@@ -309,26 +309,34 @@ static int spec_menu(void)
     return 1;
 }
 
-/* -> GM_* game mode chosen (mis_rec ready), or -1 back; KÜLÖNLEGES BEVETÉSEK is there only
-   while a career is running (his wish 2026-12-25), between the random mission and the career */
-static int mode_menu(void)
+/* KARRIER FOLYTATÁSA / CONTINUE CAREER (his wish 2026-12-25): the next career mission, the special
+   operations (only here: they need a running career), back to the main menu -> GM_* or -1 */
+static int cont_menu(void)
 {
-    static const int md1[6] = {S_s_mtut, S_s_mfree, S_s_mrand, S_sp_menu, S_s_mcar, S_s_mback};
-    static const int md0[5] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_s_mback};
-    static const int cf[2] = {S_s_cyes, S_s_mback};
-    int sel = 0, c, live;
+    static const int cm[3] = {S_s_mcnext, S_sp_menu, S_s_mback};
+    int c = 0;
+    spec_op = 0;
+    if (career_load() && mis_no >= NMIS) return GM_CAREER;     /* a finished career: no submenu (as the EP) */
     for (;;) {
         spec_op = 0;
-        live = career_load() && mis_no < NMIS;
-        if (!live && sel > 4) sel = 4;
-        sel = menu_run(live ? md1 : md0, live ? 6 : 5, S_s_mmode, sel);
+        c = menu_run(cm, 3, S_s_mccont, c);
+        if (c < 0 || c == 2) return -1;
+        if (c == 0) return career_load() ? GM_CAREER : -1;
+        if (career_load() && spec_menu()) return GM_RAND;
+    }
+}
+
+/* -> GM_* game mode chosen (mis_rec ready), or -1 back */
+static int mode_menu(void)
+{
+    static const int md0[5] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_s_mback};
+    static const int cf[2] = {S_s_cyes, S_s_mback};
+    int sel = 0, c;
+    for (;;) {
+        spec_op = 0;
+        sel = menu_run(md0, 5, S_s_mmode, sel);
         if (sel < 0) return -1;
-        c = sel;
-        if (live && c == 3) {
-            if (spec_menu()) return GM_RAND;
-            continue;
-        }
-        if (live && c > 3) c--;        /* 0 training, 1 free, 2 random, 3 career, 4 back */
+        c = sel;        /* 0 training, 1 free, 2 random, 3 career, 4 back */
         if (c >= 4) return -1;
         if (c == 0) { if (train_menu() >= 0) return GM_TUT; continue; }
         if (c == 1) { if (fp_menu() == 0) return GM_FREE; continue; }
@@ -413,8 +421,8 @@ int main_menu(void)
         switch (id) {
         case -2: break;
         case S_s_mccont:
-            spec_op = 0;
-            if (career_load()) { game_mode = GM_CAREER; return 1; }
+            g = cont_menu();
+            if (g >= 0) { game_mode = g; return 1; }
             break;
         case S_s_mnew:
             g = mode_menu();

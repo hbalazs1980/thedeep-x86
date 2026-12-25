@@ -253,6 +253,7 @@ def export_strings(G, write):
                ('nw_f1', 'TAKARÉKOSKODJUNK A PETRÓLEUMMAL!', 'SAVE KEROSENE!'),
                ('nw_f2', 'LÉGIRIADÓ ESETÉN: ÓVÓHELYRE!', 'AIR RAID: GO TO THE SHELTER!'),
                ('sp_menu', 'KÜLÖNLEGES BEVETÉSEK', 'SPECIAL OPERATIONS'),
+               ('s_mcnext', 'KÖVETKEZŐ KARRIERKÜLDETÉS', 'NEXT CAREER MISSION'),
                ('sp_nocar', 'CSAK FUTÓ KARRIERREL!', 'ONLY WITH A RUNNING CAREER!'),
                ('sp_done', 'TELJESÍTVE', 'DONE'),
                ('so_1', 'HAT BEVETÉS A KARRIERED MELLETT,', 'SIX OPERATIONS BESIDE YOUR CAREER,'),

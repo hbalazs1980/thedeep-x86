@@ -220,8 +220,8 @@ SHOTS.update({
 # EP 303: the special operations (docs/specops.py)
 _SB = 'wait 30;press SPACE;wait 20;press SPACE;wait 20;press SPACE;wait 80'
 SHOTS.update({
-  'sp_mode':   ({'THEDEEP_FAKECAR': '6 0'}, 'wait 200;press ENTER;wait 60;press DOWN;wait 10;press ENTER;wait 60;press DOWN;wait 10;press DOWN;wait 10;press DOWN;wait 20;shot'),
-  'sp_menu':   ({'THEDEEP_FAKECAR': '6 9'}, 'wait 200;press ENTER;wait 60;press DOWN;wait 10;press ENTER;wait 60;press DOWN;wait 10;press DOWN;wait 10;press DOWN;wait 10;press ENTER;wait 40;press DOWN;wait 20;shot'),
+  'sp_mode':   ({'THEDEEP_FAKECAR': '6 0'}, 'wait 200;press ENTER;wait 60;press ENTER;wait 60;press DOWN;wait 20;shot'),
+  'sp_menu':   ({'THEDEEP_FAKECAR': '6 9'}, 'wait 200;press ENTER;wait 60;press ENTER;wait 60;press DOWN;wait 10;press ENTER;wait 40;press DOWN;wait 20;shot'),
   'sp_orders': ({'THEDEEP_SPEC': '2'}, 'wait 30;press SPACE;wait 20;press SPACE;wait 40;shot'),
   'sp_photo':  ({'THEDEEP_SPEC': '3', 'THEDEEP_NOAIR': '1', 'THEDEEP_SPPOS': '10300 9100 0 10 9 1'}, _SB + ';press P;wait 30;press N;wait 20;press ENTER;wait 30;shot'),
   'sp_phold':  ({'THEDEEP_SPEC': '1', 'THEDEEP_NOAIR': '1'}, _SB + ';press SPACE;wait 300;shot'),

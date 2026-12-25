@@ -843,6 +843,7 @@ enum {
     S_nw_f1,
     S_nw_f2,
     S_sp_menu,
+    S_s_mcnext,
     S_sp_nocar,
     S_sp_done,
     S_so_1,
