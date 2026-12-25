@@ -400,7 +400,7 @@ static void sym_torp(int sx, int sy, u8 head, int enemy)
         if (k > 14) { pset(wx + (int)(fy * 2), wy - (int)(fx * 2), C_WHITE); pset(wx - (int)(fy * 2), wy + (int)(fx * 2), C_WHITE); }
     }
     disc(sx, sy, 4, C_BLACK);
-    disc(sx, sy, 3, enemy ? C_RED : C_YELLOW);
+    disc(sx, sy, 3, enemy == 1 ? C_RED : enemy == 2 ? C_SAND : C_YELLOW);   /* 2: our own, running wild (EP 304) */
 }
 static void sym_light(int sx, int sy)
 {   /* the EP's 5 x 5 white cross with a red centre, at PC scale: 9 x 9 with a dark rim */
@@ -495,7 +495,7 @@ static void markers(void)
     }
     /* running torpedoes (chart aid, like the EP): yellow = own, red = fired at us by the enemy */
     for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy))
-        sym_torp(sx, sy, torps[i][8], torps[i][11] & 0x80);
+        sym_torp(sx, sy, torps[i][8], torps[i][11] & 0x80 ? 1 : torps[i][11] & 8 ? 2 : 0);
     /* own boat: white, with a heading line; under it (chart aid) the direction we look in on the
        bridge / periscope: red dots every 2 px out to 16 px (EP 281) */
     if (map_xy(sub_x, sub_y, &sx, &sy)) {

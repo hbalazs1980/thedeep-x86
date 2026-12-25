@@ -698,7 +698,8 @@ static void torp_one(u8 *ix)
     if (ix[11] & 0x80) { etorp_one(ix); return; }
     if (ix[11] & 2) {
         ix[8] += (s8)((rnd() & 15) - 7);
-        if (!(ix[11] & 8) && ix[10] < 4570 / 256 - 1) { ix[11] |= 8; game_msg(S(m_errat), 2); alarm_t = ALARM_T; time_scale = 0; }   /* plainly told (2026-12-25) */
+        if (!(ix[11] & 8) && W16(ix, 9) < 4570 - 250) {   /* noticed after about 250 m (EP 304) */
+            ix[11] |= 8; game_msg(S(m_errat), 2); alarm_t = ALARM_T; time_scale = 0; }   /* plainly told (2026-12-25) */
     }
     {
         u16 ox = OX(ix), oy = OY(ix);
@@ -742,12 +743,13 @@ static u8 torp_flags(void)
     u8 c = 0;
     int b;
     /* torpedo failures (his choice 2026-12-25 "Kapcsoló, és ritkább hibák", default on): duds 5 %, erratic
-       runs easy 0.8 %, normal 1.5 %, hard 2.3 %, half the sea's share; switched off: none */
+       runs easy 0.8 %, normal 1.6 %, hard 2.3 %, set shallow +1.6 % a sea state, a damaged torpedo room up to
+       +5 % (EP 304 FINAL, melyseg/.wip/torpedohiba_szabalyok.md); switched off: none (the deep setting still works) */
     if (tf_on && rnd() < 13) c |= 1;
     b = 2 + 2 * difficulty;
     if (tdepth) c |= 4;
     else b += sea_state * 4;
-    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 26 / 100;   /* a damaged torpedo room: +1 % per 10 % missing, up to +10 % (as the EP) */
+    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 13 / 100;   /* a damaged torpedo room: +0.5 % per 10 % missing, up to +5 % */
     if (tf_on && rnd() < b) c |= 2;
     if (getenv("THEDEEP_TFFORCE")) c |= atoi(getenv("THEDEEP_TFFORCE")) & 3;   /* test: force a dud (1) / an erratic run (2) */
     return c;

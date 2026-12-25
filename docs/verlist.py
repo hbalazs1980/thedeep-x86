@@ -4,8 +4,9 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
-    ('189–190', '2026. 12. 25.', [
-        ('TORPEDÓHIBÁK: BE / KI kapcsoló a beállításokban (alapból BE); feleannyi csütörtök és rendellenes futás, pirosan, csengővel jelezve (3., 10.)', 'TORPEDO FAILURES: ON / OFF switch in the settings (ON by default); half as many duds and erratic runs, told in red with the alarm bell (3, 10)'),
+    ('189–194', '2026. 12. 25.', [
+        ('TORPEDÓHIBÁK: BE / KI kapcsoló a beállításokban (alapból BE); feleannyi csütörtök és elkóborolt torpedó (3., 10.)', 'TORPEDO FAULTS: ON / OFF switch in the settings (ON by default); half as many duds and torpedoes running wild (3, 10)'),
+        ('Elkóborolt torpedó: kb. 250 m után piros jelzés, csengő, X1 idő, sor a rádiónaplóban, homokszínű jel a térképen (10.)', 'Torpedo running wild: after about 250 m a red message, the bell, time at X1, a line in the radio log, a sand-coloured mark on the chart (10)'),
     ]),
     ('184–188', '2026. 12. 25.', [
         ('Különleges bevetések: hat önálló küldetés futó karrier mellett: fényképezés periszkópon át, aknarakás, emberi torpedók, rajtaütés a háló mögötti kikötőben (4.)', 'Special operations: six missions of their own beside a running career: periscope photography, minelaying, human torpedoes, a raid on a harbour behind its net (4)'),

@@ -7,7 +7,7 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 
 ## Újdonságok
 
-- **Torpedóhibák kapcsolója:** a BEÁLLÍTÁSOK 3. oldalán a TORPEDÓHIBÁK: BE / KI (alapból BE). Bekapcsolva is feleannyi a csütörtök (kb. 5%) és a rendellenesen futó torpedó, és feltűnőbb a jelzésük; kikapcsolva minden torpedó hibátlan.
+- **Torpedóhibák kapcsolója:** a BEÁLLÍTÁSOK 3. oldalán a TORPEDÓHIBÁK: BE / KI (alapból BE). Bekapcsolva is feleannyi a csütörtök (kb. 5%) és az elkóborolt torpedó; ezt kb. 250 m után a hidrofonos pirosan jelenti („HIDROFON: ELKÓBOROLT A TORPEDÓ!”), szól a csengő, az idő X1-re áll, a sor a rádiónaplóba kerül, a térképen homokszínű lesz a jele. Kikapcsolva nincs csütörtök és elkóborlás.
 - **Különleges bevetések:** futó karrier mellett az ÚJ JÁTÉK menüben hat önálló küldetés: fényképezés a periszkópon át, aknazár a konvoj útjába, emberi torpedók és rajtaütés a háló mögötti ellenséges kikötőben (egy billentyű: `ENTER`). Saját kitüntetések járnak értük a zubbony jobb mellére (Holland bronzkereszt, György-érem, Francia becsületrend, mind a hatért arany tengeralattjáró), és tőr a kalózlobogóra; a karriert nem érintik.
 - **Újság a küldetés után:** a megnyert karrier- és véletlen küldetés után (és ha a hajó elveszett) a MÁLTAI HÍRLAP címoldala a te eredményeiddel, korabeli stílusú sajtófotóval; a hajó nevét a cenzúra nem engedi közölni.
 - **Utánpótlás-mérleg:** karrierben az utolsó négy megnyert küldetésből számolja, a tengely hadianyagának hány százaléka jutott át Líbiába. Ha sokat süllyesztesz, gyengébb konvojok jönnek (kevesebb, ügyetlenebb kísérő), ha keveset, erősebbek.

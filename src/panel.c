@@ -39,7 +39,7 @@ static void rlog_start(const char *s)
     if (!strncmp(s, r, nr)) rlog_skip = nr;
     else if (!strncmp(s, p, np) || s == S(b_rad) || s == S(y_rmal) ||    /* recce plane, bonus order, Malta */
              s == S(y_apl0) || s == S(y_apl1) || s == S(y_apl2) || s == S(y_apl3) ||   /* plane alarms and air raids (EP 269) */
-             s == S(y_ahrb) || s == S(y_abomb) || s == S(y_asunk) || s == S(y_aturn) || s == S(y_afk)) rlog_skip = 0;
+             s == S(y_ahrb) || s == S(y_abomb) || s == S(y_asunk) || s == S(y_aturn) || s == S(y_afk) || s == S(m_errat)) rlog_skip = 0;   /* an erratic run too (EP 304) */
     else return;
     memmove(rlog_s[1], rlog_s[0], sizeof rlog_s[0] * (RLOG_N - 1));
     memmove(&rlog_t[1], &rlog_t[0], sizeof rlog_t[0] * (RLOG_N - 1));
@@ -373,7 +373,7 @@ static void draw_chart(void)
     }
     for (i = 0; i < MAX_TORP && aid_map; i++) if (torps[i][0] && map_xy(OX(torps[i]), OY(torps[i]), &sx, &sy)) {
         disc(sx, sy, 3, C_BLACK);   /* torpedo: a small filled disc with a dark rim (chart aid): own yellow, enemy red */
-        disc(sx, sy, 2, (torps[i][11] & 0x80) ? C_RED : C_YELLOW);
+        disc(sx, sy, 2, (torps[i][11] & 0x80) ? C_RED : (torps[i][11] & 8) ? C_SAND : C_YELLOW);   /* sand: told running wild (EP 304) */
     }
     if (map_xy(sub_x, sub_y, &sx, &sy)) {
         int ex, ey;
