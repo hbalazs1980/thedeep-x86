@@ -126,10 +126,17 @@ static void passing_schooner(u8 *ix, int ys, int far_)
    every ship passing over us looks like herself): -> sprite index, its metres per sprite pixel */
 static int ps_spr(const u8 *ix, double *mpp)
 {
+    /* drawn lengths as on the EP (BUILD 306, 3 px/m there): big ships a little under true scale, so that
+       funnel and masts fit above the water when we are about 20 m deep */
+    static const double len[NTYPES] = {73.3, 78.7, 72, 56, 52, 82.7, 72, 82.7, 52, 35};
     int spr = ix[SH_TYPE] - 1;
+    double m;
     if (ix[SH_TYPE] == T_CRUISER && mis_no >= 24) spr = 9;
     if (ix[SH_TYPE] == T_SCHOONER) spr = sc_spr(ix);
-    *mpp = TY(ix, TY_SIZE) / 58.0;       /* every sprite: TY_SIZE x pixels per metre = 58 (ships.c) */
+    if (spr < 0 || spr >= SPR_N) return -1;
+    m = TY(ix, TY_SIZE) / 58.0;          /* true size: TY_SIZE x sprite pixels per metre = 58 (ships.c) */
+    if (spr_w[spr] * m > len[ix[SH_TYPE] - 1]) m = len[ix[SH_TYPE] - 1] / spr_w[spr];
+    *mpp = m;
     return spr;
 }
 /* the ends of her hull at the waterline: first and last opaque column of the sprite's bottom rows */
@@ -144,7 +151,7 @@ static void ps_hull(int spr)
 }
 /* the part above the water: the sprite at true scale (OS_PX per metre), squeezed by her heading,
    bow to the right when ps_sgn > 0 (sprites have the bow on the left) */
-static void ps_sprite(int spr, double mpp, int cx, double sq)
+static void ps_sprite(int spr, double mpp, int cx, double sq, int sink)
 {
     double s = OS_PX * mpp, sx = s * sq;            /* screen px per sprite px, across and up */
     int w = spr_w[spr], h = spr_h[spr], L = (int)(w * sx), H = (int)(h * s), left = cx - L / 2, x, y;
@@ -155,8 +162,8 @@ static void ps_sprite(int spr, double mpp, int cx, double sq)
         if (c >= w) c = w - 1;
         if (ps_sgn > 0) c = w - 1 - c;
         col = spr_data[spr] + c;
-        for (y = ps_ys - H; y < ps_ys; y++) {
-            int r = SPR_H - h + (int)((y - (ps_ys - H)) / s);
+        for (y = ps_ys - H + sink; y < ps_ys; y++) {      /* a sinking ship goes down into the sea */
+            int r = SPR_H - h + (int)((y - (ps_ys - H + sink)) / s);
             u8 v;
             if (y < 0 || y >= VIEW_H) continue;
             if (r >= SPR_H) r = SPR_H - 1;
@@ -171,7 +178,7 @@ static void ps_sprite(int spr, double mpp, int cx, double sq)
 static void passing_ship(u8 *ix, int ys, int far_)
 {
     int type = ix[SH_TYPE], x, y, wl = 0, xa = ps_xa, xb = ps_xa + ps_len;
-    double dr = type == T_TORPBOAT ? 3 : (type == T_DESTROYER || type == T_ALLYDD) ? 3.5 : 5, F = ps_full / 80;
+    double dr = type == T_TORPBOAT ? 3 : (type == T_DESTROYER || type == T_ALLYDD) ? 3.5 : (type == T_ESUB || type == T_ALLYSUB) ? 3.6 : 5, F = ps_full / 80;
     for (x = xa < 0 ? 0 : xa; x <= xb && x < 640; x++) {
         double u = (double)(x - xa) / (ps_len + 1), v = ps_sgn > 0 ? u : 1 - u, m = v * ps_full;
         int bot, yb = ys + (int)(dr * OS_PX);
@@ -395,16 +402,15 @@ void render_ext(void)
         u8 *ix = ships[i];
         int dist = W16(ix, SH_DIST), cx, xa, xb, sgn, wl, spr, w;
         double rb, rh, lat, fwd, ch, mpp, sq, sx;
-        if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 160) continue;   /* (ships.c hull_touch: overlapping hulls are a collision) */
+        if (!ix[SH_TYPE] || (ix[SH_TYPE] == T_ESUB && ix[SH_LOST])) continue;      /* a submerged Italian submarine: not shown */
+        if (dist >= (sub_depth < 14 * 256 ? 45 : 160)) continue;    /* shallower than 14 m only the nearest (EP 306) */
         rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
         fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
         rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
         ch = cos(rh);
         sgn = ch >= 0 ? 1 : -1;                          /* +1: her bow to the right like ours */
         sq = fabs(ch) + 0.15 * fabs(sin(rh));            /* seen at an angle she looks shorter */
-        if (ix[SH_STATE] == ST_SINK && ix[SH_SINK] > 60) continue;
-        if (sub_depth < 4045 && !hull_hits(ix)) continue;   /* shallower than 15.8 m the picture can not show her
-                                                           beside us: only the one that is hitting us (EP 245) */
+        if (ix[SH_STATE] == ST_SINK && ix[SH_SINK] > 230) continue;
         spr = ps_spr(ix, &mpp);
         if (spr < 0 || spr >= SPR_N) continue;
         ps_hull(spr);
@@ -418,7 +424,7 @@ void render_ext(void)
         }
         ps_ys = ys; ps_xa = xa; ps_len = xb - xa; ps_sgn = sgn; ps_e = fabs(ch);
         ps_full = (ps_hull1[spr] - ps_hull0[spr]) * mpp;       /* her length at the waterline, m */
-        ps_sprite(spr, mpp, cx, sq);
+        ps_sprite(spr, mpp, cx, sq, ix[SH_SINK] * (int)(spr_h[spr] * OS_PX * mpp) >> 8);
         if (ix[SH_TYPE] == T_SCHOONER) { passing_schooner(ix, ys, lat > 90); continue; }   /* no screw, no wash */
         passing_ship(ix, ys, lat > 90);
         wl = 1;

@@ -4,8 +4,8 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
-    ('203–204', '2026. 12. 25.', [
-        ('Minden felettünk elhaladó hajó a saját, periszkópból és a hajófelismerő könyvből ismert képével látszik a külső nézetben, valódi méretben (7.)', 'Every ship passing over us shows in the outside view with her own picture, the one from the periscope and the ship book, at true size (7)'),
+    ('203–206', '2026. 12. 25.', [
+        ('Minden felettünk elhaladó hajó a saját, periszkópból és a hajófelismerő könyvből ismert képével látszik a külső nézetben, a felszínen járó tengeralattjárók is; a nagy hajók kicsit kisebbek, hogy kémény és árboc beférjen, a süllyedő hajó elmerül (7.)', 'Every ship passing over us shows in the outside view with her own picture, the one from the periscope and the ship book, submarines on the surface too; big ships a little smaller so funnel and masts fit, a sinking ship goes down (7)'),
     ]),
     ('201–202', '2026. 12. 25.', [
         ('A felettünk elhaladó szkúner saját rajzot kap a külső nézetben: fatest, tőkesúly, árbocok, vitorlák (7.)', 'A schooner passing over us has a picture of her own in the outside view: wooden hull, keel, masts, sails (7)'),
