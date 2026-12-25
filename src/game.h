@@ -383,4 +383,17 @@ void td_draw(void);
 void td_fire(void);
 int td_lines(char *e, char *a);
 void td_io(FILE *f, int wr);
+/* targets on the coast (coast.c) */
+extern u8 car_ct;
+void ct_reset(void);
+int ct_count(void);
+void ct_tick(void);
+int ct_sight(void);
+u16 ct_dist_of(int i);
+u16 ct_brg_of(int i);
+void ct_shot(void);
+void ct_hit(int i);
+void ct_draw(void);
+void ct_chart(int (*xy)(int, int, int *, int *));
+void ct_io(FILE *f, int wr);
 #endif

@@ -149,6 +149,7 @@ void sim_tick(void)
 {
     crew_news();
     clock_tick();
+    ct_tick();
     sub_tick();
     ships_tick();
     radio_tick();

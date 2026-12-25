@@ -136,7 +136,8 @@ void apply_mission(void)
     tq_reset();                 /* the torpedo analysis of this mission */
     crew_pend = 1;
     bot_st = 0;                 /* not on the bottom */
-    td_reset();                 /* the torpedo director off */              /* "the crew has gained experience" at the first second (EP 298) */
+    td_reset();                 /* the torpedo director off */
+    ct_reset();                 /* the coast targets whole */              /* "the crew has gained experience" at the first second (EP 298) */
     if (getenv("THEDEEP_RPDEMO")) { void rp_demo(void); rp_demo(); replay_show(); plat_shutdown(); exit(0); }
 }
 
@@ -337,6 +338,7 @@ static void scene_test(const char *arg)
     sub_depth = dp << 8; peri_up = 1; zoom = zm; sea_state = ss;
     if (getenv("THEDEEP_FOG")) { fog = atoi(getenv("THEDEEP_FOG")); }   /* test: 3 = rain */
     if (getenv("THEDEEP_NOAIM")) aid_aim = 0;
+    if (getenv("THEDEEP_CTSET")) { void ct_test(const char *); ct_test(getenv("THEDEEP_CTSET")); }   /* test: coast targets */
     if (getenv("THEDEEP_TDSET")) { void td_test(const char *); td_test(getenv("THEDEEP_TDSET")); }   /* test: the director set */   /* test: manual pictures without the aiming mark */
     if (zm == 2) { zoom = 1; bino = 1; }   /* zoom 2 = binoculars on the bridge */
     gun_ammo = 120; mg_rnd = MG_RNDS;

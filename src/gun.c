@@ -18,6 +18,7 @@ extern u8 *aim_ix;
 
 static u8 sh_t, sh_n = 1, sh_hit, sh_spl, gs_sb, sh_lf, gd_lf;
 static u8 *sh_tgt, *gs_last;
+static s8 sh_ct = -1;                   /* the shell is flying at a coast target (EP 298) */
 static u16 sh_tb, sh_d;
 static int gs_mz;
 static u8 gd_sm;
@@ -97,6 +98,15 @@ static void sh_land(void)
 {
     u8 *iy = sh_tgt;
     sh_t = 0;
+    if (sh_ct >= 0) {                   /* at a coast target: a hit, or short / over / beside on the shore */
+        int k = sh_ct;
+        sh_ct = -1;
+        snd_play(FX_FAR, PAN_C);
+        if (sh_hit) { ct_hit(k); return; }
+        if (!gs_res) post_msg(S(m_gmiss), 3);
+        else post_msg(gs_res == 1 ? S(y_gsho) : S(y_gove), 3);
+        return;
+    }
     if (iy && iy[SH_TYPE]) {
         if (sh_hit) { snd_play(FX_FAR, PAN_C); gun_hit(iy); return; }
         sh_tb = W16(iy, SH_BRG);        /* the column at her */
@@ -129,7 +139,16 @@ void fire_gun(void)
     if (sh_t) sh_land();
     iy = sight_target();
     sh_hit = 0;
-    if (!iy) { sh_tgt = NULL; gs_res = 0; d = gs_rng; }
+    sh_ct = -1;
+    if (!iy && (sh_ct = (s8)ct_sight()) >= 0) {   /* no ship on the hair: a target on the coast */
+        u16 cd = ct_dist_of(sh_ct);
+        int diff = gs_rng - cd, tol = 60 + cd / 16;
+        sh_tgt = NULL;
+        gs_res = abs(diff) < tol ? 0 : diff >= 0 ? 2 : 1;
+        d = gs_res ? gs_rng : cd;
+        if (!gs_res && cd < GUN_RANGE) sh_hit = (rnd() & 255) < 230 - cd / 24;
+        ct_shot();
+    } else if (!iy) { sh_tgt = NULL; gs_res = 0; d = gs_rng; }
     else {
         sh_tgt = iy;
         gs_chk(iy);

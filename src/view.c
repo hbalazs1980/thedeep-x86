@@ -1749,6 +1749,7 @@ static void draw_periscope(void)
     coast_draw();                     /* nearest first: whatever it covers is not drawn again */
     draw_land();
     draw_lights();
+    ct_draw();                  /* targets on the coast (EP 298) */
     PM(3);
     draw_ships();
     draw_torp_wakes();

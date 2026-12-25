@@ -184,18 +184,21 @@ static int briefing(void)
 }
 
 /* ---------------------------------------------------------------- end pages */
-static void stat_lines(int y)
+static void stat_lines2(int y, int ct)
 {
     char v[24];
-    int x = 120;
+    int x = 120, st = ct ? 20 : 24;
     text(x, y, S(s_dships), C_WHITE, 2); sprintf(v, "%d", score_n); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
-    y += 24;
+    y += st;
     text(x, y, S(s_dtons), C_WHITE, 2); sprintf(v, "%ld", (long)score_t * 100); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
-    y += 24;
+    y += st;
     text(x, y, S(s_dtime), C_WHITE, 2); sprintf(v, "%d", mis_elapsed / 60); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
-    y += 24;
+    y += st;
     text(x, y, S(o_dair), C_WHITE, 2); sprintf(v, "%d", air_k); text(520 - text_w(v, 2), y, v, C_YELLOW, 2);
+    if (ct) { y += st; text(x, y, S(ct_deb), C_WHITE, 2); sprintf(v, "%d", ct); text(520 - text_w(v, 2), y, v, C_YELLOW, 2); }   /* EP 298 */
 }
+
+static void stat_lines(int y) { stat_lines2(y, 0); }
 
 /* debriefing with the officer: the patrol counts */
 static void debrief_page(void)
@@ -210,7 +213,7 @@ static void debrief_page(void)
         rect(1, 1, 638, 478, C_BRASS + 4);
     }
     text_sh(320 - text_w(game_mode == GM_TUT ? S(s_tutok) : S(s_ok), 2) / 2, 312, game_mode == GM_TUT ? S(s_tutok) : S(s_ok), C_YELLOW, C_BLACK, 2);
-    stat_lines(bonus_idx() >= 0 ? 336 : 342);
+    stat_lines2(bonus_idx() >= 0 || ct_count() ? 334 : 342, ct_count());   /* coast targets: one more line (EP 298) */
     if (bonus_idx() >= 0) {      /* the bonus task of a career mission */
         char t[96];
         const char *u = bn_st == 3 ? S(b_done) : S(b_dno);
@@ -381,6 +384,7 @@ static int mission_end(void)
     log_mission();
     tq_career();                        /* torpedoes and hits of every career try */
     if (r >= 2) {
+        if (game_mode == GM_CAREER) career_save();   /* the torpedoes and coast targets of a failed try count too */
         if (fail_page(r)) { page_close(); return 1; }
         return 0;
     }
