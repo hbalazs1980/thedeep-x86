@@ -5,7 +5,7 @@ EP manual (BUILD 297); pictures, ranges and marks measured on the PC (docs/shots
 CSS = ('figure.quad img { width: 49%; } table.recog td { vertical-align: middle; } '
        'table.recog img { width: 100%; border: none; } p.cap { font-size: 90%; }')
 
-T = {'merchant': 1, 'tanker': 2, 'destroyer': 3, 'torpboat': 4, 'esub': 9, 'hospital': 8, 'cruiser': 6, 'dido': 10, 'allydd': 7, 'allysub': 5}
+T = {'merchant': 1, 'tanker': 2, 'destroyer': 3, 'torpboat': 4, 'esub': 9, 'hospital': 8, 'cruiser': 6, 'dido': 10, 'allydd': 7, 'allysub': 5, 'schooner': 11}
 
 HU_ROWS = [
     ('merchant', '<b>Teherhajó</b><br>a felépítmény és az alacsony, vastag kémény <b>középen</b>; elöl és hátul egy-egy árboc <b>rakodódarukkal</b>, magasra húzott orr.', '4200–5700 BRT', '1', '8', '3,6 km'),
@@ -13,6 +13,7 @@ HU_ROWS = [
     ('destroyer', '<b>Romboló</b><br><b>egy vastag kémény</b> a hajó közepén, előtte magas, lépcsős híd <b>kereszt alakú árboccal</b>; elöl és hátul lövegek. Hosszú, alacsony test.', '1700 t', '1 (csak sekély)', '5', '2,6 km'),
     ('torpboat', '<b>Torpedónaszád</b><br>a romboló kicsinyített mása: ugyanaz az elrendezés, de <b>kétharmad akkora</b>, a teste laposabb.', '700 t', '1 (csak sekély)', '3', '1,7 km'),
     ('esub', '<b>Olasz tengeralattjáró (felszínen)</b><br>vékony, sötét test a vízen, középen a <b>torony</b> periszkóppal, a toronytól az orrig és a farig pontozott <b>drótkötél</b>.', '900 t', '1 (csak a felszínen)', '3', '1,6 km'),
+    ('schooner', '<b>Vitorlás szkúner</b><br>kicsi, alacsony test, <b>két árboc nagy vitorlákkal</b>, kémény nincs. Ha az orrfedélzeten löveg látszik: <b>csapdahajó</b>, visszalő (27. fejezet).', '100–300 BRT', '– (alatta fut el)', '3 (csapdahajó 4)', '1,2 km'),
     ('hospital', '<b>Kórházhajó – TILOS!</b><br><b>fehér</b>, magas utasszállító, oldalán <b>zöld sáv</b> piros keresztekkel, kereszt a kéményen is. Éjjel ki van világítva.', '–', '<b>ne lőj!</b>', '–', '4,6 km'),
     ('cruiser', '<b>Force K cirkáló (1943-ig)</b><br>nagy test, <b>két ferde kémény</b>, előttük tömbszerű híd, elöl és hátul lövegtornyok.', '–', 'saját', '–', '4,4 km'),
     ('dido', '<b>Force K cirkáló (1943-tól)</b><br>ugyanakkora, de a két kémény <b>egyenes</b>, a hídon magas árboc.', '–', 'saját', '–', '4,4 km'),
@@ -25,6 +26,7 @@ EN_ROWS = [
     ('destroyer', '<b>Destroyer</b><br><b>one thick funnel</b> amidships, ahead of it a tall stepped bridge with a <b>cross-shaped mast</b>; guns fore and aft. Long, low hull.', '1700 t', '1 (shallow only)', '5', '2.6 km'),
     ('torpboat', '<b>Torpedo boat</b><br>a scaled-down destroyer: the same layout, but <b>two thirds the size</b>, with a flatter hull.', '700 t', '1 (shallow only)', '3', '1.7 km'),
     ('esub', '<b>Italian submarine (surfaced)</b><br>a thin dark hull on the water, the <b>conning tower</b> with the periscope amidships, a dotted <b>jumping wire</b> from the tower to bow and stern.', '900 t', '1 (surfaced only)', '3', '1.6 km'),
+    ('schooner', '<b>Sailing schooner</b><br>a small, low hull, <b>two masts with big sails</b>, no funnel. A gun on her foredeck: a <b>Q-ship</b> that fires back (chapter 27).', '100–300 GRT', '– (they run under)', '3 (Q-ship 4)', '1.2 km'),
     ('hospital', '<b>Hospital ship – DO NOT FIRE!</b><br>a <b>white</b>, tall liner with a <b>green band</b> and red crosses on her side, a cross on the funnel too. Lit up at night.', '–', '<b>hold fire!</b>', '–', '4.6 km'),
     ('cruiser', '<b>Force K cruiser (until 1943)</b><br>a big hull, <b>two raked funnels</b>, a blocky bridge ahead of them, turrets fore and aft.', '–', 'own side', '–', '4.4 km'),
     ('dido', '<b>Force K cruiser (from 1943)</b><br>the same size, but both funnels <b>upright</b> and a tall mast on the bridge.', '–', 'own side', '–', '4.4 km'),

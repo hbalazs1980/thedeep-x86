@@ -7,6 +7,10 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 
 ## Újdonságok
 
+- **Újság a küldetés után:** a megnyert karrier- és véletlen küldetés után (és ha a hajó elveszett) a MÁLTAI HÍRLAP címoldala a te eredményeiddel, korabeli stílusú sajtófotóval; a hajó nevét a cenzúra nem engedi közölni.
+- **Utánpótlás-mérleg:** karrierben az utolsó négy megnyert küldetésből számolja, a tengely hadianyagának hány százaléka jutott át Líbiába. Ha sokat süllyesztesz, gyengébb konvojok jönnek (kevesebb, ügyetlenebb kísérő), ha keveset, erősebbek.
+- **Vitorlás szkúnerek:** kis part menti vitorlások, csavar nélkül (a hidrofon nem hallja őket), a torpedó alattuk fut el: a fedélzeti ágyúval kell megállítani őket. Némelyik álcázott csapdahajó, amely leleplezi az ágyúját és visszalő.
+- **Összehangolt rombolótámadás:** nehéz fokozaton két kísérő párban vadászik: az egyik hallgatózik, a másik csendben, ASDIC nélkül fut rád a bemérése alapján, aztán szerepet cserélnek.
 - **Az útvonalad:** a küldetés végén a térkép kb. 12 másodperc alatt lejátssza az utadat, a torpedókkal, elsüllyesztett hajókkal, lelőtt gépekkel és a találatokkal (`SPACE` a végére, `R` újra). Sikertelen küldetés lapján az `R` indítja.
 - **Saját torpedóirányzó:** a periszkópban és a hídon a `8` `9` `0` billentyűkkel megadod a cél típusát, szögét, távolságát és sebességét; két jel mutatja, mekkorának kellene látszania, egy kapu pedig, hol kell lennie a lövés pillanatában. A torpedóelemzés megmutatja, mennyit tévedtél.
 - **Parti célpontok:** három vasúti viadukt Szicílián és egy üzemanyagtároló Lampedusán, a fedélzeti ágyúval lőhetők; éjjel lőszervonat állhat a hídon, a parti üteg visszalő.
@@ -20,7 +24,7 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 - **Fekete éjszakai tenger:** 21:30 és 4:30 között fekete a tenger, sötétkék az ég, a hajók sötét sziluettként látszanak (mint az Enterprise 128-on).
 - **Két új rádióüzenet:** „BÓNUSZFELADAT TELJESÍTVE!” és „A KONVOJ ELHAGYTA A KÖRZETET”, a `H` lap rádiónaplójában is.
 
-Részletesen: kézikönyv, 25. és 26. fejezet (a hajófelismerés a 13. fejezetben).
+Részletesen: kézikönyv, 25., 26. és 27. fejezet (a hajófelismerés, a szkúner és a parti üteg a 13. fejezetben).
 
 | | |
 |---|---|
@@ -28,6 +32,7 @@ Részletesen: kézikönyv, 25. és 26. fejezet (a hajófelismerés a 13. fejezet
 | ![Küldetéskód](kepek/uj_kuldeteskod.png) | ![A kód a parancson](kepek/uj_kod_parancs.png) |
 | ![Torpedóelemzés](kepek/uj_torpedoelemzes.png) | ![Hajófelismerés](kepek/uj_hajofelismeres.png) |
 | ![Torpedóirányzó](kepek/uj_torpedoiranyzo.png) | ![Parti célpont](kepek/uj_parti_celpont.png) |
+| ![Újság](kepek/uj_ujsag.png) | ![Szkúner](kepek/uj_szkuner.png) |
 
 ## Rendszerkövetelmény
 
