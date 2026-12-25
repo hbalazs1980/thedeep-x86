@@ -367,13 +367,13 @@ void sp_chart(int (*xy)(int, int, int *, int *))
         for (k = 0; k < 30; k++) {
             long px = x + (long)sin_a(h) * k * 3000 / 127, py = y - (long)cos_a(h) * k * 3000 / 127;
             if (px < 0 || py < 0 || px > 65535 || py > 65535) break;
-            if (xy((int)px, (int)py, &sx, &sy)) disc(sx, sy, 1, C_WHITE);
+            if (xy((int)px, (int)py, &sx, &sy)) { disc(sx, sy, 3, C_BLACK); disc(sx, sy, 2, C_WHITE); }
         }
     }
     for (k = 0; k < sp.nm; k++)
         if (xy(sp.mx[k], sp.my[k], &sx, &sy)) {
             int c = sp.mlive[k] ? (sp.mage[k] >= 600 ? C_RED : C_YELLOW) : C_GREY;
-            circle(sx, sy, 2, c); pset(sx, sy, c);
+            disc(sx, sy, 4, C_BLACK); disc(sx, sy, 3, c);
         }
     if (spec_op == 4 && sp.ch_st >= 1 && sp.ch_st <= 3 && xy(sp.ch_x, sp.ch_y, &sx, &sy)) {
         circle(sx, sy, 8, C_WHITE); circle(sx, sy, 7, C_BLACK);
@@ -382,8 +382,10 @@ void sp_chart(int (*xy)(int, int, int *, int *))
 
 void sp_io(FILE *f, int wr)      /* after sc_io in a game save */
 {
-    if (wr) { fwrite(&spec_op, 1, 1, f); fwrite(&sp, sizeof sp, 1, f); return; }
-    if (fread(&spec_op, 1, 1, f) != 1 || fread(&sp, sizeof sp, 1, f) != 1) { spec_op = 0; sp_reset(); }
+    if (wr) { fwrite(&spec_op, 1, 1, f); fwrite(&sp, sizeof sp, 1, f); fwrite(&sp_car, 2, 1, f); return; }
+    if (fread(&spec_op, 1, 1, f) != 1 || fread(&sp, sizeof sp, 1, f) != 1 || fread(&sp_car, 2, 1, f) != 1) { spec_op = 0; sp_reset(); }
+    if (spec_op > 6) { spec_op = 0; sp_reset(); }
+    if (sp.nm > 8) sp.nm = 8;
 }
 
 /* ---------------------------------------------------------------- records, briefing */

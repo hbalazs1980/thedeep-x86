@@ -429,6 +429,7 @@ void end_test(int k)
         kills[T_FREIGHTER] = a; kills[T_TANKER] = b; kills[T_DESTROYER] = c; kills[T_ESUB] = d; kills[T_SCHOONER] = e;
         score_n = a + b + c + d + e;
     }
+    if (getenv("THEDEEP_SPNEWS")) { spec_op = atoi(getenv("THEDEEP_SPNEWS")); game_mode = GM_RAND; }   /* test: the paper of a special operation */
     if (k == 5 || k == 6) { news_page(k == 6); return; }   /* the newspaper: 5 after a win, 6 boat lost (EP 299) */
     if (k == 1) debrief_page(); else fail_page(k);
 }

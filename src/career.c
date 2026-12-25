@@ -167,5 +167,7 @@ void uniform_test(const char *a)
     car_rank = r; car_medals = m; mis_no = 12; car_tons = 742; car_bonus = bb; car_sp = sp; sp_award = aw;
     strcpy(car_cap, "J. ASHDOWN");
     new_rank = 1; new_medals = m & 0x14; new_bmed = bonus_medals(bb) & 3;
+    if (aw) new_rank = new_medals = new_bmed = 0;     /* the page after a special operation: only its decoration (7: none) */
+    if (aw > 6) sp_award = 0;
     uniform_page();
 }

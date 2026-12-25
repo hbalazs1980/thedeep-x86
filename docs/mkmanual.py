@@ -122,6 +122,8 @@ def build(lang):
     for k in ('replay1', 'replay2', 'mcode', 'mcbad', 'mcorders', 'jolly', 'cgone', 'bsea', 'bsea2', 'wxa', 'wxb', 'tqhit', 'tqpage', 'tqfail', 'tdticks', 'tdgate', 'tdpage', 'bottom', 'ctday', 'ctdead', 'ctnight', 'ctdepot', 'ctmap', 'ctdeb', 'uniform'): image(k, lang)
     import news3
     for k in news3.images(): image(k, lang)
+    import specops
+    for k in specops.images(): image(k, lang)
     bonus.make(D, OUT, lang)
     legend.make(D, OUT, lang)
     if hu:

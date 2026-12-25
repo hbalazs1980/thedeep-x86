@@ -40,7 +40,7 @@ void ct_tick(void)
 {
     int i, near = -1;
     u16 nd = 0xFFFF;
-    if (game_mode == GM_TUT || title_mode) return;
+    if (game_mode == GM_TUT || title_mode || spec_op) return;   /* none in the special operations (EP 303) */
     if (ct.bat_t) ct.bat_t--;
     for (i = 0; i < CT_N; i++) {
         u16 d = ct_dist(i);
@@ -80,7 +80,7 @@ int ct_sight(void)
 {
     int i, best = -1;
     u16 bd = 0xFFFF;
-    if (game_mode == GM_TUT) return -1;
+    if (game_mode == GM_TUT || spec_op) return -1;
     for (i = 0; i < CT_N; i++) {
         u16 d = ct_dist(i);
         if (!ct.seen[i] || ct.dead[i] || d >= ct_range()) continue;
@@ -132,7 +132,7 @@ static void bar(int x0, int x1, int y0, int y1, int c)          /* view rows, y0
 void ct_draw(void)
 {
     int i, zm = zoom ? 4 : 1;
-    if (game_mode == GM_TUT || (sub_depth >> 8) >= 15) return;
+    if (game_mode == GM_TUT || spec_op || (sub_depth >> 8) >= 15) return;
     for (i = 0; i < CT_N; i++) {
         u16 d = ct_dist(i), b = ct_brg(i);
         int xc, s16k, hb = HORIZON;
@@ -216,6 +216,7 @@ void ct_draw(void)
 void ct_chart(int (*xy)(int, int, int *, int *))
 {
     int i, sx, sy;
+    if (spec_op) return;
     for (i = 0; i < CT_N; i++)
         if (xy(ct_x[i], ct_y[i], &sx, &sy)) { rectfill(sx - 5, sy - 3, 11, 7, C_BLACK); rectfill(sx - 4, sy - 2, 9, 5, C_RED); }
 }

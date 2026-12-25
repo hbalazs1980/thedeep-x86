@@ -7,6 +7,7 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 
 ## Újdonságok
 
+- **Különleges bevetések:** futó karrier mellett az ÚJ JÁTÉK menüben hat önálló küldetés: fényképezés a periszkópon át, aknazár a konvoj útjába, emberi torpedók és rajtaütés a háló mögötti ellenséges kikötőben (egy billentyű: `ENTER`). Saját kitüntetések járnak értük a zubbony jobb mellére (Holland bronzkereszt, György-érem, Francia becsületrend, mind a hatért arany tengeralattjáró), és tőr a kalózlobogóra; a karriert nem érintik.
 - **Újság a küldetés után:** a megnyert karrier- és véletlen küldetés után (és ha a hajó elveszett) a MÁLTAI HÍRLAP címoldala a te eredményeiddel, korabeli stílusú sajtófotóval; a hajó nevét a cenzúra nem engedi közölni.
 - **Utánpótlás-mérleg:** karrierben az utolsó négy megnyert küldetésből számolja, a tengely hadianyagának hány százaléka jutott át Líbiába. Ha sokat süllyesztesz, gyengébb konvojok jönnek (kevesebb, ügyetlenebb kísérő), ha keveset, erősebbek.
 - **Vitorlás szkúnerek:** kis part menti vitorlások, csavar nélkül (a hidrofon nem hallja őket), a torpedó alattuk fut el: a fedélzeti ágyúval kell megállítani őket. Némelyik álcázott csapdahajó, amely leleplezi az ágyúját és visszalő.
@@ -24,7 +25,7 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 - **Fekete éjszakai tenger:** 21:30 és 4:30 között fekete a tenger, sötétkék az ég, a hajók sötét sziluettként látszanak (mint az Enterprise 128-on).
 - **Két új rádióüzenet:** „BÓNUSZFELADAT TELJESÍTVE!” és „A KONVOJ ELHAGYTA A KÖRZETET”, a `H` lap rádiónaplójában is.
 
-Részletesen: kézikönyv, 25., 26. és 27. fejezet (a hajófelismerés, a szkúner és a parti üteg a 13. fejezetben). A kiadásonkénti újdonságok listája a kézikönyv 28. fejezetében van (Mi változott? Funkciók verziónként).
+Részletesen: kézikönyv, 4. fejezet (különleges bevetések), 25., 26. és 27. fejezet (a hajófelismerés, a szkúner és a parti üteg a 13. fejezetben). A kiadásonkénti újdonságok listája a kézikönyv 28. fejezetében van (Mi változott? Funkciók verziónként).
 
 | | |
 |---|---|
@@ -32,6 +33,7 @@ Részletesen: kézikönyv, 25., 26. és 27. fejezet (a hajófelismerés, a szkú
 | ![Küldetéskód](kepek/uj_kuldeteskod.png) | ![A kód a parancson](kepek/uj_kod_parancs.png) |
 | ![Torpedóelemzés](kepek/uj_torpedoelemzes.png) | ![Hajófelismerés](kepek/uj_hajofelismeres.png) |
 | ![Torpedóirányzó](kepek/uj_torpedoiranyzo.png) | ![Parti célpont](kepek/uj_parti_celpont.png) |
+| ![Különleges bevetések](kepek/uj_kulonleges.png) | ![A teljes zubbony](kepek/uj_zubbony.png) |
 | ![Újság](kepek/uj_ujsag.png) | ![Szkúner](kepek/uj_szkuner.png) |
 
 ## Rendszerkövetelmény

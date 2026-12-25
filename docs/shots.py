@@ -214,6 +214,27 @@ SHOTS.update({
   'supord2': ({'THEDEEP_MISSION': '11', 'THEDEEP_SUP': '30'}, 'wait 30;press SPACE;wait 10;press SPACE;wait 30;shot'),
   'newslost': ({'THEDEEP_END': '6', 'THEDEEP_NEWSK': '1 0 0 0 0', 'THEDEEP_SUP': '63'}, 'wait 40;shot'),
 })
+# EP 303: the special operations (docs/specops.py)
+_SB = 'wait 30;press SPACE;wait 20;press SPACE;wait 20;press SPACE;wait 80'
+SHOTS.update({
+  'sp_mode':   ({'THEDEEP_FAKECAR': '6 0'}, 'wait 200;press ENTER;wait 60;press DOWN;wait 10;press ENTER;wait 60;press DOWN;wait 10;press DOWN;wait 10;press DOWN;wait 20;shot'),
+  'sp_menu':   ({'THEDEEP_FAKECAR': '6 9'}, 'wait 200;press ENTER;wait 60;press DOWN;wait 10;press ENTER;wait 60;press DOWN;wait 10;press DOWN;wait 10;press DOWN;wait 10;press ENTER;wait 40;press DOWN;wait 20;shot'),
+  'sp_orders': ({'THEDEEP_SPEC': '2'}, 'wait 30;press SPACE;wait 20;press SPACE;wait 40;shot'),
+  'sp_photo':  ({'THEDEEP_SPEC': '3', 'THEDEEP_NOAIR': '1', 'THEDEEP_SPPOS': '10300 9100 0 10 9 1'}, _SB + ';press P;wait 30;press N;wait 20;press ENTER;wait 30;shot'),
+  'sp_phold':  ({'THEDEEP_SPEC': '1', 'THEDEEP_NOAIR': '1'}, _SB + ';press SPACE;wait 300;shot'),
+  'sp_mines':  ({'THEDEEP_SPEC': '2', 'THEDEEP_NOAIR': '1', 'THEDEEP_SPMINES': '3', 'THEDEEP_SPPOS': '39600 9500 180 20 9 1'}, _SB + ';press ENTER;wait 30;press TAB;wait 30;press N;wait 10;press N;wait 10;press N;wait 30;shot'),
+  'sp_mhit':   ({'THEDEEP_SPEC': '2', 'THEDEEP_NOAIR': '1', 'THEDEEP_WARP': '1', 'THEDEEP_SPMINES': '4', 'THEDEEP_SPPOS': '28000 20000 0 0 9 1'}, _SB + ';wait 5400;shot'),
+  'sp_harb':   ({'THEDEEP_SPEC': '6', 'THEDEEP_NOAIR': '1', 'THEDEEP_SPPOS': '9900 10200 0 0 1 1'}, _SB + ';press TAB;wait 30;press N;wait 10;press N;wait 10;press N;wait 30;shot'),
+  'sp_skyline': ({'THEDEEP_SPEC': '6', 'THEDEEP_NOAIR': '1', 'THEDEEP_SPPOS': '10300 9300 0 0 10 1'}, _SB + ';press B;wait 40;shot'),
+  'sp_char':   ({'THEDEEP_SPEC': '4', 'THEDEEP_NOAIR': '1', 'THEDEEP_SPPOS': '9900 11000 0 0 21 1'}, _SB + ';press ENTER;wait 30;shot'),
+  'sp_chelp':  ({'THEDEEP_SPEC': '4', 'THEDEEP_NOAIR': '1', 'THEDEEP_WARP': '1', 'THEDEEP_SPPOS': '9900 11000 0 0 21 1'}, _SB + ';press ENTER;wait 1200;press H;wait 30;shot'),
+  'sp_help':   ({'THEDEEP_SPEC': '6', 'THEDEEP_NOAIR': '1'}, _SB + ';press H;wait 30;shot'),
+  'sp_news':   ({'THEDEEP_END': '5', 'THEDEEP_SPNEWS': '2', 'THEDEEP_NEWSK': '1 1 0 0 0'}, 'wait 40;shot'),
+  'sp_news6':  ({'THEDEEP_END': '5', 'THEDEEP_SPNEWS': '6', 'THEDEEP_NEWSK': '2 0 0 0 0'}, 'wait 40;shot'),
+  'sp_award':  ({'THEDEEP_UNIFORM': '2 5 0 2 2'}, 'wait 40;shot'),
+  'sp_bar':    ({'THEDEEP_UNIFORM': '3 21 0 45 6'}, 'wait 40;shot'),
+  'sp_full':   ({'THEDEEP_UNIFORM': '5 255 1023 63 7'}, 'wait 40;shot'),
+})
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name

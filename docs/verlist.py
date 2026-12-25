@@ -4,6 +4,11 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
+    ('184–188', '2026. 12. 25.', [
+        ('Különleges bevetések: hat önálló küldetés futó karrier mellett: fényképezés periszkópon át, aknarakás, emberi torpedók, rajtaütés a háló mögötti kikötőben (4.)', 'Special operations: six missions of their own beside a running career: periscope photography, minelaying, human torpedoes, a raid on a harbour behind its net (4)'),
+        ('Saját kitüntetések a zubbony jobb mellén, pánt a másodikért, arany tengeralattjáró mind a hatért; tőr a kalózlobogón (4.)', 'Decorations of their own on the right breast of the jacket, a bar for the second, the gold submarine for all six; a dagger on the Jolly Roger (4)'),
+        ('A zubbony lapján a sorok nem csúsznak egymásra', 'The lines of the jacket page no longer run into each other'),
+    ]),
     ('183', '2026. 12. 25.', [
         ('Gyorsabb felhős ég a periszkópban X4 nagyításnál: felhős időben kb. 17 %-kal több kép másodpercenként', 'Faster cloudy sky in the periscope at X4: about 17 % more pictures a second in cloudy weather'),
     ]),

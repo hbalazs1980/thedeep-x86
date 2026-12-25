@@ -58,9 +58,16 @@ static int save_retry(int (*fn)(void))
 void career_save(void) { save_retry(career_write); }
 int career_load(void)
 {
-    FILE *f = fopen("THEDEEP.CAR", "rb");
+    FILE *f;
     char m[4];
     int ok = 0;
+    if (getenv("THEDEEP_FAKECAR")) {    /* test: a running career "mission special-bits" without a file (manual pictures) */
+        int a = 5, b = 0;
+        sscanf(getenv("THEDEEP_FAKECAR"), "%d %d", &a, &b);
+        strcpy(car_cap, "J. ASHDOWN"); mis_no = a; car_sp = b; car_id = 4321;
+        return 1;
+    }
+    f = fopen("THEDEEP.CAR", "rb");
     if (!f) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, car_magic, 4)) ok = car_io(f, 0);
     if (ok) { car_tail(f, 0); jr_io(f, 0); tqc_io(f, 0); }

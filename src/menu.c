@@ -296,7 +296,11 @@ static int spec_menu(void)
         def[i] = MS_RAW - i;
     }
     def[6] = S_s_mback;
-    post_msg(S(so_1), 1); msg_append(S(so_2));
+    {
+        static char m[96];
+        snprintf(m, sizeof m, "%s %s", S(so_1), S(so_2));
+        post_msg(m, 1);
+    }
     c = menu_run(def, 7, S_sp_menu, 0);
     if (c < 0 || c == 6) return 0;
     spec_op = c + 1;
