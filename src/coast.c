@@ -205,5 +205,5 @@ void ct_test(const char *s)
 {
     int d = 0, n = 0, i;
     sscanf(s, "%d %d", &d, &n);
-    for (i = 0; i < CT_N; i++) { if (d >> i & 1) { ct.dead[i] = 1; ct.hits[i] = 6; } if (n >> i & 1) ct.seen[i] = 1; }
+    for (i = 0; i < CT_N; i++) { if (d >> i & 1) { ct.dead[i] = 1; ct.hits[i] = 6; ct.n++; } if (n >> i & 1) ct.seen[i] = 1; }
 }

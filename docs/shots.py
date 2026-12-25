@@ -185,6 +185,19 @@ for _a, _h in ((0, 128), (30, 149), (60, 171), (90, 192)):
     SHOTS['rc_ang_merchant_%d' % _a] = _rc(1, 2500, _h)
     SHOTS['rc_ang_destroyer_%d' % _a] = _rc(3, 2500, _h)
 for _n, _t in (('merchant', 1), ('tanker', 2), ('destroyer', 3), ('hospital', 8)): SHOTS['rc_night_' + _n] = _rc(_t, 2500, 64, '23')
+# BUILD 165: EP 298 four features: director, coast targets, bottom, crew
+SHOTS.update({
+  'tdticks': (scene('1000 1 0 32000 40000 0 12 0', THEDEEP_KIND='1 2500 64 100 8', THEDEEP_TDSET='3 0 90 2500 8', THEDEEP_NOAIM='1'), 'wait 40;shot'),
+  'tdgate':  (scene('1000 0 0 32000 40000 0 12 0', THEDEEP_KIND='1 2500 64 100 8', THEDEEP_TDSET='5 0 90 2500 8', THEDEEP_NOAIM='1'), 'wait 40;shot'),
+  'tdpage':  (scene('1000 1 0 32000 40000 0 12 0', THEDEEP_KIND='1 2500 64 100 8', THEDEEP_TDSET='5 0 80 2400 9', THEDEEP_AUTOFAIL='2 3300', THEDEEP_TQPAGE='1'), 'wait 20;press SPACE;wait 3500;shot'),
+  'bottom':  (scene('1100 0 0 17900 3500 0 30 1', THEDEEP_TELE='1', THEDEEP_SPD='0', THEDEEP_BAL='200'), 'wait 600;press Q;wait 60;shot'),
+  'ctday':   (scene('1000 2 0 15104 6400 0 0 0', THEDEEP_CTSET='0 1'), 'wait 60;shot'),
+  'ctdead':  (scene('1000 2 0 15104 6400 0 0 0', THEDEEP_CTSET='1 1'), 'wait 60;shot'),
+  'ctnight': (scene('2200 2 0 15104 6400 0 0 0', THEDEEP_CTSET='0 1'), 'wait 60;shot'),
+  'ctdepot': (scene('1000 2 0 58624 58000 0 0 0', THEDEEP_CTSET='0 8'), 'wait 60;shot'),
+  'ctmap':   (scene('1000 0 0 15104 6400 0 0 0'), 'wait 30;press TAB;wait 30;press N;wait 10;press N;wait 10;press N;wait 30;shot'),
+  'ctdeb':   ({'THEDEEP_END': '1', 'THEDEEP_CTSET': '3 3'}, 'wait 40;shot'),
+})
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name

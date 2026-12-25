@@ -407,4 +407,7 @@ def apply(s, hu, sub):
     import recog
     s = recog.apply(s, hu, sub)
     s = sub(s, '</body>', news.chapter(hu) + '</body>')
+    import news2                # BUILD 165: EP 298 four features, chapter 26
+    s = news2.apply(s, hu, sub)
+    s = sub(s, '</body>', news2.chapter(hu) + '</body>')
     return s

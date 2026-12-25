@@ -413,5 +413,6 @@ static int mission_end(void)
 void end_test(int k)
 {
     score_n = 3; score_t = 182; mis_elapsed = 11 * 60 + 20; air_k = 1;
+    if (getenv("THEDEEP_CTSET")) { void ct_test(const char *); ct_test(getenv("THEDEEP_CTSET")); }   /* the coast line (EP 298) */
     if (k == 1) debrief_page(); else fail_page(k);
 }
