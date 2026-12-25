@@ -26,6 +26,13 @@ def sleeve_x(side, y):
     return CX + side * (430 + 0.10 * (y - 120))      # wide apart: the medals fit on the breast (his wish)
 
 
+def sleeve_pts(side):
+    """outline of a hanging sleeve"""
+    top = 110
+    pts = [(sleeve_x(side, y) - side * 90, y) for y in (top, H)]
+    return pts + [(sleeve_x(side, H) + side * 80, H), (sleeve_x(side, top) + side * 60, top)]
+
+
 def wall(img):
     # dark oak panelling with mouldings, warm lamp light from above left
     n = fbm(W, H, 50, 5)
@@ -72,15 +79,11 @@ def jacket(img):
     blend(img, line_mask([(CX + 124, 446), (CX + 324, 442)], 4, 1), col((14, 16, 30)), 0.7)
     # sleeves hanging at the sides
     for side in SLEEVES:
-        top = 110
-        pts = []
-        for y in (top, H):
-            pts.append((sleeve_x(side, y) - side * 90, y))
-        pts += [(sleeve_x(side, H) + side * 80, H), (sleeve_x(side, top) + side * 60, top)]
-        sl = poly_mask(pts, 2)
+        sl = poly_mask(sleeve_pts(side), 2)
         shade = 0.55 + 0.6 * smoothstep(sleeve_x(side, YS) - 90, sleeve_x(side, YS) + 90, XS) * (1 if side > 0 else 0.6)
         blend(img, sl, col(NAVY) * shade[..., None] * (0.9 + 0.14 * fbm(W, H, 4, 92, 3))[..., None], 1)
         # seam with the body and folds at the elbow
+        top = 110
         blend(img, line_mask([(sleeve_x(side, top) - side * 90, top), (sleeve_x(side, H) - side * 90, H)], 6, 3), col((8, 10, 22)), 0.6)
         blend(img, line_mask([(CX + side * 196, 108), (CX + side * 430, 84), (CX + side * 514, 150)], 4, 3), col((70, 80, 124)), 0.35)
         for k in range(3):
@@ -93,11 +96,12 @@ def lace_band(img, side, y, h, curl=False):
     x0, x1 = sleeve_x(side, y) - 88, sleeve_x(side, y) + 80
     m = ((XS > x0) & (XS < x1) & (YS > y) & (YS < y + h)).astype(float)
     m = np.minimum(m, poly_mask([(x0, y - 4), (x1, y - 8), (x1, y + h + 8), (x0, y + h + 4)], 0.8))
+    m = np.minimum(m, poly_mask(sleeve_pts(side), 0.8))      # never past the edge of the sleeve (his note 2026-12-25)
     shade = 0.6 + 0.6 * smoothstep(x0, x1, XS) * (1 if side > 0 else 0.7)
     weave = 0.9 + 0.1 * np.sin(XS * 1.7 + YS * 0.4)
     gold = col(GOLD) * (shade * weave * (0.85 + 0.3 * smoothstep(y + h, y, YS)))[..., None]
     blend(img, m, gold, 1)
-    blend(img, ((XS > x0) & (XS < x1) & (np.abs(YS - y - 1) < 1.2)).astype(float), col((255, 232, 160)), 0.6)
+    blend(img, np.minimum(((XS > x0) & (XS < x1) & (np.abs(YS - y - 1) < 1.2)).astype(float), poly_mask(sleeve_pts(side), 0.8)), col((255, 232, 160)), 0.6)
     if curl:      # the executive curl: a loop on the outer side of the top ring
         cx = sleeve_x(side, y) + side * 30 - 10
         ring = ell(cx, y - 14, 18, 14) - ell(cx, y - 14, 18 - h, 14 - h)

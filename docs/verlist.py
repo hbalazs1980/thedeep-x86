@@ -4,6 +4,9 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
+    ('195–196', '2026. 12. 25.', [
+        ('A zubbony ujján a rangcsíkok nem lógnak túl az ujj szélén, egyik rangnál sem', 'The rank lace no longer sticks out past the edge of the jacket sleeve, at any rank'),
+    ]),
     ('189–194', '2026. 12. 25.', [
         ('TORPEDÓHIBÁK: BE / KI kapcsoló a beállításokban (alapból BE); feleannyi csütörtök és elkóborolt torpedó (3., 10.)', 'TORPEDO FAULTS: ON / OFF switch in the settings (ON by default); half as many duds and torpedoes running wild (3, 10)'),
         ('Elkóborolt torpedó: kb. 250 m után piros jelzés, csengő, X1 idő, sor a rádiónaplóban, homokszínű jel a térképen (10.)', 'Torpedo running wild: after about 250 m a red message, the bell, time at X1, a line in the radio log, a sand-coloured mark on the chart (10)'),
