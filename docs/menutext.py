@@ -417,6 +417,8 @@ def apply(s, hu, sub):
     s = specops.apply(s, hu, sub)
     import torpfail             # BUILD 189: torpedo failures switch (his choice 2026-12-25)
     s = torpfail.apply(s, hu, sub)
+    import scext                # BUILD 201: the schooner in the outside view (his question 2026-12-25)
+    s = scext.apply(s, hu, sub)
     import verlist              # BUILD 176: features by version, chapter 28 (his wish 2026-12-25)
     s = verlist.apply(s, hu, sub)
     s = sub(s, '</body>', verlist.chapter(hu) + '</body>')

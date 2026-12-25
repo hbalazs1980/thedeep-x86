@@ -4,6 +4,9 @@ Same layout as the EP and Amiga manuals: last chapter, a table, newest on top, t
 
 # (builds, date, [(hu, en), ...])
 ROWS = [
+    ('201–202', '2026. 12. 25.', [
+        ('A felettünk elhaladó szkúner saját rajzot kap a külső nézetben: fatest, tőkesúly, árbocok, vitorlák (7.)', 'A schooner passing over us has a picture of her own in the outside view: wooden hull, keel, masts, sails (7)'),
+    ]),
     ('199–200', '2026. 12. 25.', [
         ('A teljesített különleges bevetés a listán marad, halványan, de nem választható ki újra (4.)', 'A completed special operation stays on the list, dimmed, but cannot be chosen again (4)'),
     ]),

@@ -78,7 +78,8 @@ static int ps_ys, ps_xa, ps_len, ps_sgn;
 static double ps_e;                     /* |cos| of her heading against ours: foreshortening */
 static void psp(int x, int y, int c) { if (x >= 0 && x < 640 && y >= 0 && y < VIEW_H) fb[VYR(y) * SCR_W + x] = c; }
 /* along-hull position (m from her stern, 0..80) -> screen x */
-static int ps_x(double m) { double v = m / 80.0; if (ps_sgn < 0) v = 1 - v; return ps_xa + (int)(v * ps_len); }
+static double ps_full = 80;          /* her length in m: 80 (steamers), 30 (schooner) */
+static int ps_x(double m) { double v = m / ps_full; if (ps_sgn < 0) v = 1 - v; return ps_xa + (int)(v * ps_len); }
 /* a box from m0..m1 along the hull, h0..h1 metres above the water (h1 > h0) */
 static void ps_box(double m0, double m1, double h0, double h1, int c)
 {
@@ -98,6 +99,84 @@ static void ps_line(double m0, double h0, double m1, double h1, int c)
     n = abs(x1 - x0) > abs(y1 - y0) ? abs(x1 - x0) : abs(y1 - y0);
     if (n < 1) n = 1;
     for (k = 0; k <= n; k++) psp(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, c);
+}
+
+/* a filled polygon of (m along the hull, h metres above the water) points: sails */
+static void ps_poly(const double *pt, int n, int c)
+{
+    int xs[8], yv[8], i, x, y, x0 = 9999, x1 = -9999, y0 = 9999, y1 = -9999;
+    for (i = 0; i < n; i++) {
+        xs[i] = ps_x(pt[2 * i]); yv[i] = ps_ys - (int)(pt[2 * i + 1] * OS_PX);
+        if (xs[i] < x0) x0 = xs[i];
+        if (xs[i] > x1) x1 = xs[i];
+        if (yv[i] < y0) y0 = yv[i];
+        if (yv[i] > y1) y1 = yv[i];
+    }
+    if (y0 < 0) y0 = 0;
+    if (y1 >= VIEW_H) y1 = VIEW_H - 1;
+    for (y = y0; y <= y1; y++) {
+        int cx[8], k = 0, a, b;
+        for (i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            if ((yv[i] <= y && yv[j] > y) || (yv[j] <= y && yv[i] > y))
+                cx[k++] = xs[i] + (y - yv[i]) * (xs[j] - xs[i]) / (yv[j] - yv[i]);
+        }
+        for (a = 0; a + 1 < k; a += 2) {
+            int l = cx[a] < cx[a + 1] ? cx[a] : cx[a + 1], r = cx[a] < cx[a + 1] ? cx[a + 1] : cx[a];
+            if (l < 0) l = 0;
+            if (r > 639) r = 639;
+            for (x = l; x <= r; x++) psp(x, y, c);
+            (void)b;
+        }
+    }
+    (void)x0; (void)x1;
+}
+
+/* a two-masted schooner (EP 299) passing over us: 30 m, a wooden hull 1.5 m above the water and
+   2.5 m below, long keel and rudder, no screw; gaff fore- and mainsail, two jibs on the bowsprit,
+   a deck gun once she has shown herself as a Q-ship (his question 2026-12-25) */
+static void passing_schooner(u8 *ix, int ys, int far_)
+{
+    int x, y, wl = 0, xa = ps_xa, xb = ps_xa + ps_len;
+    int dk = far_ ? C_HULL + 4 : C_HULL + 2, lt = far_ ? C_HULL + 6 : C_HULL + 6;
+    int sail = far_ ? C_HULL + 8 : C_HULL + 10, sails = far_ ? C_HULL + 6 : C_HULL + 8;
+    for (x = xa < 0 ? 0 : xa; x <= xb && x < 640; x++) {
+        double u = (double)(x - xa) / (ps_len + 1), v = ps_sgn > 0 ? u : 1 - u;
+        double sheer = (v - 0.5) * (v - 0.5) * 3.2 + (v > 0.85 ? (v - 0.85) * 4 : 0);   /* a sweeping sheer, high bow */
+        double dr = v < 0.08 ? 2.5 * v / 0.08 : v > 0.8 ? 2.5 * (1 - (v - 0.8) / 0.2) : 2.5;  /* long keel, rounded forefoot */
+        int top = ys - (int)((1.5 + sheer * ps_e) * OS_PX), bot = ys + (int)(dr * OS_PX);
+        if (v < 0.03 && ps_e > 0.3) bot = ys + (int)(2.3 * OS_PX);                      /* rudder */
+        for (y = top; y <= bot; y++) {
+            int c;
+            if (y < ys) c = y - top < 2 ? lt : (ys - y) < 2 ? C_BLACK : ((y - top) % 5 == 4 && !far_ ? C_HULL + 3 : dk);   /* rail, planks */
+            else {
+                int lv = (int)(6 - 5 * (double)(y - ys) / (bot - ys + 1)) - (far_ ? 3 : 0);
+                if (y < ys + 2) lv = 0;
+                else if (!far_ && ((y - ys) % 5) == 0) lv -= 1;                     /* planking */
+                c = K_UW + (lv < 0 ? 0 : lv);
+            }
+            psp(x, y, c);
+        }
+        wl++;
+    }
+    if (!wl || ys - 22 * OS_PX > VIEW_H || ys < 0) return;
+    {   /* bowsprit, masts, gaffs, sails (seen at an angle the sails narrow with her length) */
+        double fm = 19, mm = 10, bs = 30 + 6 * ps_e;
+        double jib[6] = {fm, 15.5, 29.5, 2.4, fm, 2.6}, jib2[6] = {fm, 12.5, bs - 0.5, 2.6, fm + 0.6, 3.0};
+        double fore[8] = {fm - 0.6, 2.8, mm + 1.2, 2.8, mm + 1.6, 10.5, fm - 0.6, 13.5};
+        double main_[8] = {mm - 0.6, 2.8, -1.5, 2.6, -1.0, 12.0, mm - 0.6, 16.0};
+        ps_line(29, 2.2, bs, 2.6, C_BLACK);                                    /* bowsprit */
+        ps_poly(jib2, 3, sails); ps_poly(jib, 3, sail);
+        ps_poly(fore, 4, sail); ps_poly(main_, 4, sail);
+        ps_line(mm + 1.6, 10.5, fm - 0.6, 13.5, sails);                        /* gaffs */
+        ps_line(-1.0, 12.0, mm - 0.6, 16.0, sails);
+        ps_line(mm + 1.2, 2.8, fm - 0.6, 2.8, sails); ps_line(-1.5, 2.6, mm - 0.6, 2.8, sails);   /* booms */
+        ps_mast(fm, 1.6, 17.0, C_BLACK); ps_mast(mm, 1.6, 19.5, C_BLACK);
+        ps_line(fm, 17.0, bs, 2.6, C_DGREY);                                   /* forestay */
+        ps_line(mm, 19.5, fm, 17.0, C_DGREY);                                  /* spring stay */
+        ps_box(22, 25, 1.6, 2.6, dk); ps_box(3, 7, 1.6, 2.8, dk);              /* deckhouses */
+        if (sc_spr(ix) == 11) { ps_box(14, 16, 1.6, 2.6, C_DGREY); ps_line(15.5, 2.3, 20, 2.8, C_BLACK); }   /* the Q-ship's gun */
+    }
 }
 
 static void passing_ship(u8 *ix, int ys, int far_)
@@ -396,13 +475,14 @@ void render_ext(void)
         u8 *ix = ships[i];
         int dist = W16(ix, SH_DIST), cx, hl, xa, xb, sgn, wl;
         double rb, rh, lat, fwd, ch;
-        if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || ix[SH_TYPE] == T_SCHOONER || dist >= 160) continue;   /* (ships.c hull_touch: overlapping hulls are a collision) */
+        if (!ix[SH_TYPE] || ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || dist >= 160) continue;   /* (ships.c hull_touch: overlapping hulls are a collision) */
         rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
         fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
         rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
         ch = cos(rh);
         sgn = ch >= 0 ? 1 : -1;                          /* +1: her bow to the right like ours */
         hl = (int)((40 * fabs(ch) + 6 * fabs(sin(rh))) * OS_PX);   /* seen at an angle she looks shorter */
+        if (ix[SH_TYPE] == T_SCHOONER) hl = (int)((15 * fabs(ch) + 3 * fabs(sin(rh))) * OS_PX);   /* 30 m */
         if (ix[SH_STATE] == ST_SINK && ix[SH_SINK] > 60) continue;
         if (sub_depth < 4045 && !hull_hits(ix)) continue;   /* shallower than 15.8 m the picture can not show her
                                                            beside us: only the one that is hitting us (EP 245) */
@@ -410,6 +490,7 @@ void render_ext(void)
         xa = cx - hl; xb = cx + hl;
         if (xb < 0 || xa >= 640) continue;
         ps_ys = ys; ps_xa = xa; ps_len = xb - xa; ps_sgn = sgn; ps_e = fabs(ch);
+        if (ix[SH_TYPE] == T_SCHOONER) { ps_full = 30; passing_schooner(ix, ys, lat > 90); ps_full = 80; continue; }   /* no screw, no wash */
         passing_ship(ix, ys, lat > 90);
         wl = 1;
         if (wl && ix[SH_SPD + 1]) {                      /* her screw wash, behind the stern */
