@@ -167,7 +167,7 @@ void nf_tick(void)
         return;
     }
     rp_p = 0;
-    if (++rp_acc < 120) return;
+    if (++rp_acc < crew_repair()) return;   /* experienced crew (EP 298) */
     rp_acc = 0;
     {
         u8 *w = rp_low();

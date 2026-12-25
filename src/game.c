@@ -134,6 +134,7 @@ void apply_mission(void)
     rp_reset();                 /* the replay's track starts here */
     wx_reset();                 /* the first weather look after 90 minutes */
     tq_reset();                 /* the torpedo analysis of this mission */
+    crew_pend = 1;              /* "the crew has gained experience" at the first second (EP 298) */
     if (getenv("THEDEEP_RPDEMO")) { void rp_demo(void); rp_demo(); replay_show(); plat_shutdown(); exit(0); }
 }
 

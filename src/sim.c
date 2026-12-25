@@ -146,6 +146,7 @@ void handle_input(void)
 /* ---------------------------------------------------------------- one game second */
 void sim_tick(void)
 {
+    crew_news();
     clock_tick();
     sub_tick();
     ships_tick();

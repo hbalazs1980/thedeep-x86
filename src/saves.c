@@ -506,6 +506,7 @@ int game_load(int n)
     if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); rp_io(f, 0); jr_io(f, 0); wx_io(f, 0); tq_io(f, 0); tqc_io(f, 0); }
     fclose(f);
     if (!ok) return 0;
+    crew_pend = 0;
     car_cap[sizeof car_cap - 1] = 0;
     if (game_mode == GM_CAREER) career_save();     /* loading a career save makes it the current career */
     pal_idx = view_mode = uw_level = 0xFF;

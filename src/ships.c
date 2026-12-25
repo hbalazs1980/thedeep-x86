@@ -253,7 +253,7 @@ static void ship_seen_check(u8 *ix)
     u16 d = W16(ix, SH_DIST);
     ix[SH_SEEN] = 0;
     if (can_see() && ship_vis(ix) >= d) { ix[SH_SEEN] = 1; return; }
-    if (d <= 7000) ix[SH_SEEN] = 2;
+    if (d <= crew_hydro()) ix[SH_SEEN] = 2;   /* the hydrophone hears farther with an experienced crew (EP 298) */
 }
 
 static void ship_sinking(u8 *ix)
@@ -657,7 +657,7 @@ void fire_torpedo(void)
     for (i = 0; i < MAX_TORP; i++) if (!torps[i][0]) { ix = torps[i]; break; }
     if (!ix) return;
     *tube = 0;
-    if (reserve) { if (game_mode != GM_TUT) reserve--; *tube = 180; }
+    if (reserve) { if (game_mode != GM_TUT) reserve--; *tube = (u8)crew_reload(); }   /* experienced crew (EP 298) */
     rp_event(RPE_TORP, sub_x, sub_y, sub_head >> 8);   /* training: spares never run out (EP 291) */
     ix[0] = 1;
     memcpy(ix + 2, sub_obj + 2, 6);

@@ -33,13 +33,14 @@ void aim_draw(void)
         d = (s8)(ix[SH_BRG + 1] - (view_brg >> 8));
         if (d < 0) d = -d;
         if (d >= 21) continue;
-        if (ix == prev) d >>= 1;    /* the last target counts at half its angle: the mark stays on one
+        if (ix == prev && gs_on != 1) d >>= 1;    /* the last target counts at half its angle: the mark stays on one
                                         ship and does not hop between two of a convoy (EP 242) */
         if (d >= best) continue;
         best = d;
         aim_best = i;
         aim_ix = ix;
     }
+    if (gs_on == 1) aim_lock = 0;           /* the gun sight: always the visible enemy nearest to the hair (EP 298) */
     if (aim_lock && aim_best >= 0) {         /* a ship picked with O stays the target while it is in the window */
         int d = (s8)(aim_lock[SH_BRG + 1] - (view_brg >> 8));
         if (d < 0) d = -d;

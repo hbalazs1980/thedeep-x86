@@ -366,4 +366,12 @@ int tq_any(void);
 void tq_io(FILE *f, int wr);
 void tqc_io(FILE *f, int wr);
 void tq_page(void);
+/* experienced crew (crew.c) */
+int crew_level(void);
+int crew_reload(void);
+int crew_repair(void);
+u16 crew_hydro(void);
+const char *crew_name(void);
+void crew_news(void);
+extern u8 crew_pend;
 #endif
