@@ -391,10 +391,11 @@ static void sky_shape(const u8 *shp, int xc, int ybase, int body, int under, int
 static int sky_extra(int n) { return (sea_state >= 3 || fog >= 2) ? 1 : n <= 8 ? 2 : 0; }
 /* an overcast deck: a cloud plane seen in perspective (texture stretched and squeezed
    towards the horizon), dark where thick, with paler gaps, hazy low down */
-static void sky_deck(int zm)
+static void sky_deck(int zm, int ya, int yb)
 {
     int x, y;
-    for (y = 0; y < HORIZON - 2; y++) {
+    if (yb > HORIZON - 2) yb = HORIZON - 2;
+    for (y = ya; y < yb; y++) {
         int dy = (HORIZON - y) * 64 / zm + 16;           /* elevation, X1 units * 64 */
         int ty = 403000 / dy, kx = 310000 / dy;
         int y1 = HORIZON - (HORIZON - y) / zm;
@@ -418,10 +419,12 @@ static void sky_deck(int zm)
     }
 }
 /* high cirrus: thin bright streaks, stretched along the horizon */
-static void sky_cirrus(int zm)
+static void sky_cirrus(int zm, int ya, int yb)
 {
     int x, y;
-    for (y = 4; y < HORIZON * 2 / 3; y++) {
+    if (ya < 4) ya = 4;
+    if (yb > HORIZON * 2 / 3) yb = HORIZON * 2 / 3;
+    for (y = ya; y < yb; y++) {
         int dy = (HORIZON - y) * 64 / zm + 16, kx = 93000 / dy;
         int sky0 = y * N_SKY / HORIZON;
         const u8 *r = cnoise + ((y * 2 / zm + 70) & (NZ - 1)) * NZ, *r2 = cnoise + ((y * 6 / zm + 9) & (NZ - 1)) * NZ;
@@ -439,12 +442,14 @@ static void sky_cirrus(int zm)
     }
 }
 /* the far cumuli low on the horizon: small flat heaps, many in a cloudy sky */
-static void sky_far(int zm, int n)
+static void sky_far(int zm, int n, int ka, int kb)
 {
     static u8 shp[16];
     int k;
     u32 s = 0x51ED27u + n * 977;
-    for (k = 0; k < n * 2; k++) {
+    for (k = 0; k < ka; k++) s = s * 1103515245u + 12345;   /* the seed of heap ka */
+    if (kb > n * 2) kb = n * 2;
+    for (k = ka; k < kb; k++) {
         int r, rows, wdt, y, x;
         s = s * 1103515245u + 12345;
         rows = 1 + (s >> 13) % 3; wdt = 4 + (s >> 17) % 9;
@@ -474,38 +479,87 @@ void pano_dump(const char *fn, int zi)
 }
 u32 pano_ms[3];
 int pano_test(void) { u32 t0; sea_test(); t0 = plat_us(); noise_build(); pano_ms[2] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(0, 16); pano_ms[0] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(1, 16); pano_ms[1] = (plat_us() - t0) / 1000; return (pano_buf[0] != NULL) + 2 * (pano_buf[1] != NULL); }
+/* one cumulus of the panorama */
+static void pano_cloud(int i, int zm, int sh)
+{
+    const u8 *e = L_cld_tab + i * 4;
+    int y = e[1] * 2, x = (e[0] << 8) >> sh;
+    const u8 *shp = inc_clouds + (e[2] | (e[3] << 8));
+    if (zm > 1) {
+        y = HORIZON - (HORIZON - y) * 4;
+        if (y < 40) return;
+    }
+    if (y > HORIZON - 4) y = HORIZON - 4 - (y - (HORIZON - 4)) / 4;
+    cld_seed = i * 131;
+    if (cbuf && cnoise) sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
+}
+/* The panorama is built in steps: stage 0 = buffers, 1 = gradient rows, 2 = deck / cirrus rows,
+   3 = far heaps, 4 = cumuli, 5 = done.  Before a mission all at once; when the weather changes
+   during a mission (his wish 2026-12-25, with the EP) a few milliseconds a frame, so the game
+   does not stop and the new sky builds up in front of you. */
+static int pb_zi = -1, pb_n, pb_key, pb_stage, pb_i;
+static void pb_set(int zi)
+{
+    pano_hs = zi ? 1 : 0;
+    pano_w = 65536 >> (zi ? 2 : 4) >> pano_hs;
+    pano = pano_buf[zi];
+}
+/* -> 1 when the panorama is complete */
+static int pano_step(int zi, int n, int key, u32 budget_us)
+{
+    int zm = zi ? 4 : 1, sh = zi ? 2 : 4, ex;
+    u32 t0 = plat_us();
+    if (pb_zi != zi || pb_key != key) {         /* a new job (or the weather changed again) */
+        if (cbuf) { free(cbuf); cbuf = NULL; }
+        pb_zi = zi; pb_n = n; pb_key = key; pb_stage = 0; pb_i = 0;
+    }
+    ex = sky_extra(pb_n);
+    for (;;) {
+        pb_set(zi);
+        switch (pb_stage) {
+        case 0:
+            if (!pano_buf[zi]) pano_buf[zi] = malloc(pano_w * HORIZON);
+            pb_set(zi);
+            if (!pano) { pb_zi = -1; return 0; }
+            CB_H = 300;
+            if (!(cbuf = malloc(CB_W * CB_H))) { CB_H = 200; cbuf = malloc(CB_W * CB_H); }
+            noise_build();
+            puff_tables();
+            pb_stage = 1; pb_i = 0;
+            break;
+        case 1:
+            memset(pano + pb_i * pano_w, C_SKY + pb_i * N_SKY / HORIZON, pano_w);
+            if (++pb_i >= HORIZON) { pb_stage = 2; pb_i = 0; }
+            break;
+        case 2:
+            if (cbuf && cnoise && ex == 1) sky_deck(zm, pb_i, pb_i + 4);
+            else if (cbuf && cnoise && ex == 2) sky_cirrus(zm, pb_i, pb_i + 4);
+            else pb_i = HORIZON;
+            if ((pb_i += 4) >= HORIZON) { pb_stage = 3; pb_i = 0; }
+            break;
+        case 3:
+            if (cbuf && cnoise && ex != 1 && pb_i < pb_n * 2) { sky_far(zm, pb_n, pb_i, pb_i + 1); pb_i++; }
+            else { pb_stage = 4; pb_i = 0; }
+            break;
+        case 4:
+            if (pb_i < pb_n && pb_i < EQ_CLD_N && ex != 1) { pano_cloud(pb_i, zm, sh); pb_i++; }
+            else pb_stage = 5;
+            break;
+        default:
+            free(cbuf); cbuf = NULL;
+            pano_key[zi] = key;
+            pb_zi = -1;
+            return 1;
+        }
+        if (budget_us && plat_us() - t0 >= budget_us) return 0;
+    }
+}
 static void pano_build(int zi, int n)
 {
-    int i, y, zm = zi ? 4 : 1, sh = zi ? 2 : 4;
-    pano_hs = zi ? 1 : 0;
-    pano_w = 65536 >> sh >> pano_hs;
-    if (!pano_buf[zi]) pano_buf[zi] = malloc(pano_w * HORIZON);
-    pano = pano_buf[zi];
-    if (!pano) return;
-    CB_H = 300;
-    if (!(cbuf = malloc(CB_W * CB_H))) { CB_H = 200; cbuf = malloc(CB_W * CB_H); }
-    noise_build();
-    puff_tables();
-    for (y = 0; y < HORIZON; y++) memset(pano + y * pano_w, C_SKY + y * N_SKY / HORIZON, pano_w);
-    if (cbuf && cnoise) {
-        int ex = sky_extra(n);
-        if (ex == 1) sky_deck(zm);
-        if (ex == 2) sky_cirrus(zm);
-        if (ex != 1) sky_far(zm, n);
-    }
-    for (i = 0; i < n && i < EQ_CLD_N && sky_extra(n) != 1; i++) {   /* under a deck: no fair-weather heaps */
-        const u8 *e = L_cld_tab + i * 4;
-        int y = e[1] * 2, x = (e[0] << 8) >> sh;
-        const u8 *shp = inc_clouds + (e[2] | (e[3] << 8));
-        if (zm > 1) {
-            y = HORIZON - (HORIZON - y) * 4;
-            if (y < 40) continue;
-        }
-        if (y > HORIZON - 4) y = HORIZON - 4 - (y - (HORIZON - 4)) / 4;
-        cld_seed = i * 131;
-        if (cbuf && cnoise) sky_shape(shp, x, y, C_CLOUD, C_CLOUD + 6, zm);
-    }
-    free(cbuf); cbuf = NULL;
+    int key = n | sky_extra(n) << 8;
+    pb_zi = -1;
+    pano_key[zi] = -1;
+    pano_step(zi, n, key, 0);
 }
 /* the sky rows: clouds (if any) from the panorama, else the plain gradient */
 static int sky_clouds;
@@ -518,7 +572,7 @@ void sky_prepare(void)
     if (!n) return;
     for (zi = 0; zi < 2; zi++) {
         int key = n | sky_extra(n) << 8;
-        if (pano_key[zi] != key || !pano_buf[zi]) { pano_build(zi, n); pano_key[zi] = key; }
+        if (pano_key[zi] != key || !pano_buf[zi]) pano_build(zi, n);
     }
 }
 static void draw_sky(void)
@@ -528,7 +582,10 @@ static void draw_sky(void)
     if (!(title_mode == 1 || !sky_on || fog == 1 || is_night())) n = cld_count();
     if (n) {
         key = n | sky_extra(n) << 8;
-        if (pano_key[zi] != key || !pano_buf[zi]) { pano_build(zi, n); pano_key[zi] = key; }
+        if (pano_key[zi] != key || !pano_buf[zi]) {
+            if (pano_key[zi] == -1 || !pano_buf[zi]) pano_build(zi, n);    /* the first one: at once */
+            else pano_step(zi, n, key, 6000);   /* the weather changed: 6 ms a frame, it builds up */
+        }
         pano = pano_buf[zi];
         pano_hs = zi ? 1 : 0;
         pano_w = 65536 >> (zi ? 2 : 4) >> pano_hs;
