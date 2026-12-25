@@ -162,6 +162,11 @@ SHOTS.update({
   'bsea':   (scene('2100 0 1 32000 40000 0 0 8'), 'wait 30;shot'),
   'bsea2':  (scene('2330 0 0 32000 30000 158 0 0'), 'wait 30;shot'),
 })
+# BUILD 157: changing weather (EP 296)
+SHOTS.update({
+  'wxa': ({'THEDEEP_MISSION': '4', 'THEDEEP_WXSET': '3 3 2'}, 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 3500;shot'),
+  'wxb': ({'THEDEEP_MISSION': '4', 'THEDEEP_WXSET': '3 3 2'}, 'wait 100;press SPACE;wait 60;press SPACE;wait 60;press SPACE;wait 4500;shot'),
+})
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name
     ppm = '/tmp/doc_%s.ppm' % name
