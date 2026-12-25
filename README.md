@@ -24,7 +24,7 @@ A karriert nyolc rajzolt, mozgó **történelmi átvezető** köti össze (Taran
 - **Fekete éjszakai tenger:** 21:30 és 4:30 között fekete a tenger, sötétkék az ég, a hajók sötét sziluettként látszanak (mint az Enterprise 128-on).
 - **Két új rádióüzenet:** „BÓNUSZFELADAT TELJESÍTVE!” és „A KONVOJ ELHAGYTA A KÖRZETET”, a `H` lap rádiónaplójában is.
 
-Részletesen: kézikönyv, 25., 26. és 27. fejezet (a hajófelismerés, a szkúner és a parti üteg a 13. fejezetben).
+Részletesen: kézikönyv, 25., 26. és 27. fejezet (a hajófelismerés, a szkúner és a parti üteg a 13. fejezetben). A kiadásonkénti újdonságok listája a kézikönyv 28. fejezetében van (Mi változott? Funkciók verziónként).
 
 | | |
 |---|---|

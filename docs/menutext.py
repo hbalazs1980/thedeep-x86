@@ -413,4 +413,7 @@ def apply(s, hu, sub):
     import news3                # BUILD 171: EP 299 schooners, escorts in pairs, supply balance, newspaper, chapter 27
     s = news3.apply(s, hu, sub)
     s = sub(s, '</body>', news3.chapter(hu) + '</body>')
+    import verlist              # BUILD 176: features by version, chapter 28 (his wish 2026-12-25)
+    s = verlist.apply(s, hu, sub)
+    s = sub(s, '</body>', verlist.chapter(hu) + '</body>')
     return s
