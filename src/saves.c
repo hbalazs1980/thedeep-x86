@@ -16,6 +16,7 @@
 static const char car_magic[4] = {'T', 'D', 'X', '1'};
 static int car_io(FILE *f, int wr)
 {
+#define IOB(v, n) do { if (wr) fwrite(v, n, 1, f); else if (fread(v, n, 1, f) != 1) return 0; } while (0)   /* the first n bytes (kills: schooners in sc_io) */
 #define IO(v) do { if (wr) fwrite(&(v), sizeof(v), 1, f); else if (fread(&(v), sizeof(v), 1, f) != 1) return 0; } while (0)
     IO(car_cap); IO(car_id); IO(mis_no); IO(car_rank); IO(car_medals); IO(car_tons); IO(car_ships); IO(car_log);
     return 1;
@@ -329,7 +330,7 @@ static int state_io(FILE *f, int wr)
     IO(warn_flags); IO(edge_f); IO(score_n); IO(air_k); IO(peri_rel); IO(view_brg); IO(score_t); IO(creak_t); IO(leak_t);
     IO(fired_t); IO(conv_head); IO(conv_num); IO(conv_alert); IO(conv_seen); IO(conv_spd); IO(conv_zig); IO(conv_wait);
     IO(conv_obj); IO(cs_dir); IO(cs_base); IO(cs_nm); IO(cs_ne); IO(cs_ft); IO(cur_vis); IO(shake); IO(dc_msg_t);
-    IO(mis_state); IO(mis_result); IO(mis_rcn); IO(prev_min); IO(kills); IO(mis_elapsed); IO(team_t); IO(rep_on);
+    IO(mis_state); IO(mis_result); IO(mis_rcn); IO(prev_min); IOB(kills, 10); IO(mis_elapsed); IO(team_t); IO(rep_on);
     IO(atk_sig); IO(radio_q); IO(stat_i); IO(rep_x); IO(rep_y); IO(radio_arg); IO(radio_ix); IO(tut_step); IO(tut_t);
     IO(tut_flag); IO(tut_val); IO(tut_end); IO(floor_d); IO(echo_on); IO(echo_t); IO(echo_cnt); IO(echo_pos); IO(echo_n);
     IO(echo_buf); IO(ext_view); IO(bino); IO(gun_ammo); IO(mg_ay); IO(mg_fl); IO(alarm_t); IO(salvo_n); IO(oil_used);
@@ -492,6 +493,7 @@ int game_save(int n)
     tqc_io(f, 1);
     td_io(f, 1);
     ct_io(f, 1);
+    sc_io(f, 1);
     if (!wdone(f)) return 0;
     if (game_mode == GM_CAREER) career_save();    /* the career travels with the save (two captains) */
     return 1;
@@ -505,7 +507,7 @@ int game_load(int n)
     slot_name(n, fn);
     if (!(f = fopen(fn, "rb"))) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = state_io(f, 0);
-    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); rp_io(f, 0); jr_io(f, 0); wx_io(f, 0); tq_io(f, 0); tqc_io(f, 0); td_io(f, 0); ct_io(f, 0); }
+    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); rp_io(f, 0); jr_io(f, 0); wx_io(f, 0); tq_io(f, 0); tqc_io(f, 0); td_io(f, 0); ct_io(f, 0); sc_io(f, 0); }
     fclose(f);
     if (!ok) return 0;
     crew_pend = 0;

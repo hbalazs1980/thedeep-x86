@@ -23,7 +23,7 @@ u8 conv_obj[8];
 u8 cs_dir, cs_base, cs_nm, cs_ne, cs_ft;
 u16 cur_vis = 11000;
 u8 shake, dc_msg_t;
-u8 mis_state, mis_result, mis_rcn, prev_min, kills[10];
+u8 mis_state, mis_result, mis_rcn, prev_min, kills[11];
 u16 mis_elapsed, team_t;
 u8 rep_on, atk_sig, radio_q, stat_i;
 u16 rep_x, rep_y, radio_arg;

@@ -17,7 +17,7 @@ void jr_award(void)
 {
     int t = mis_rec[MR_TYPE];
     if (game_mode != GM_CAREER) return;
-    car_jr.merch += kills[T_FREIGHTER] + kills[T_TANKER];
+    car_jr.merch += kills[T_FREIGHTER] + kills[T_TANKER] + kills[T_SCHOONER];   /* schooners count as merchants (EP 299) */
     car_jr.war += kills[T_DESTROYER] + kills[T_TORPBOAT] + kills[T_ESUB];
     car_jr.air += air_k;
     if (t == MT_LAND || t == MT_RESC) car_jr.spec++;

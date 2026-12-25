@@ -396,4 +396,16 @@ void ct_hit(int i);
 void ct_draw(void);
 void ct_chart(int (*xy)(int, int, int *, int *));
 void ct_io(FILE *f, int wr);
+/* schooners, escorts in pairs (schooner.c, ships.c) and the campaign: supply balance, newspaper (campaign.c), EP 299 */
+void sc_reset(void);
+int sc_armed(const u8 *ix);
+int sc_spr(const u8 *ix);
+void sc_spawn_tick(void);
+void sc_tick(u8 *ix);
+int sc_hit(u8 *ix);
+void sc_io(FILE *f, int wr);
+void pair_tick(void);
+int sup_pct(int last);
+void sup_apply(void);
+void news_page(int lost);
 #endif

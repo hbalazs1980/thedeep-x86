@@ -82,9 +82,9 @@ static void gun_hit(u8 *iy)
     iy[SH_GUN]++;
     if (iy[SH_GUN] >= gun_limit(iy)) {
         own_kill(iy);
-        conv_alert = 1;
+        if (iy[SH_TYPE] != T_SCHOONER) conv_alert = 1;   /* a schooner far from the convoy alarms nobody */
         post_msg(S(m_gsink), 2);
-    } else post_msg(S(m_ghit), 1);
+    } else if (iy[SH_TYPE] != T_SCHOONER || !sc_hit(iy)) post_msg(S(m_ghit), 1);
 }
 
 static void gs_chk(u8 *iy)              /* set range against her range: 0 ok, 1 short, 2 over */

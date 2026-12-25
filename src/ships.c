@@ -22,6 +22,7 @@ const u8 ty_tab[NTYPES][8] = {
     {5, 0x40, 32, 0, 60, 13, 2, TF_ALLY},     /* L-class destroyer */
     {2, 0x10, 0, 0, 0, 20, 2, TF_HOSP},       /* hospital ship */
     {3, 0x20, 0, 0, 0, 7, 1, 0},              /* Italian submarine */
+    {1, 0x08, 0, 0, 0, 12, 1, 0},             /* sailing schooner (EP 299): size x sprite px/m = 58 like the others */
 };
 
 int ty_flag(const u8 *ix, int f) { return TY(ix, TY_FLAGS) & f; }
@@ -30,6 +31,7 @@ int gun_limit(const u8 *iy)
 {
     switch (iy[SH_TYPE]) {
     case T_ESUB: case T_TORPBOAT: return 3;
+    case T_SCHOONER: return sc_armed(iy) ? 4 : 3;      /* EP 299 */
     case T_DESTROYER: return 5;
     case T_CRUISER: return 12;
     default: return 8;
@@ -234,6 +236,8 @@ void ships_tick(void)
     int i;
     if (fk_eng) fk_eng--;
     convoy_tick();
+    sc_spawn_tick();                    /* schooners (EP 299) */
+    pair_tick();                        /* escorts working in pairs, hard (EP 299) */
     if (fired_t) fired_t--;
     for (i = 0; i < MAX_SHIPS; i++) if (ships[i][SH_TYPE]) ship_tick(ships[i], i);
     torps_tick();
@@ -253,7 +257,7 @@ static void ship_seen_check(u8 *ix)
     u16 d = W16(ix, SH_DIST);
     ix[SH_SEEN] = 0;
     if (can_see() && ship_vis(ix) >= d) { ix[SH_SEEN] = 1; return; }
-    if (d <= crew_hydro()) ix[SH_SEEN] = 2;   /* the hydrophone hears farther with an experienced crew (EP 298) */
+    if (d <= crew_hydro() && ix[SH_TYPE] != T_SCHOONER) ix[SH_SEEN] = 2;   /* a schooner has no screw to hear (EP 299) */   /* the hydrophone hears farther with an experienced crew (EP 298) */
 }
 
 static void ship_sinking(u8 *ix)
@@ -275,7 +279,7 @@ static void ship_sinking(u8 *ix)
 void own_kill(u8 *iy)
 {
     if (iy[SH_LOST] != 0x5A && !ty_flag(iy, TF_ALLY))   /* once, at the fatal hit */
-        rp_event(iy[SH_TYPE] < T_DESTROYER || iy[SH_TYPE] == T_HOSP ? RPE_MERCH : RPE_WAR, OX(iy), OY(iy), iy[SH_TYPE]);
+        rp_event(iy[SH_TYPE] < T_DESTROYER || iy[SH_TYPE] == T_HOSP || iy[SH_TYPE] == T_SCHOONER ? RPE_MERCH : RPE_WAR, OX(iy), OY(iy), iy[SH_TYPE]);
     iy[SH_STATE] = ST_SINK;
     iy[SH_SINK] = 0;
     score_t += iy[SH_TONS];
@@ -383,9 +387,65 @@ static void drop_charge(u8 *ix)
     snd_play(FX_SPLASH, pan_of_ship(ix));
 }
 
+/* escorts working in pairs (EP 299, hard only): when two or more hunt us within 3 km, one LISTENS (8 kn,
+   500-900 m from her contact, no charges) and the other ATTACKS (12 kn, no ASDIC pings, steered by the
+   listener's fix, which is much better than her own) with her normal pattern; then they change roles.
+   The fix is only as good as the listener's contact: lost contact = single hunting again. */
+s8 pr_l = -1, pr_a = -1;                /* [S] slots of the listener and the attacker */
+u8 pr_run, pr_msg;                      /* [S] the attacker's run has started; the message of this hunt is out */
+static int pair_ok(int i)
+{
+    u8 *ix = ships[i];
+    return i >= 0 && i < MAX_SHIPS && ix[SH_TYPE] && ty_flag(ix, TF_ESCORT) && ix[SH_STATE] == ST_HUNT && W16(ix, SH_DIST) < 3000;
+}
+void pair_tick(void)
+{
+    int i, n = 0, hunt = 0, best = -1, other = -1;
+    if (pr_l >= 0 && !(pair_ok(pr_l) && pair_ok(pr_a) && ships[pr_l][SH_LOST] < 6)) {
+        if (getenv("THEDEEP_TRACE")) fprintf(stderr, "pair off: %d %d lost %d dist %u %u st %d %d\n", pair_ok(pr_l), pair_ok(pr_a), ships[pr_l][SH_LOST], W16(ships[pr_l], SH_DIST), W16(ships[pr_a], SH_DIST), ships[pr_l][SH_STATE], ships[pr_a][SH_STATE]);
+        if (pr_a >= 0 && ships[pr_a][SH_TYPE] && ships[pr_a][SH_LOST] < ships[pr_l][SH_LOST]) ships[pr_a][SH_LOST] = ships[pr_l][SH_LOST];   /* she had no contact of her own */
+        pr_l = pr_a = -1;
+    }   /* ~20 s without contact: single hunting */
+    for (i = 0; i < MAX_SHIPS; i++) {
+        if (ships[i][SH_TYPE] && ty_flag(ships[i], TF_ESCORT) && ships[i][SH_STATE] == ST_HUNT) hunt = 1;
+        if (pr_l >= 0 || !pair_ok(i)) continue;
+        n++;
+        if (best < 0 || ships[i][SH_LOST] < ships[best][SH_LOST] ||
+            (ships[i][SH_LOST] == ships[best][SH_LOST] && W16(ships[i], SH_DIST) < W16(ships[best], SH_DIST))) { other = best; best = i; }
+        else if (other < 0 || W16(ships[i], SH_DIST) < W16(ships[other], SH_DIST)) other = i;
+    }
+    if (!hunt) pr_msg = 0;
+    if (difficulty < 2 || game_mode == GM_TUT) { pr_l = pr_a = -1; return; }
+    if (pr_l < 0 && n >= 2 && ships[best][SH_LOST] < 2) {     /* the one with the freshest contact listens */
+        pr_l = (s8)best; pr_a = (s8)other; pr_run = 0;
+        if (getenv("THEDEEP_TRACE")) fprintf(stderr, "pair listener %d attacker %d\n", pr_l, pr_a);
+        if (!pr_msg) { pr_msg = 1; game_msg(S(pr_two), 2); }
+    }
+    if (pr_l < 0) return;
+    {   /* the attacker runs at the listener's fix: her error is the listener's range / 64 */
+        u8 *a = ships[pr_a], *l = ships[pr_l];
+        if (!l[SH_LOST] && !((clk_sec + l[SH_PING]) & 3)) {
+            s16 e = (s16)(W16(l, SH_DIST) >> 6);
+            W16(a, SH_TX) = sub_x + (s16)(((int)(rnd() & 15) - 8) * e / 8);
+            W16(a, SH_TY) = sub_y + (s16)(((int)(rnd() & 15) - 8) * e / 8);
+        }
+        if (a[SH_TIMER]) pr_run = 1;
+        else if (pr_run && !a[SH_DROPS]) {   /* pattern done: change roles */
+            s8 t = pr_l; pr_l = pr_a; pr_a = t; pr_run = 0;
+            if (getenv("THEDEEP_TRACE")) fprintf(stderr, "pair swap: listener %d attacker %d\n", pr_l, pr_a);
+        }
+    }
+}
+static int pair_role(const u8 *ix)
+{
+    int s = (int)(ix - ships[0]) / SH_SIZE;
+    return s == pr_l ? 1 : s == pr_a ? 2 : 0;
+}
+
 static void destroyer_tick(u8 *ix)
 {
     s16 dx, dy;
+    int role = pair_role(ix);
     if (W16(ix, SH_DIST) < 45 && (sub_depth >> 8) < 12 && !(clk_sec & 3)) {
         add_damage_z(30, 1);
         sub_depth = (12 << 8) | (sub_depth & 255);
@@ -394,6 +454,7 @@ static void destroyer_tick(u8 *ix)
     }
     if (!((clk_sec + ix[SH_PING]) & 3)) {
         if (ix[SH_LOST] >= 100) ix[SH_LOST]--;
+        else if (role == 2) ;           /* the attacker goes by the listener's fix (pair_tick) */
         else if (detect_range(ix) >= W16(ix, SH_DIST)) contact(ix);
         else if (ix[SH_STATE] == ST_HUNT) {
             if (++ix[SH_LOST] >= 50) { ix[SH_STATE] = ST_CRUISE; game_msg(S(m_lost), 3); }
@@ -403,7 +464,19 @@ static void destroyer_tick(u8 *ix)
         int drop = 0;
         if ((s8)(--ix[SH_PING]) < 0) {
             ix[SH_PING] = 30;
-            if (W16(ix, SH_DIST) < 7000) snd_play(FX_PING, pan_of_ship(ix));
+            if (W16(ix, SH_DIST) < 7000 && role != 2) snd_play(FX_PING, pan_of_ship(ix));   /* the attacker runs in silent */
+        }
+        if (role == 1) {                /* the listener: 500-900 m off her contact, circling, no charges */
+            u16 d;
+            u8 b;
+            tgt_delta(ix, &dx, &dy);
+            d = approx_dist(dx, dy);
+            b = atan2_16(dx, dy) >> 8;
+            turn_toward(ix, d < 500 ? b + 128 : d > 900 ? b : b + 64, 5);
+            ix[SH_DROPS] = 0; ix[SH_TIMER] = 0;
+            speed_toward(ix, 8 << 8);
+            ship_move(ix);
+            return;
         }
         if (ix[SH_TIMER]) {
             u8 t = ix[SH_TIMER]--;
@@ -420,7 +493,7 @@ static void destroyer_tick(u8 *ix)
             }
         }
         if (ix[SH_DROPS] && !(clk_sec & 1)) { ix[SH_DROPS]--; drop_charge(ix); }
-        speed_toward(ix, TY(ix, TY_HUNT) << 8);
+        speed_toward(ix, role == 2 ? 12 << 8 : TY(ix, TY_HUNT) << 8);
         ship_move(ix);
         return;
     }
@@ -455,7 +528,7 @@ int hull_hits(const u8 *ix)
 {
     int dist = W16(ix, SH_DIST);
     double rb, rh, fwd, lat;
-    if (ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || ix[SH_STATE] == ST_SINK || dist >= 75 || sub_depth >= 4045) return 0;
+    if (ix[SH_TYPE] == T_ESUB || ix[SH_TYPE] == T_ALLYSUB || ix[SH_TYPE] == T_SCHOONER || ix[SH_STATE] == ST_SINK || dist >= 75 || sub_depth >= 4045) return 0;
     rb = (u16)(W16(ix, SH_BRG) - sub_head) * (2 * M_PI / 65536);
     rh = (u8)(ix[SH_HEAD] - (sub_head >> 8)) * (2 * M_PI / 256);
     fwd = dist * cos(rb); lat = fabs(dist * sin(rb));
@@ -494,6 +567,7 @@ static void ship_tick(u8 *ix, int slot)
     if (ty_flag(ix, TF_ALLY)) { ally_tick(ix, slot); return; }
     if (ix[SH_TYPE] == T_HOSP) { hosp_tick(ix); return; }
     if (ix[SH_TYPE] == T_ESUB) { esub_tick(ix, slot); return; }
+    if (ix[SH_TYPE] == T_SCHOONER) { sc_tick(ix); return; }
     enemy_gun(ix);
     if (ty_flag(ix, TF_ESCORT)) destroyer_tick(ix);
     else merchant_tick(ix);
@@ -628,6 +702,7 @@ static void torp_one(u8 *ix)
         d = approx_dist(dsub(OX(iy), OX(ix)), dsub(OY(iy), OY(ix)));
         if (t == T_ESUB) { if (iy[SH_LOST]) continue; }
         else if (t != T_HOSP) {
+            if (t == T_SCHOONER && d < 40 && !(ix[11] & 16)) { ix[11] |= 16; post_msg(S(sc_under), 3); }   /* 2-3 m draught (EP 299) */
             if (t >= T_ALLYSUB) continue;
             if (t >= T_DESTROYER && (ix[11] & 4)) {
                 if (d < 60 && !(ix[11] & 16)) { ix[11] |= 16; post_msg(S(m_under), 3); }
@@ -739,7 +814,7 @@ u8 *sight_target(void)
 /* IX = ship: is it a target of the mission? */
 int is_target(const u8 *ix)
 {
-    if (ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY)) return 0;
+    if (ix[SH_STATE] == ST_SINK || ty_flag(ix, TF_ALLY) || ix[SH_TYPE] == T_SCHOONER) return 0;   /* never a mission target (EP 299) */
     if (mis_state == 1 && game_mode != GM_TUT) return bonus_target(ix);   /* objective done: only the bonus task's ships are targets (EP 286, his wish 2026-12-23) */
     switch (mis_rec[MR_TYPE]) {
     case MT_TANK: return ix[SH_TYPE] == T_TANKER;
@@ -762,7 +837,7 @@ void screw_tick(void)
         for (i = 0; i < MAX_SHIPS; i++) {
             u8 *ix = ships[i];
             int t = ix[SH_TYPE], d = W16(ix, SH_DIST), kn = abs16(W16(ix, SH_SPD)) >> 8;
-            if (!t || t == T_ESUB || t == T_ALLYSUB || ix[SH_STATE] == ST_SINK || kn <= 0 || d >= best) continue;
+            if (!t || t == T_ESUB || t == T_ALLYSUB || t == T_SCHOONER || ix[SH_STATE] == ST_SINK || kn <= 0 || d >= best) continue;
             best = d;
             kind = t == T_FREIGHTER || t == T_TANKER || t == T_HOSP;
             rate = kind ? kn * 100 / 4 : kn * 100 / 3;

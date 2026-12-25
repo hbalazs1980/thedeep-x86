@@ -1232,6 +1232,7 @@ static void render_ship(u8 *ix)
     if (lf < 36) lf = 36;
     spr = ix[SH_TYPE] - 1;
     if (ix[SH_TYPE] == T_CRUISER && mis_no >= 24) spr = 9;
+    if (ix[SH_TYPE] == T_SCHOONER) spr = sc_spr(ix);    /* EP 299 */
     if (spr < 0 || spr >= SPR_N) return;
     {   /* square sprite pixels: content spr_w x spr_h of a 128-row box that is h high */
         int ch = h * 3 * spr_h[spr] / (2 * SPR_H);

@@ -137,7 +137,8 @@ void apply_mission(void)
     crew_pend = 1;
     bot_st = 0;                 /* not on the bottom */
     td_reset();                 /* the torpedo director off */
-    ct_reset();                 /* the coast targets whole */              /* "the crew has gained experience" at the first second (EP 298) */
+    ct_reset();                 /* the coast targets whole */
+    sc_reset();                 /* schooners: the first look after 20 minutes; no escort pair (EP 299) */              /* "the crew has gained experience" at the first second (EP 298) */
     if (getenv("THEDEEP_RPDEMO")) { void rp_demo(void); rp_demo(); replay_show(); plat_shutdown(); exit(0); }
 }
 
@@ -362,6 +363,19 @@ static void scene_test(const char *arg)
         W16(ships[0], 6) = sub_y - (int)(d * cos(sub_head * 6.2831853 / 65536));
     }
     if (getenv("THEDEEP_HUNT")) { void contact(u8 *); contact(ships[0]); }   /* test: the KIND ship hunts us */
+    if (getenv("THEDEEP_PAIR")) {      /* test (EP 299): two destroyers hunting us 1.5 / 2.2 km off; the value = difficulty */
+        void contact(u8 *);
+        int k;
+        difficulty = atoi(getenv("THEDEEP_PAIR")) % 3;
+        memset(ships, 0, sizeof ships);
+        for (k = 0; k < 2; k++) {
+            u8 *ix = ships[k];
+            ix[SH_TYPE] = T_DESTROYER; ix[SH_HP] = 1; ix[SH_HEAD] = ix[SH_THEAD] = k ? 64 : 192;
+            W16(ix, 3) = sub_x + (k ? -2200 : 300); W16(ix, 6) = sub_y - (k ? 400 : 1500);
+            W16(ix, SH_DIST) = k ? 2236 : 1530;
+            contact(ix);
+        }
+    }
     if (getenv("THEDEEP_ETORP")) {     /* test: an enemy torpedo running at us: "dist relbrg(0..255)" */
         int d = 2000, r = 40;
         u8 *tp = torps[MAX_TORP - 1];

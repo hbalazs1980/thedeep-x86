@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'src', 'gen')
 W, H, SS = 512, 128, 4
-KINDS = ('freighter', 'tanker', 'destroyer', 'torpboat', 'allysub', 'cruiser', 'ldd', 'hosp', 'allysub', 'dido')
+KINDS = ('freighter', 'tanker', 'destroyer', 'torpboat', 'allysub', 'cruiser', 'ldd', 'hosp', 'allysub', 'dido', 'schooner', 'qschooner')
 
 g = {'__name__': 'shipsvg', '__file__': os.path.join(ROOT, 'tools', 'ep', 'shipsvg.py')}
 src = open(g['__file__']).read()
@@ -25,7 +25,33 @@ for f in ('uclass', 'arethusa', 'dido', 'spica', 'freighter', 'tanker', 'hospita
     g[f]()
 g['ldestroyer']('ldd')
 g['ldestroyer']('soldati', italian=True)
-SRC = {'freighter': 'freighter', 'tanker': 'tanker', 'destroyer': 'soldati', 'torpboat': 'spica',
+def schooner(name, armed=False):
+    '''two-masted Italian coasting schooner (EP 299): 35 m, gaff sails, a clipper bow with a bowsprit;
+    the Q-ship has a 76 mm gun unmasked on the foredeck'''
+    s = Ship(35, 2.0, 2.6)
+    s.hull(bow_rake=5.0, stern_over=2.4, sheer_bow=1.2, sheer_stern=0.7, cruiser_stern=False)
+    d = s.deck
+    s.items.append(('line', [(39.5, d(35) + 1.0), (46.0, d(35) + 2.2)], g['DARK'], 0.35))           # bowsprit
+    s.box(15.0, 20.0, 1.7, col=g['DECK'])                                                         # deckhouse
+    s.box(4.0, 7.5, 1.4, col=g['DECK'])                                                           # after cabin
+    b = d(12)
+    s.items.append(('poly', [(12.6, b + 2.4), (12.6, b + 16.5), (1.0, b + 20.5), (-1.4, b + 2.6)], g['DECK']))   # mainsail
+    s.items.append(('poly', [(12.6, b + 17.4), (12.6, b + 22.8), (2.2, b + 20.9)], g['DECK']))                   # main topsail
+    s.items.append(('poly', [(24.6, b + 2.6), (24.6, b + 15.0), (14.4, b + 18.4), (13.8, b + 2.7)], g['DECK']))  # foresail
+    s.items.append(('poly', [(25.4, b + 3.0), (25.4, b + 17.5), (37.5, b + 2.0)], g['DECK']))                    # forestaysail
+    s.items.append(('poly', [(26.0, b + 18.6), (45.0, b + 2.6), (39.0, b + 2.3)], g['DECK']))                    # jib
+    s.mast(12.6, 23.5, base=b, rake=0.6)
+    s.mast(24.6, 21.0, base=b, rake=0.6)
+    s.items.append(('line', [(24.0, b + 21.0), (12.0, b + 23.5)], g['DARK'], 0.15))               # triatic stay
+    s.items.append(('line', [(24.0, b + 21.0), (46.0, d(35) + 2.2)], g['DARK'], 0.15))            # fore stay
+    s.items.append(('line', [(12.0, b + 23.5), (-2.0, d(0) + 0.5)], g['DARK'], 0.15))             # backstay
+    if armed:
+        s.box(28.6, 33.4, 0.9, col=g['DARK'])                                                     # the dropped screen
+        s.gun(31.0, size=1.1, base=d(31) + 0.9, facing=1)
+    captured[name] = s
+schooner('schooner')
+schooner('qschooner', armed=True)
+SRC = {'schooner': 'schooner', 'qschooner': 'qschooner', 'freighter': 'freighter', 'tanker': 'tanker', 'destroyer': 'soldati', 'torpboat': 'spica',
        'allysub': 'uclass', 'cruiser': 'arethusa', 'ldd': 'ldd', 'hosp': 'hospital', 'dido': 'dido'}
 HULLC, SUPC, DARKC, DECKC = g['HULL'], g['SUP'], g['DARK'], g['DECK']
 
@@ -43,7 +69,7 @@ def render(kind):
     ytop = max(p[1] for p in pts) + 0.3
     k = min((W - 2) / (x1 - x0), (H - 1) / ytop)          # pixels per metre
     w = int(math.ceil((x1 - x0) * k)) + 1
-    h = int(math.ceil(ytop * k)) + 1
+    h = min(H, int(math.ceil(ytop * k - 1e-6)) + 1)
     def T(p, f=1):  # bow to the left: mirror x
         return ((x1 - p[0]) * k * f, (ytop - p[1]) * k * f)
     big = Image.new('P', (w * SS, h * SS), 0)

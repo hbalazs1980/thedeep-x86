@@ -197,6 +197,12 @@ SHOTS.update({
   'ctdepot': (scene('1000 2 0 58624 58000 0 0 0', THEDEEP_CTSET='0 8'), 'wait 60;shot'),
   'ctmap':   (scene('1000 0 0 15104 6400 0 0 0'), 'wait 30;press TAB;wait 30;press N;wait 10;press N;wait 10;press N;wait 30;shot'),
   'ctdeb':   ({'THEDEEP_END': '1', 'THEDEEP_CTSET': '3 3'}, 'wait 40;shot'),
+  # EP 299: the newspaper, schooners, the supply balance
+  'news':    ({'THEDEEP_END': '5', 'THEDEEP_NEWSK': '2 1 1 0 1', 'THEDEEP_SUP': '42'}, 'wait 40;shot'),
+  'newsct':  ({'THEDEEP_END': '5', 'THEDEEP_NEWSK': '0 0 0 0 0', 'THEDEEP_CTSET': '1 1', 'THEDEEP_SUP': '81'}, 'wait 40;shot'),
+  'schooner': (scene('1000 2 0 32000 30000 0 0 0', THEDEEP_SCHOONER='1600 0 0'), 'wait 60;shot'),
+  'qship':   (scene('1000 2 0 32000 30000 0 0 0', THEDEEP_SCHOONER='1200 0 2'), 'wait 200;shot'),
+  'newslost': ({'THEDEEP_END': '6', 'THEDEEP_NEWSK': '1 0 0 0 0', 'THEDEEP_SUP': '63'}, 'wait 40;shot'),
 })
 def run(name, env, script, lang):
     scr = '/tmp/doc_%s.scr' % name

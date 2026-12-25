@@ -224,7 +224,7 @@ static int rad_beam(u8 brg)
 
 void render_radar(void)
 {
-    static const u8 rmax[10] = {13000 / 256, 14000 / 256, 10000 / 256, 9000 / 256, 4000 / 256, 14000 / 256, 10000 / 256, 13000 / 256, 4000 / 256, 10000 / 256};
+    static const u8 rmax[10] = {13000 / 256, 14000 / 256, 10000 / 256, 9000 / 256, 4000 / 256, 14000 / 256, 10000 / 256, 13000 / 256, 4000 / 256, 4000 / 256};   /* last: the schooner (EP 299), short range */
     int x, y, i, live, W = RAD_X1 - RAD_X0;
     char t[48];
     const char *msg = NULL;

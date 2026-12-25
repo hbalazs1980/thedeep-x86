@@ -280,7 +280,7 @@ static void mission_run(int resume)
     retry_f = 0;
     for (;;) {
         if (!resume) {
-            if (game_mode == GM_CAREER) load_rec(mis_no);
+            if (game_mode == GM_CAREER) { load_rec(mis_no); sup_apply(); }   /* the supply balance (EP 299) */
             else if (game_mode == GM_TUT) load_rec(NMIS);
             if (game_mode != GM_RAND) mis_seed = 0;
             else {                          /* the mission code page first; a retry plays the same code again */
@@ -385,6 +385,7 @@ static int mission_end(void)
     tq_career();                        /* torpedoes and hits of every career try */
     if (r >= 2) {
         if (game_mode == GM_CAREER) career_save();   /* the torpedoes and coast targets of a failed try count too */
+        if (r == 3) { news_page(1); page_close(); }  /* the loss notice in the paper (EP 299) */
         if (fail_page(r)) { page_close(); return 1; }
         return 0;
     }
@@ -394,6 +395,7 @@ static int mission_end(void)
     page_close();
     replay_show();                      /* the patrol, played back on the chart (his wish 2026-12-24) */
     tq_page();                          /* then the torpedo analysis (EP 297) */
+    news_page(0);                       /* then the paper (EP 299): career and random missions */
     if (game_mode != GM_CAREER) { page_close(); return 1; }
     jr_award();                         /* the Jolly Roger, before mis_no moves on */
     career_award();
@@ -414,5 +416,12 @@ void end_test(int k)
 {
     score_n = 3; score_t = 182; mis_elapsed = 11 * 60 + 20; air_k = 1;
     if (getenv("THEDEEP_CTSET")) { void ct_test(const char *); ct_test(getenv("THEDEEP_CTSET")); }   /* the coast line (EP 298) */
+    if (getenv("THEDEEP_NEWSK")) {      /* test: kills "freighters tankers escorts esubs schooners" for the paper */
+        int a = 0, b = 0, c = 0, d = 0, e = 0;
+        sscanf(getenv("THEDEEP_NEWSK"), "%d %d %d %d %d", &a, &b, &c, &d, &e);
+        kills[T_FREIGHTER] = a; kills[T_TANKER] = b; kills[T_DESTROYER] = c; kills[T_ESUB] = d; kills[T_SCHOONER] = e;
+        score_n = a + b + c + d + e;
+    }
+    if (k == 5 || k == 6) { news_page(k == 6); return; }   /* the newspaper: 5 after a win, 6 boat lost (EP 299) */
     if (k == 1) debrief_page(); else fail_page(k);
 }

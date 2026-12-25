@@ -31,7 +31,7 @@ enum { SH_TYPE = 0, SH_STATE = 1, SH_X = 2, SH_Y = 5, SH_HEAD = 8, SH_THEAD = 9,
        SH_DIST = 20, SH_BRG = 22, SH_OFFX = 24, SH_OFFY = 26, SH_LOST = 28, SH_PING = 29,
        SH_TONS = 30, SH_GUN = 31, SH_HP = 32, SH_FLASH = 33 };
 enum { T_FREIGHTER = 1, T_TANKER, T_DESTROYER, T_TORPBOAT, T_ALLYSUB, T_CRUISER, T_ALLYDD,
-       T_HOSP, T_ESUB, NTYPES = 9 };
+       T_HOSP, T_ESUB, T_SCHOONER, NTYPES = 10 };
 enum { TY_TURN, TY_ACC, TY_HUNT, TY_DCS, TY_GUN, TY_SIZE, TY_HP, TY_FLAGS };
 #define TF_ESCORT 1
 #define TF_ALLY 2
@@ -98,7 +98,7 @@ extern u8 conv_obj[8];
 extern u8 cs_dir, cs_base, cs_nm, cs_ne, cs_ft;
 extern u16 cur_vis;
 extern u8 shake, dc_msg_t;
-extern u8 mis_state, mis_result, mis_rcn, prev_min, kills[10];
+extern u8 mis_state, mis_result, mis_rcn, prev_min, kills[11];
 extern u16 mis_elapsed, team_t;
 extern u8 rep_on, atk_sig, radio_q, stat_i;
 extern u16 rep_x, rep_y, radio_arg;
