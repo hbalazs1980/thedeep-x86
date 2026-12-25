@@ -163,6 +163,7 @@ void clock_tick(void)
     if (++clk_sec < 60) return;
     clk_sec = 0;
     rp_tick();
+    wx_tick();               /* changing weather (EP 296) */
     if (++clk_min >= 60) {
         clk_min = 0;
         if (++clk_hour >= 24) { clk_hour = 0; clk_day++; }

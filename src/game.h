@@ -351,4 +351,8 @@ void jr_award(void);
 void jr_io(FILE *f, int wr);
 void jr_reset(void);
 void jolly_page(void);
+/* changing weather (wx.c) */
+void wx_reset(void);
+void wx_tick(void);
+void wx_io(FILE *f, int wr);
 #endif

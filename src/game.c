@@ -132,6 +132,7 @@ void apply_mission(void)
     air_init();
     if (game_mode == GM_TUT) les_init();
     rp_reset();                 /* the replay's track starts here */
+    wx_reset();                 /* the first weather look after 90 minutes */
     if (getenv("THEDEEP_RPDEMO")) { void rp_demo(void); rp_demo(); replay_show(); plat_shutdown(); exit(0); }
 }
 
@@ -468,7 +469,7 @@ int main(void)
     if (getenv("THEDEEP_MEMTEST")) {   /* test: every big buffer at once, then the free DPMI memory */
         void map_bench(void); int pano_test(void), pt; unsigned long plat_free(void);
         FILE *f; unsigned long a = plat_free();
-        { u32 t = plat_us(); pt = pano_test(); t = plat_us() - t; f = fopen("PANO.TXT", "w"); if (f) { { extern u32 pano_ms[3]; fprintf(f, "pano X1+X4 build %lu ms (X1 %lu, X4 %lu, noise %lu)\n", (unsigned long)t / 1000, (unsigned long)pano_ms[0], (unsigned long)pano_ms[1], (unsigned long)pano_ms[2]); } fclose(f); } }
+        { u32 t = plat_us(); pt = pano_test(); t = plat_us() - t; f = fopen("PANO.TXT", "w"); if (f) { { extern u32 pano_ms[3]; fprintf(f, "pano X1+X4 build %lu ms (X1 %lu, X4 %lu, noise %lu)\n", (unsigned long)t / 1000, (unsigned long)pano_ms[0], (unsigned long)pano_ms[1], (unsigned long)pano_ms[2]); } { extern u32 pano_step_max[2]; fprintf(f, "longest single step X1 %lu ms, X4 %lu ms\n", (unsigned long)pano_step_max[0], (unsigned long)pano_step_max[1]); } fclose(f); } }
         {   /* the worst moment: sky X1 + X4, sea, chart X1 + one zoom, radar afterglow, tour snapshot */
             void *b[4]; unsigned long lo = 0, hi = 4096;
             b[0] = malloc(440 * 440); b[1] = malloc(440 * 440); b[2] = malloc(232 * 500); b[3] = malloc(640 * 480);
@@ -529,6 +530,7 @@ int main(void)
         plat_shutdown(); return 0;
     }
     if (getenv("THEDEEP_UNIFORM")) { void uniform_test(const char *); uniform_test(getenv("THEDEEP_UNIFORM")); plat_shutdown(); return 0; }
+    if (getenv("THEDEEP_WXSIM")) { void wx_sim(int); wx_sim(atoi(getenv("THEDEEP_WXSIM"))); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_JOLLY")) {  /* test: "merchants warships planes specials bonus" */
         int v[5] = {0, 0, 0, 0, 0};
         sscanf(getenv("THEDEEP_JOLLY"), "%d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4);

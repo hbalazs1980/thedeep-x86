@@ -478,7 +478,27 @@ void pano_dump(const char *fn, int zi)
     fclose(f);
 }
 u32 pano_ms[3];
-int pano_test(void) { u32 t0; sea_test(); t0 = plat_us(); noise_build(); pano_ms[2] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(0, 16); pano_ms[0] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(1, 16); pano_ms[1] = (plat_us() - t0) / 1000; return (pano_buf[0] != NULL) + 2 * (pano_buf[1] != NULL); }
+static int pano_step(int zi, int n, int key, u32 budget_us);
+u32 pano_step_max[2];
+/* test: the panorama rebuilt in single steps as in a weather change; the longest step of each zoom */
+static void pano_step_test(void)
+{
+    int zi;
+    for (zi = 0; zi < 2; zi++) {
+        int key = 16 | sky_extra(16) << 8 | 0x4000;
+        u32 mx = 0;
+        pano_key[zi] = 0;
+        for (;;) {
+            u32 t = plat_us();
+            int done = pano_step(zi, 16, key, 1);
+            t = plat_us() - t;
+            if (t > mx) mx = t;
+            if (done) break;
+        }
+        pano_step_max[zi] = mx / 1000;
+    }
+}
+int pano_test(void) { pano_step_test(); u32 t0; sea_test(); t0 = plat_us(); noise_build(); pano_ms[2] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(0, 16); pano_ms[0] = (plat_us() - t0) / 1000; t0 = plat_us(); pano_build(1, 16); pano_ms[1] = (plat_us() - t0) / 1000; return (pano_buf[0] != NULL) + 2 * (pano_buf[1] != NULL); }
 /* one cumulus of the panorama */
 static void pano_cloud(int i, int zm, int sh)
 {
@@ -568,6 +588,7 @@ static int sky_clouds;
 void sky_prepare(void)
 {
     int zi, n = 0;
+    noise_build();      /* kept (16 KB): a weather change later need not build it (124 ms on a DX2-66) */
     if (!(title_mode == 1 || !sky_on || fog == 1)) n = cld_count();
     if (!n) return;
     for (zi = 0; zi < 2; zi++) {
