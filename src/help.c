@@ -298,6 +298,7 @@ static void help_keys(void)
         text(col * 16 + 8 + 7 * 16, scr_row_y(row) + 4, SI(S_ka_0 + i), C_WHITE, 1);
     }
     scr_text(21, 0, 1, S(k_14));
+    scr_text(22, 0, 1, S(k_td));          /* the torpedo director (EP 298) */
     scr_ctext(23, 1, S(h_back));
 }
 void help_show(int pg)

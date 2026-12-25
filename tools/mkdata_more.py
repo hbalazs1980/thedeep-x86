@@ -180,6 +180,7 @@ def export_strings(G, write):
                ('ct_ddep', 'A TÁROLÓ LÁNGOKBAN ÁLL!', 'THE DEPOT IS ON FIRE!'),
                ('ct_tboom', 'A LŐSZERVONAT FELROBBANT!', 'THE AMMUNITION TRAIN BLEW UP!'),
                ('ct_deb', 'PARTI CÉLPONTOK:', 'COAST TARGETS:'),
+               ('k_td', '8/9/0     TORPEDÓIRÁNYÍTÓ: MEZŐ, -, +', '8/9/0     TORPEDO DIRECTOR: FIELD, -, +'),
                ('jr_menu', 'KALÓZLOBOGÓM', 'MY JOLLY ROGER'),
                ('jr_k1', 'TEHERHAJÓ', 'MERCHANTS'),
                ('jr_k2', 'HADIHAJÓ', 'WARSHIPS'),

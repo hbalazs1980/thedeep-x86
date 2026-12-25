@@ -770,6 +770,7 @@ enum {
     S_ct_ddep,
     S_ct_tboom,
     S_ct_deb,
+    S_k_td,
     S_jr_menu,
     S_jr_k1,
     S_jr_k2,
