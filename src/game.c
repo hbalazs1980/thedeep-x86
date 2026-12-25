@@ -583,6 +583,7 @@ int main(void)
         career_save(); hof_update();
         log_view(); plat_shutdown(); return 0;
     }
+    if (getenv("THEDEEP_TFSIM")) { void tf_sim(const char *); tf_sim(getenv("THEDEEP_TFSIM")); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_END")) { void end_test(int); game_mode = GM_CAREER; end_test(atoi(getenv("THEDEEP_END"))); plat_shutdown(); return 0; }
     if (getenv("THEDEEP_PAGE")) {   /* test: the keys page (k) or the echo page with a sample trace (e) */
         void keys_menu(void), echo_show(void);

@@ -736,11 +736,37 @@ void torps_tick(void)
     torp_trail_tick();
 }
 
+/* the faults a torpedo is fired with: bit 0 dud, bit 1 erratic, bit 2 set deep */
+static u8 torp_flags(void)
+{
+    u8 c = 0;
+    int b;
+    /* torpedo failures (his choice 2026-12-25 "Kapcsoló, és ritkább hibák", default on): duds 5 %, erratic
+       runs easy 0.8 %, normal 1.5 %, hard 2.3 %, half the sea's share; switched off: none */
+    if (tf_on && rnd() < 13) c |= 1;
+    b = 2 + 2 * difficulty;
+    if (tdepth) c |= 4;
+    else b += sea_state * 4;
+    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 26 / 100;   /* a damaged torpedo room: +1 % per 10 % missing, up to +10 % (as the EP) */
+    if (tf_on && rnd() < b) c |= 2;
+    if (getenv("THEDEEP_TFFORCE")) c |= atoi(getenv("THEDEEP_TFFORCE")) & 3;   /* test: force a dud (1) / an erratic run (2) */
+    return c;
+}
+/* test: THEDEEP_TFSIM="n tf difficulty sea" -> the share of duds and erratic runs in n firings */
+void tf_sim(const char *a)
+{
+    long n = 100000, d = 0, e = 0, i;
+    int t = 1, df = 1, sea = 0;
+    sscanf(a, "%ld %d %d %d", &n, &t, &df, &sea);
+    tf_on = t; difficulty = df; sea_state = sea; tdepth = 0; sec_cond[0] = 100;
+    for (i = 0; i < n; i++) { u8 c = torp_flags(); d += c & 1; e += c >> 1 & 1; }
+    printf("tf %d diff %d sea %d: duds %.2f %%, erratic %.2f %%\n", t, df, sea, d * 100.0 / n, e * 100.0 / n);
+}
+
 void fire_torpedo(void)
 {
     int i;
     u8 *tube = NULL, *ix = NULL, c;
-    int b;
     u16 dir;
     if ((sub_depth >> 8) >= 21) { post_msg(S(m_toodeep), 3); return; }
     for (i = 0; i < 4; i++) if (tubes[i] == 255) { tube = &tubes[i]; break; }
@@ -755,15 +781,7 @@ void fire_torpedo(void)
     dir = sub_head;                          /* always the bow tubes' way, wherever you look (his choice, EP 238) */
     ix[8] = (dir + 128) >> 8;
     W16(ix, 9) = 4570;
-    c = 0;
-    /* torpedo failures (his choice 2026-12-25 "Kapcsoló, és ritkább hibák", default on): duds 5 %, erratic
-       runs easy 0.8 %, normal 1.5 %, hard 2.3 %, half the sea's share; switched off: none */
-    if (tf_on && rnd() < 13) c |= 1;
-    b = 2 + 2 * difficulty;
-    if (tdepth) c |= 4;
-    else b += sea_state * 4;
-    b += (100 - (sec_cond[0] > 100 ? 100 : sec_cond[0])) * 26 / 100;   /* a damaged torpedo room: +1 % per 10 % missing, up to +10 % (as the EP) */
-    if (tf_on && rnd() < b) c |= 2;
+    c = torp_flags();
     ix[11] = c;
     tq_fire((int)(ix - torps[0]) / TP_SIZE);
     td_fire();                          /* the director's estimate (EP 298) */
