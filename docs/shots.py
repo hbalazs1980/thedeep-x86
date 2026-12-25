@@ -104,6 +104,7 @@ SHOTS = {
   'msight':   (scene('10 0 1 32000 40000 0 0 8', THEDEEP_PLANE='2 900 0 300 1 180'), 'wait 20;press J;wait 30;shot'),
   'aim':      (scene('10 0 1 32000 40000 0 12 8'), 'wait 30;shot'),
   'extsc':    (scene('10 0 1 32000 40000 0 18 0', THEDEEP_SCHOONER='30 80 2', THEDEEP_NOAIR='1'), 'wait 80;press V;wait 30;shot'),
+  'exthosp':  (scene('10 0 1 32000 40000 0 18 8', THEDEEP_KIND='8 15 10', THEDEEP_NOAIR='1'), 'wait 20;press V;wait 30;shot'),
   'extdd':    (scene('10 0 1 32000 40000 0 18 8', THEDEEP_KIND='3 15 10'), 'wait 20;press V;wait 30;shot'),
   'rain':     (scene('10 0 2 32000 40000 0 0 8', THEDEEP_FOG='3'), 'wait 30;shot'),
   'rainn':    (scene('2230 0 2 32000 40000 0 0 8', THEDEEP_FOG='3'), 'wait 30;shot'),
