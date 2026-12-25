@@ -67,6 +67,7 @@ static int nw_kind(int lost)
 {
     int merch = kills[T_FREIGHTER] + kills[T_TANKER], t = mis_rec[MR_TYPE];
     if (lost) return 0;
+    if (spec_op) return sp_mines() ? 11 : spec_op == 1 || spec_op == 3 ? 12 : 13;   /* special operations (EP 303) */
     if (ct_count()) return 1;
     if (merch >= 3) return 2;
     if (kills[T_ESUB]) return 3;
@@ -77,7 +78,7 @@ static int nw_kind(int lost)
     if (t == MT_RUN) return 8;
     return score_n ? 9 : 10;
 }
-static const u8 nw_photo[11] = {0, 1, 2, 3, 3, 4, 4, 4, 4, 2, 5};
+static const u8 nw_photo[14] = {0, 1, 2, 3, 3, 4, 4, 4, 4, 2, 5, 2, 5, 1};
 
 /* words over lines of at most w pixels at scale sc, from y; -> the y under the last line */
 static int nw_wrap(int x, int y, int w, const char *s, int sc, int lh, int draw)
@@ -166,7 +167,7 @@ void news_page(int lost)
     for (y = 6; y < 468; y++)                          /* the grain of cheap paper */
         for (x = 20 + ((y * 41) & 15); x < 612; x += 13 + ((x * y) & 7)) fb[y * SCR_W + x] = NP + 14;
     /* the masthead */
-    snprintf(b, sizeof b, "%s, %s", S(nw_town), game_mode == GM_CAREER ? mis_date(mis_no) : spec_op ? SI(S_sp_d1 + spec_op - 1) : mis_date(NMIS + 1));
+    snprintf(b, sizeof b, "%s, %s", S(nw_town), game_mode == GM_CAREER ? mis_date(mis_no) : spec_op ? sp_date() : mis_date(NMIS + 1));
     text(nw_x0 + 4, 14, b, NP, 1);
     text(nw_x1 - 4 - text_w(S(nw_price), 1), 14, S(nw_price), NP, 1);
     nw_rule(25, 1);

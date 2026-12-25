@@ -36,7 +36,7 @@ static void weather(void)
     static const u8 cfg[5][2] = {{0, 0}, {0, 1}, {1, 2}, {1, 3}, {3, 3}};
     int r, c;
     sea_state = fog = 0;
-    if (game_mode == GM_TUT) return;
+    if (game_mode == GM_TUT || spec_op) return;               /* special operations: clear weather (EP 303) */
     if (game_mode == GM_CAREER && mis_no == 0) return;        /* the first live patrol is always calm */
     c = (mis_rec[MR_CFG] >> 3) & 7;
     if (game_mode == GM_FREE && c >= 1 && c <= 5) { sea_state = cfg[c - 1][0]; fog = cfg[c - 1][1]; return; }
@@ -53,7 +53,7 @@ static void hosp_ship(void)
 {
     u8 *ix = ships[HOSP_SLOT];
     int c = 128, r;
-    if (game_mode == GM_TUT) return;
+    if (game_mode == GM_TUT || spec_op) return;
     if (game_mode == GM_CAREER) { if (mis_no < 3) return; c = 100; }
     if (game_mode == GM_FREE && (mis_rec[MR_CFG] & 0x80)) return;
     if (!(game_mode == GM_FREE && (mis_rec[MR_CFG] & 0x40)) && (rnd() & 255) >= c) return;
@@ -133,10 +133,7 @@ static int orders_page(void)
     paper_line(S(s_obj), "", C_INK);
     /* objective (brfl ob_entry) */
     if (spec_op) {                      /* special operations (EP 303) */
-        static const u8 ng[6] = {3, 2, 4, 0, 2, 2};
-        const char *o = SI(spec_op == 5 ? S_sp_o2 : S_sp_o1 + spec_op - 1);
-        if (ng[spec_op - 1]) sprintf(v, "%d", ng[spec_op - 1]); else v[0] = 0;
-        paper_line(o, v, C_DRED);
+        paper_line(sp_objective(), "", C_DRED);
     } else if (t == MT_TONS || t == MT_FLEET) {
         sprintf(v, "%d%s", mis_rec[MR_GOAL] * 1000, S(o_brt));
         paper_line(t == MT_FLEET ? S(o_fleet) : S(o_tons), v, C_DRED);
@@ -255,7 +252,7 @@ static int fail_page(int kind)
         music_play(TUNE_SAD);
         scr_open(0);
         if (kind == 4) { scr_ctext(1, 3, S(s_hosp1)); scr_ctext(3, 1, S(s_hosp2)); scr_ctext(4, 1, S(s_hosp3)); }
-        else { scr_ctext(2, 3, S(s_fail)); scr_ctext(4, 1, mis_rec[MR_TYPE] == MT_RECON && conv_alert && !mis_state ? S(o_rcnf) : S(s_tout)); }
+        else { scr_ctext(2, 3, S(s_fail)); scr_ctext(4, 1, sp_failed() ? S(o_phf) : mis_rec[MR_TYPE] == MT_RECON && conv_alert && !mis_state ? S(o_rcnf) : S(s_tout)); }
         stat_lines(scr_row_y(6));
     }
     scr_ctext(23, 2, S(s_retry));
@@ -405,6 +402,7 @@ static int mission_end(void)
     tq_page();                          /* then the torpedo analysis (EP 297) */
     sp_mark_done();                     /* a special operation done (EP 303) */
     news_page(0);                       /* then the paper (EP 299): career and random missions */
+    if (spec_op && sp_new) sp_award_page();   /* the decoration of a special operation, the first time (EP 303) */
     if (game_mode != GM_CAREER) { page_close(); return 1; }
     jr_award();                         /* the Jolly Roger, before mis_no moves on */
     career_award();

@@ -1052,11 +1052,11 @@ static void hpix(int x, int yy, int c)             /* a detail pixel yy rows abo
     if (x < clip_x0 || x >= clip_x1 || y < clip_y0 || yy < 0) return;
     fb[y * SCR_W + x] = c;
 }
-static void harbour_draw(int zm)
+static void harbour_draw(int zm, u16 port_x, u16 port_y)
 {
     int xc, d8, k, night = is_night(), u0;
     int32_t pw, ph, x;                    /* 1/256 pixel per unit across, per unit up */
-    if (!coast_at((int32_t)PORT_X - sub_x, (int32_t)PORT_Y - sub_y, 6000, &xc, &d8)) return;
+    if (!coast_at((int32_t)port_x - sub_x, (int32_t)port_y - sub_y, 6000, &xc, &d8)) return;
     pw = (int32_t)16 * 10432 * zm * 13 / 10 / d8;  /* 40.75 px per m at d8 = 1, x256; 1.3 x wide, and a */
     ph = pw / 2;                                /* 4 m height unit 2/3 of a width unit: 2.7 x high */
     if (pw < 64) return;                  /* under a quarter pixel a unit: too far to matter */
@@ -1177,7 +1177,8 @@ static void coast_draw(void)
             }
         }
     mound_paint(7);
-    harbour_draw(zm);
+    harbour_draw(zm, PORT_X, PORT_Y);
+    if (sp_harbour()) harbour_draw(zm, 10300, 6300);   /* the enemy harbour of the special operations: the same list (EP 303) */
 
 }
 

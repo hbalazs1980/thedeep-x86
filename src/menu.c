@@ -286,39 +286,45 @@ static int save_menu(void)
     }
 }
 
-/* KÜLÖNLEGES BEVETÉSEK / SPECIAL OPERATIONS (EP 303): the six, a mark on those done -> 1 one chosen */
+/* KÜLÖNLEGES BEVETÉSEK / SPECIAL OPERATIONS (EP 303): the six, those done marked; a done one can be
+   played again, but it is decorated only once -> 1 one chosen */
 static int spec_menu(void)
 {
-    int def[7], i, c = 0;
-    for (;;) {
-        sp_marks_load();
-        for (i = 0; i < 6; i++) {
-            snprintf(menu_raw[i], sizeof menu_raw[i], "%d. %s%s", i + 1, SI(S_sp_t1 + i), sp_marks >> i & 1 ? " *" : "");
-            def[i] = MS_RAW - i;
-        }
-        def[6] = S_s_mback;
-        c = menu_run(def, 7, S_sp_menu, c);
-        if (c < 0 || c == 6) return 0;
-        spec_op = c + 1;
-        return 1;
+    int def[7], i, c;
+    for (i = 0; i < 6; i++) {
+        snprintf(menu_raw[i], sizeof menu_raw[i], "%d. %s%s%s", i + 1, sp_brief_n(i), car_sp >> i & 1 ? " - " : "", car_sp >> i & 1 ? S(sp_done) : "");
+        def[i] = MS_RAW - i;
     }
+    def[6] = S_s_mback;
+    post_msg(S(so_1), 1); msg_append(S(so_2));
+    c = menu_run(def, 7, S_sp_menu, 0);
+    if (c < 0 || c == 6) return 0;
+    spec_op = c + 1;
+    sp_car = car_id;
+    return 1;
 }
 
-/* -> GM_* game mode chosen (mis_rec ready), or -1 back */
+/* -> GM_* game mode chosen (mis_rec ready), or -1 back; KÜLÖNLEGES BEVETÉSEK is there only
+   while a career is running (his wish 2026-12-25), between the random mission and the career */
 static int mode_menu(void)
 {
-    static const int md[6] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_sp_menu, S_s_mback};
+    static const int md1[6] = {S_s_mtut, S_s_mfree, S_s_mrand, S_sp_menu, S_s_mcar, S_s_mback};
+    static const int md0[5] = {S_s_mtut, S_s_mfree, S_s_mrand, S_s_mcar, S_s_mback};
     static const int cf[2] = {S_s_cyes, S_s_mback};
-    int c = 0;
+    int sel = 0, c, live;
     for (;;) {
         spec_op = 0;
-        c = menu_run(md, 6, S_s_mmode, c);
-        if (c < 0 || c >= 5) return -1;
-        if (c == 4) {               /* only with a running career (his wish 2026-12-25) */
-            if (!career_load() || mis_no >= NMIS) { post_msg(S(sp_nocar), 3); continue; }
+        live = career_load() && mis_no < NMIS;
+        if (!live && sel > 4) sel = 4;
+        sel = menu_run(live ? md1 : md0, live ? 6 : 5, S_s_mmode, sel);
+        if (sel < 0) return -1;
+        c = sel;
+        if (live && c == 3) {
             if (spec_menu()) return GM_RAND;
             continue;
         }
+        if (live && c > 3) c--;        /* 0 training, 1 free, 2 random, 3 career, 4 back */
+        if (c >= 4) return -1;
         if (c == 0) { if (train_menu() >= 0) return GM_TUT; continue; }
         if (c == 1) { if (fp_menu() == 0) return GM_FREE; continue; }
         if (c == 2) return GM_RAND;

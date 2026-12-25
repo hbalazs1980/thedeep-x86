@@ -109,7 +109,7 @@ void jolly_page(void)
     char t[48];
     int i, k, y, x;
     int v[5];
-    v[0] = car_jr.merch; v[1] = car_jr.war; v[2] = car_jr.air; v[3] = car_jr.spec + car_ct; v[4] = car_jr.bonus;
+    v[0] = car_jr.merch; v[1] = car_jr.war; v[2] = car_jr.air; v[3] = car_jr.spec + car_ct + sp_count();   /* a dagger for each special operation too (EP 303) */ v[4] = car_jr.bonus;
     page_open();
     pal_set(C_PAGEBG, 10, 14, 34);
     for (y = 0; y < 480; y++) hline(0, 639, y, C_PAGEBG);

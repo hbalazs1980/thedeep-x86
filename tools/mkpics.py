@@ -74,6 +74,14 @@ for name, fn in PICS:
             c.append('static const uint8_t unin%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v - 1 if v else 0) for v in d)))
         c.append('const uint16_t uni_med2_box[5][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in m2))
         c.append('const uint8_t *const uni_med2[5] = {%s};' % ','.join('unin%d' % i for i in range(5)))
+        m3 = mkuniform.render_uniform.meds3             # the special operations (EP 303): 3 medals + the gold submarine
+        h.append('#define UNI_WHITE %d' % (BASE + mkuniform.render_uniform.white))
+        h.append('extern const uint16_t uni_med3_box[4][4];')
+        h.append('extern const uint8_t *const uni_med3[4];')
+        for i, (x, y, w, hh, d) in enumerate(m3):
+            c.append('static const uint8_t unio%d[%d] = {%s};' % (i, len(d), ','.join(str(BASE + v - 1 if v else 0) for v in d)))
+        c.append('const uint16_t uni_med3_box[4][4] = {%s};' % ','.join('{%d,%d,%d,%d}' % p[:4] for p in m3))
+        c.append('const uint8_t *const uni_med3[4] = {%s};' % ','.join('unio%d' % i for i in range(4)))
     elif name == 'sunk':
         sys.path.insert(0, os.path.join(ROOT, 'tools'))
         import mkuniform

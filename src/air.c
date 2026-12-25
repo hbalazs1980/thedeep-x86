@@ -534,7 +534,7 @@ void air_tick(void)
     if ((tut_air & 1) || !pa_st) {
         if (game_mode == GM_TUT) {
             if (tut_air & 1) { pa_typ = (tut_air >> 1) & 3; tut_air = 0; ar_us(); }
-        } else ap_nt();
+        } else { static int na = -1; if (na < 0) na = getenv("THEDEEP_NOAIR") != NULL; if (!na) ap_nt(); }   /* test: no aircraft */
     } else ar_act();
     air_st = pa_st; air_seen = pa_seen; air_brg = pa_brg >> 8; air_dist = pa_dist;
     air_alt = pa_alt > 255 ? 255 : (u8)pa_alt;

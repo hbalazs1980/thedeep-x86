@@ -9,7 +9,7 @@
 
 static const u8 promo_at[5] = {2, 7, 16, 26, NMIS};
 static const u8 medal_at[7] = {3, 9, 5, 13, 20, 29, NMIS};     /* bits 0..6 */
-static u8 new_rank, new_medals, new_bmed;
+static u8 new_rank, new_medals, new_bmed, sp_award;
 
 static void give(int bit) { car_medals |= bit; new_medals |= bit; }
 
@@ -75,6 +75,19 @@ void uniform_page(void)
                 n++;
             }
     }
+    {   /* the special operations (EP 303): right breast, from the middle outwards George Medal, Legion of
+           Honour, Dutch Bronze Cross; a white bar for the second of a kind; all six: the gold submarine */
+        static const u8 show[3] = {1, 2, 0};
+        int j, n = 0;
+        for (j = 0; j < 3; j++) {
+            int k = show[j], c = sp_kind_n(k);
+            if (!c) continue;
+            blit_patch(uni_med3_box[k], uni_med3[k], -n * UNI_STEP, 0, 1);
+            if (c >= 2) rectfill(uni_med3_box[k][0] - n * UNI_STEP + 6, uni_med3_box[k][1] + 7, 9, 3, UNI_WHITE);
+            n++;
+        }
+        if ((car_sp & 63) == 63) blit_patch(uni_med3_box[3], uni_med3[3], 0, 0, 1);
+    }
     y = 312;
     {
         const char *rk = str_tab[lang][S_r_0 + (car_rank > 5 ? 5 : car_rank)];
@@ -82,18 +95,22 @@ void uniform_page(void)
     }
     y += 24;
     if (car_cap[0]) { text_sh(320 - text_w(car_cap, 2) / 2, y, car_cap, C_CREAM, C_BLACK, 2); y += 24; }
-    sprintf(b, "%s %d", S(s_umis), mis_no);
-    text(70, y, b, C_WHITE, 2);
-    sprintf(b, "%s %ld", S(s_utons), (long)car_tons * 100);
-    text(570 - text_w(b, 2), y, b, C_WHITE, 2);
-    y += 24;
-    if (bonus_count(car_bonus)) {        /* only once there is one (EP 227) */
-        sprintf(b, "%s%d/%d", S(b_cnt), bonus_count(car_bonus), NBONUS);
-        text(70, y, b, C_WHITE, 2);
+    {   /* the record lines: two to a row when they fit side by side, else one each */
+        static char it[5][64];
+        int n = 0, k;
+        sprintf(it[n++], "%s %d", S(s_umis), mis_no);
+        sprintf(it[n++], "%s %ld", S(s_utons), (long)car_tons * 100);
+        sprintf(it[n++], "%s%s", S(cr_lbl), crew_name());     /* the crew's experience (EP 298) */
+        if (bonus_count(car_bonus)) sprintf(it[n++], "%s%d/%d", S(b_cnt), bonus_count(car_bonus), NBONUS);   /* only once there is one (EP 227) */
+        if (sp_count()) sprintf(it[n++], "%s%d / 6", S(o_sops), sp_count());   /* the special operations (EP 303) */
+        for (k = 0; k < n; ) {
+            text(56, y, it[k], C_WHITE, 2);
+            if (k + 1 < n && text_w(it[k], 2) + text_w(it[k + 1], 2) + 32 <= 528) { text(584 - text_w(it[k + 1], 2), y, it[k + 1], C_WHITE, 2); k += 2; }
+            else k++;
+            y += 22;
+        }
     }
-    sprintf(b, "%s%s", S(cr_lbl), crew_name());     /* the crew's experience (EP 298) */
-    text(570 - text_w(b, 2), y, b, C_WHITE, 2);
-    y += 28;
+    y += 6;
     if (new_rank) { sprintf(b, "%s %s", S(s_promo), str_tab[lang][S_r_0 + car_rank]); text(70, y, b, C_YELLOW, 2); y += 22; }
     for (i = 0; i < 8 && y < 462; i++)
         if (new_medals & (1 << i)) {
@@ -107,6 +124,13 @@ void uniform_page(void)
             text(70, y, b, C_YELLOW, 2);
             y += 22;
         }
+    if (sp_award && y < 462) {         /* a special operation done (EP 303): its decoration, or the bar to it */
+        int k = sp_kind(sp_award);
+        sprintf(b, "%s %s%s", S(s_award), SI(S_o_s0 + k), sp_kind_n(k) >= 2 ? S(o_sbar) : "");
+        text(70, y, b, C_YELLOW, 2);
+        y += 22;
+        if ((car_sp & 63) == 63 && y < 462) { sprintf(b, "%s %s", S(s_award), S(o_s3)); text(70, y, b, C_YELLOW, 2); y += 22; }
+    }
     text_sh(622 - text_w(S(s_space), 2), 282, S(s_space), C_YELLOW, C_BLACK, 2);
     scr_wait();
 }
@@ -114,14 +138,23 @@ void uniform_page(void)
 /* main menu ZUBBONYOM: the jacket as it is now, nothing new to announce */
 void uniform_view(void)
 {
-    new_rank = 0; new_medals = 0; new_bmed = 0;
+    new_rank = 0; new_medals = 0; new_bmed = 0; sp_award = 0;
     uniform_page();
 }
 
 void career_award(void)
 {
     award();
+    sp_award = 0;
     uniform_page();
+}
+/* after a special operation done for the first time (EP 303): the jacket with its new decoration */
+void sp_award_page(void)
+{
+    new_rank = new_medals = new_bmed = 0;
+    sp_award = spec_op;
+    uniform_page();
+    sp_award = 0;
 }
 
 /* THEDEEP_UNIFORM="rank medals" test */
@@ -129,8 +162,9 @@ void uniform_test(const char *a)
 {
     int r = 0, m = 0;
     int bb = 0;
-    sscanf(a, "%d %d %d", &r, &m, &bb);
-    car_rank = r; car_medals = m; mis_no = 12; car_tons = 742; car_bonus = bb;
+    int sp = 0, aw = 0;
+    sscanf(a, "%d %d %d %d %d", &r, &m, &bb, &sp, &aw);    /* 4th: special operations done (bits), 5th: the one just done */
+    car_rank = r; car_medals = m; mis_no = 12; car_tons = 742; car_bonus = bb; car_sp = sp; sp_award = aw;
     strcpy(car_cap, "J. ASHDOWN");
     new_rank = 1; new_medals = m & 0x14; new_bmed = bonus_medals(bb) & 3;
     uniform_page();

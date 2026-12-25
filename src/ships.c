@@ -346,7 +346,7 @@ u16 detect_range(u8 *ix)
 {
     u16 hl = detect_range0(ix);
     int k = eff_skill();
-    return hl + (u16)((hl >> 2) * k);
+    return sp_detect(ix, hl + (u16)((hl >> 2) * k));   /* the harbour guards (EP 303) */
 }
 
 int pan_of_ship(const u8 *ix)

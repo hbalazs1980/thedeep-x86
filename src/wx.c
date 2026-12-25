@@ -19,7 +19,7 @@ static u32 wx_rs;
 static int wx_fixed(void)
 {
     int c = (mis_rec[MR_CFG] >> 3) & 7;
-    if (game_mode == GM_TUT) return 1;
+    if (game_mode == GM_TUT || spec_op) return 1;
     if (game_mode == GM_CAREER && mis_no == 0) return 1;
     if (game_mode == GM_FREE && c >= 1 && c <= 5) return 1;
     return 0;

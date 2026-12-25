@@ -467,6 +467,110 @@ mis((MT_FLEET, 50, RET | FK | SUBS(3), 5, 4, 3, 20, 30, PX, PY, 0, 60, 2, 9, 8),
   'HARDEST TASK, AND THE LAST. GOOD LUCK!'])
 assert len(M) == 35
 
+
+# ---- special operations (BUILD 303, Balázs 2026-12-25): own menu, only with a live career.
+# types 9 mines, 10 photographs, 11 divers, 12 harbour, 13 photographs in the harbour; goal = number of the operation (0..5),
+# byte 15 = MR_CFG: clear weather, no hospital ship (src/spop.asm, src/sp*.asm)
+MT_MINE, MT_PHOTO, MT_CHAR, MT_RAID, MT_PHOTH = 9, 10, 11, 12, 13
+S = []
+def spec(rec, hu, en, ghu, gen_):
+    S.append((rec, hu, en, ghu, gen_))
+spec((MT_PHOTO, 0, RET, 4, 2, 1, 8, 14, 125, 134, 0, 6, 1, 8, 8),
+ ['A KONVOJ ARCKÉPE', '1941. FEBRUÁR',
+  'A HÍRSZERZÉS KÉPET KÉR A KONVOJOKRÓL:',
+  'MILYEN HAJÓK, MILYEN RAKOMÁNNYAL.',
+  'PERISZKÓPJÁRA FÉNYKÉPEZŐGÉPET SZEREL-',
+  'TÜNK. KÖZELRŐL, OLDALRÓL ÉS VILÁGOS-',
+  'BAN FÉNYKÉPEZZEN! AMÍG NINCS KÉSZ,',
+  'NEM TÁMADHAT: A CSEND A FEGYVERE.'],
+ ['PORTRAIT OF A CONVOY', 'FEBRUARY 1941',
+  'INTELLIGENCE WANTS PICTURES OF THE',
+  'CONVOYS: WHAT SHIPS, WHAT CARGOES.',
+  'A CAMERA HAS BEEN FITTED TO YOUR',
+  'PERISCOPE. GET CLOSE, ON HER BEAM, IN',
+  'DAYLIGHT! UNTIL IT IS DONE YOU MUST',
+  'NOT ATTACK: SILENCE IS YOUR WEAPON.'],
+ 'FÉNYKÉPEZZ LE 3 TEHERHAJÓT (ENTER)', 'PHOTOGRAPH 3 MERCHANT SHIPS (ENTER)')
+spec((MT_MINE, 1, RET, 4, 1, 1, 2, 18, 125, 125, 64, 90, 2, 8, 4),
+ ['AKNAZÁR', '1941. OKTÓBER',
+  'TRIPOLI ELŐTT MEGSZIGORODOTT AZ ŐR-',
+  'IZET. EZÉRT ÚTKÖZBEN VÁRJUK ŐKET:',
+  'NYOLC AKNÁT VISZ A HAJÓ. A TÉRKÉPEN',
+  'A PONTOZOTT VONAL A KONVOJ ÚTJA. RAKJA',
+  'AZ AKNÁKAT KERESZTBE RAJTA, UTÁNA',
+  'MENJEN ODÉBB, ÉS VÁRJA A JELENTÉST!'],
+ ['THE MINE BARRIER', 'OCTOBER 1941',
+  'TRIPOLI IS GUARDED TOO WELL NOW, SO',
+  'WE WAIT FOR THEM ON THE WAY: YOU CARRY',
+  'EIGHT MINES. THE DOTTED LINE ON THE',
+  'CHART IS THE ROUTE OF THE CONVOY. LAY',
+  'THE MINES ACROSS IT, THEN MOVE OFF',
+  'AND WAIT FOR THE REPORT.'],
+ '2 HAJÓ FUSSON AZ AKNÁIDRA (ENTER)', '2 SHIPS MUST HIT YOUR MINES (ENTER)')
+spec((MT_PHOTH, 2, RET, 4, 2, 2, 7, 14, 41, 92, 0, 1, 0, 1, 8),
+ ['KIKÖTŐ A LENCSEVÉGEN', '1942. DECEMBER',
+  'NAGY TERV KÉSZÜL, DE NEM TUDJUK, MI',
+  'ÁLL A SZICÍLIAI KIKÖTŐBEN. KÉPEK KEL-',
+  'LENEK A HORGONYZÓ HAJÓKRÓL. ŐRNASZÁ-',
+  'DOK JÁRNAK A HÁLÓ ELŐTT, KELETRE AKNA-',
+  'MEZŐ. A PERISZKÓPOT CSAK RÖVID IDŐRE',
+  'EMELJE FEL: NE TUDJANAK ÖNRŐL!'],
+ ['HARBOUR IN FOCUS', 'DECEMBER 1942',
+  'A BIG PLAN IS BEING MADE, BUT WE DO',
+  'NOT KNOW WHAT LIES IN THE SICILIAN',
+  'HARBOUR. WE NEED PICTURES OF THE SHIPS',
+  'AT ANCHOR. PATROL BOATS GUARD THE NET,',
+  'THERE ARE MINES TO THE EAST. SHOW THE',
+  'PERISCOPE BRIEFLY. BE A GHOST!'],
+ 'FÉNYKÉPEZD LE A 4 HAJÓT (ENTER)', 'PHOTOGRAPH THE 4 SHIPS (ENTER)')
+spec((MT_CHAR, 3, RET, 4, 2, 2, 21, 14, 41, 92, 0, 1, 0, 1, 4),
+ ['EMBERI TORPEDÓK', '1943. JANUÁR',
+  'KÉT EMBERI TORPEDÓT VISZ A FEDÉLZETEN,',
+  'KÉT-KÉT BÚVÁRRAL. ÉJJEL, A FELSZÍNEN',
+  'ÁLLVA TEGYE VÍZRE ŐKET, 1-4 KM-RE A',
+  'HÁLÓ KAPUJÁTÓL. ÁTVÁGJÁK A HÁLÓT, ÉS',
+  'TÖLTETET TESZNEK KÉT HAJÓ ALÁ. VÁRJA',
+  'MEG ŐKET AZ INDULÁS HELYÉN!'],
+ ['HUMAN TORPEDOES', 'JANUARY 1943',
+  'YOU CARRY TWO HUMAN TORPEDOES WITH TWO',
+  'DIVERS EACH. LAUNCH THEM AT NIGHT,',
+  'STOPPED ON THE SURFACE, 1-4 KM FROM',
+  'THE GATE OF THE NET. THEY CUT THROUGH',
+  'AND PUT CHARGES UNDER TWO SHIPS. WAIT',
+  'FOR THEM WHERE THEY LEFT YOU!'],
+ 'INDÍTSD EL A BÚVÁROKAT (ENTER)', 'LAUNCH THE CHARIOTS (ENTER)')
+spec((MT_MINE, 4, RET, 3, 2, 2, 1, 20, 41, 100, 0, 180, 2, 8, 4),
+ ['ZÁR A KIKÖTŐ ELŐTT', '1943. MÁRCIUS',
+  'A SZICÍLIAI KIKÖTŐBEN KONVOJ GYÜLEKE-',
+  'ZIK TUNISZ FELÉ, HAJNALBAN INDUL.',
+  'ÉJSZAKA RAKJA NYOLC AKNÁJÁT A KIJÁRÓ',
+  'ÚTRA (A TÉRKÉPEN PONTOZVA). KELETRE',
+  'OLASZ AKNAMEZŐ VAN, TARTSA MAGÁT AZ',
+  'ÚT VONALÁHOZ!'],
+ ['BLOCKADE BY MINES', 'MARCH 1943',
+  'A CONVOY FOR TUNIS GATHERS IN THE',
+  'SICILIAN HARBOUR AND SAILS AT DAWN.',
+  'LAY YOUR EIGHT MINES DURING THE NIGHT',
+  'ON THEIR WAY OUT (DOTTED ON THE',
+  'CHART). THERE IS AN ITALIAN MINEFIELD',
+  'TO THE EAST, SO KEEP TO THE ROUTE!'],
+ '2 HAJÓ FUSSON AZ AKNÁIDRA (ENTER)', '2 SHIPS MUST HIT YOUR MINES (ENTER)')
+spec((MT_RAID, 5, RET, 4, 2, 3, 1, 14, 41, 92, 0, 1, 0, 1, 8),
+ ['BENT A KIKÖTŐBEN', '1943. JÚNIUS',
+  'A PARTRASZÁLLÁS ELŐTT EL KELL TŰNNIÜK',
+  'A KIKÖTŐ UTÁNPÓTLÓ HAJÓINAK. A HÁLÓ',
+  'KAPUJA 600 M SZÉLES, NYITVA TARTJÁK.',
+  'MENJEN BE RAJTA, SÜLLYESSZEN EL LEG-',
+  'ALÁBB KETTŐT, ÉS JÖJJÖN KI ÉLVE. A',
+  'HÁLÓBA A TORPEDÓ IS BELEAKAD!'],
+ ['INSIDE THE HARBOUR', 'JUNE 1943',
+  'BEFORE THE LANDINGS THE SUPPLY SHIPS',
+  'IN THE HARBOUR MUST GO. THE GATE OF',
+  'THE NET IS 600 M WIDE AND KEPT OPEN.',
+  'GO IN, SINK AT LEAST TWO, AND COME OUT',
+  'ALIVE. THE NET STOPS TORPEDOES TOO!'],
+ 'SÜLLYESSZ EL 2 HAJÓT A KIKÖTŐBEN', 'SINK 2 SHIPS IN THE HARBOUR')
+
 # after the career missions: free patrol, random mission, then the KIKÉPZÉS lessons 1..10
 TUT_REC = (MT_TONS, 4, RET, 1, 0, 0, 9, 24, 40, 200, 32, 0, 0, 6, 8)   # 64 km map: Malta coast 5-7 km SW
 EXTRA_TXT = [
@@ -635,7 +739,18 @@ recs += list(TUT_REC) + [0]
 wbin('missions.bin', recs)
 # briefing / record numbering for the asm (src/gen/nmis.inc)
 w('nmis.inc', ['NMIS equ %d' % len(M), 'BR_FREE equ %d' % len(M), 'BR_RAND equ %d' % (len(M) + 1),
-               'BR_LES equ %d' % (len(M) + 2)])
+               'BR_LES equ %d' % (len(M) + 2), 'BR_SPEC equ %d' % (len(M) + len(EXTRA_TXT)), 'SP_N equ %d' % len(S)])
+_sr = ['sp_recs:']
+for i, (rec, hu, en, gh, ge) in enumerate(S):
+    assert len(rec) == 15 and rec[1] == i and len(hu) <= 10 and len(en) <= 10 and max(len(gh), len(ge)) <= 37, hu[0]
+    _sr.append('        db ' + ','.join(str(v) for v in rec + (0x88,)))
+w('sprec.inc', _sr)
+_sr = []
+for _t in (1, 2):
+    if _t == 2:
+        _sr.append('sp_tit_en:')
+    _sr += ['        db ' + ','.join(str(c) for c in enc(r[_t][0])) + ',0' for r in S]
+w('sptit.inc', _sr)
 
 def textblock(lines):
     out = []
@@ -644,6 +759,9 @@ def textblock(lines):
         out += enc(l) + [0]
     return out + [0xFF]
 allt = [(hu, en) for _, hu, en in M] + EXTRA_TXT
+for i, (_, hu, en, gh, ge) in enumerate(S):      # the objective follows the 0xFF (brfl.asm)
+    wbin('br_hu_%02d.bin' % (len(allt) + i), textblock(hu) + enc(gh) + [0])
+    wbin('br_en_%02d.bin' % (len(allt) + i), textblock(en) + enc(ge) + [0])
 for i, (hu, en) in enumerate(allt):
     wbin('br_hu_%02d.bin' % i, textblock(hu))
     wbin('br_en_%02d.bin' % i, textblock(en))

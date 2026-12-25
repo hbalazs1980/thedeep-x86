@@ -102,10 +102,11 @@ void tq_fake(int n)
 }
 void tqc_io(FILE *f, int wr)    /* the career totals: after the Jolly Roger in THEDEEP.CAR and the saves */
 {
-    if (wr) { fwrite(&car_tf, 2, 1, f); fwrite(&car_th, 2, 1, f); fwrite(&car_ct, 1, 1, f); return; }
+    if (wr) { fwrite(&car_tf, 2, 1, f); fwrite(&car_th, 2, 1, f); fwrite(&car_ct, 1, 1, f); fwrite(&car_sp, 1, 1, f); return; }
     if (fread(&car_tf, 2, 1, f) != 1 || fread(&car_th, 2, 1, f) != 1) car_tf = car_th = 0;
     if (fread(&car_ct, 1, 1, f) != 1) car_ct = 0;   /* coast targets destroyed (EP 298); older files: none */
-    car_ct &= 127;
+    if (fread(&car_sp, 1, 1, f) != 1) car_sp = 0;   /* special operations done (EP 303); older files: none */
+    car_ct &= 127; car_sp &= 63;
 }
 
 static void totals(char *b, const char *pre, u16 f, u16 h)

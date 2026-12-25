@@ -199,7 +199,7 @@ static void help_task(void)
     scr_ctext(1, 2, S(h_title));
     if (game_mode == GM_FREE) strcpy(b, S(h_ofree));
     else if (game_mode == GM_TUT) { strcpy(b, S(h_otut)); b[17] = 0; sprintf(b + strlen(b), "%d", tut_les + 1); }
-    else if (spec_op) strcpy(b, SI(spec_op == 5 ? S_sp_o2 : S_sp_o1 + spec_op - 1));   /* special operations (EP 303) */
+    else if (spec_op) strcpy(b, SI(sp_task()));   /* special operations (EP 303) */
     else {
         strcpy(b, SI(objs[mis_rec[MR_TYPE] % 9]));
         if (mis_rec[MR_TYPE] == MT_TANK || mis_rec[MR_TYPE] == MT_DEST) sprintf(b + strlen(b), "%d", mis_rec[MR_GOAL]);   /* goal number (EP 286) */
@@ -235,7 +235,7 @@ static void help_task(void)
     }
     if (game_mode != GM_TUT) {
         scr_text(9, 1, 2, S(h_now));
-        text(16 + text_w(S(h_now), 2), scr_row_y(9), SI(ph_tab[ph]), C_WHITE, 2);
+        text(16 + text_w(S(h_now), 2), scr_row_y(9), SI(spec_op ? sp_now() : ph_tab[ph]), C_WHITE, 2);
     }
     if (game_mode != GM_TUT || gr_hint) {
         int a, c;

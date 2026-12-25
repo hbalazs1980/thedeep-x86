@@ -122,6 +122,7 @@ void handle_input(void)
     if (KH(A_SMAP)) { map_scale = (map_scale + 1) % 3; }
     if (KH(A_WARP)) { time_scale = (time_scale + 1) % 5; }
     if (KH(A_WARPDN)) time_scale = (time_scale + 4) % 5;   /* back down X32 -> X16 -> X8 -> X4 -> X1, from X1 round to X32 */
+    { static int wh = -1; if (wh < 0) wh = getenv("THEDEEP_WARP") != NULL; if (wh) time_scale = 4; }   /* test: always X32 */
     nf_keys();
     if (KH(A_RADIO1)) radio_key(1);
     if (KH(A_RADIO2)) radio_key(2);

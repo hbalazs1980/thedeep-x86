@@ -16,3 +16,6 @@ extern const uint16_t uni_rank_box[6][4], uni_med_box[5][4];
 extern const uint8_t *const uni_rank[6], *const uni_med[5];
 extern const uint16_t uni_med2_box[5][4];
 extern const uint8_t *const uni_med2[5];
+#define UNI_WHITE 32
+extern const uint16_t uni_med3_box[4][4];
+extern const uint8_t *const uni_med3[4];

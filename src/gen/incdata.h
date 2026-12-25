@@ -541,6 +541,10 @@ extern const uint8_t inc_splash[149];
 #define L_spl_2_1 (inc_splash + 98)
 #define L_spl_3_0 (inc_splash + 115)
 #define L_spl_3_1 (inc_splash + 136)
+extern const uint8_t inc_sprec[96];
+#define L_sp_recs (inc_sprec + 0)
+extern const uint8_t inc_sptit[206];
+#define L_sp_tit_en (inc_sptit + 98)
 extern const uint8_t inc_strings[75];
 #define L_m_nodat (inc_strings + 0)
 #define L_m_nomem (inc_strings + 27)
@@ -578,6 +582,7 @@ extern const uint8_t inc_vis[96];
 #define EQ_BR_FREE 35
 #define EQ_BR_LES 37
 #define EQ_BR_RAND 36
+#define EQ_BR_SPEC 47
 #define EQ_CH_BAR 106
 #define EQ_CH_BLOCK 101
 #define EQ_CH_DEG 100
@@ -661,6 +666,7 @@ extern const uint8_t inc_vis[96];
 #define EQ_SCR_C2 91
 #define EQ_SCR_C3 201
 #define EQ_SL_TLEN 165
+#define EQ_SP_N 6
 #define EQ_STR_LEN 8281
 #define EQ_TOUR_MAX 960
 #define EQ_TUT_TEXTS 114
