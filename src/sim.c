@@ -23,6 +23,7 @@ void beep(void) { snd_play(FX_BEEP, PAN_C); }
 
 void handle_input(void)
 {
+    td_keys();                  /* the torpedo director, keys 8 9 0 (EP 298) */
     u16 de;
     sh_tick();
     rudder = planes = 0;
@@ -294,6 +295,25 @@ static void dock_check(void)
     post_msg(S(m_docked), 1);
 }
 
+/* lying on the bottom (his wish 2026-12-25, rules of EP BUILD 298): on the seabed at 15 m or deeper,
+   heavy ballast (>= 148), below 1 knot, telegraph STOP, electric motor, echo sounder off: the boat
+   is silent (1), the escorts hear her from a quarter of the range.  Moving the telegraph or a noise
+   while the ballast is still heavy: stuck and noisy (2), speed held at 0.  Off when she rises or
+   the ballast is lighter.  Not in lessons. */
+u8 bot_st;
+static void bottom_tick(void)
+{
+    int on = DEPTH >= floor_d && DEPTH >= 15 && ballast >= 148 && game_mode != GM_TUT;
+    int noisy = telegraph != 1 || engine || echo_on;
+    if (!bot_st) {
+        if (on && abs16(sub_spd) < 0x100 && !noisy) { bot_st = 1; post_msg(S(bt_on), 1); }
+        return;
+    }
+    if (DEPTH < floor_d || ballast < 148) { bot_st = 0; post_msg(S(bt_off), 1); return; }
+    if (noisy && bot_st == 1) { bot_st = 2; post_msg(telegraph != 1 ? S(bt_tel) : S(bt_noise), 3); }
+    else if (!noisy && bot_st == 2) { bot_st = 1; post_msg(S(bt_on), 1); }
+}
+
 void sub_tick(void)
 {
     s16 hl, de;
@@ -309,6 +329,7 @@ void sub_tick(void)
         if (diff > 0) sub_spd += diff > 0x30 ? 0x30 : diff;
         else if (diff < 0) sub_spd -= -diff > 0x30 ? 0x30 : -diff;
     }
+    if (bot_st == 2) sub_spd = 0;       /* stuck on the bottom while the ballast is heavy (EP 298) */
     /* move */
     {
         u16 d = (u16)abs16(sub_spd);
@@ -362,6 +383,7 @@ void sub_tick(void)
         }
         sub_depth = (u16)nd;
     }
+    bottom_tick();
     resources();
     crush_check();
     tubes_tick();

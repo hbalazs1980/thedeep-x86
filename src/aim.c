@@ -86,4 +86,4 @@ void aim_draw(void)
     }
 }
 
-void view_overlay(void) { aim_draw(); }
+void view_overlay(void) { aim_draw(); td_draw(); }

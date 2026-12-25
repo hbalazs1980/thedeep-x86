@@ -374,4 +374,13 @@ u16 crew_hydro(void);
 const char *crew_name(void);
 void crew_news(void);
 extern u8 crew_pend;
+extern u8 bot_st;
+/* torpedo director (tdir.c) */
+extern u8 td_field;
+void td_reset(void);
+void td_keys(void);
+void td_draw(void);
+void td_fire(void);
+int td_lines(char *e, char *a);
+void td_io(FILE *f, int wr);
 #endif

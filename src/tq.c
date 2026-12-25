@@ -118,7 +118,7 @@ void tq_page(void)
 {
     static const int tn[10] = {0, S_tq_n1, S_tq_n2, S_tq_n3, S_tq_n4, 0, 0, 0, S_tq_n8, S_tq_n9};
     char b[64];
-    int k, first, n, row;
+    int k, first, n, row, sp, tdl;
     if (!tq_fired || game_mode == GM_TUT) return;
     scr_open(0);
     scr_ctext(0, 2, S(tq_t));
@@ -129,9 +129,14 @@ void tq_page(void)
         nw = sscanf(S(tq_c), "%23s %23s %23s", w[0], w[1], w[2]);
         if (nw == 3) { scr_text(4, 4, 2, w[0]); rtext(4, TQ_XRUN, w[1]); rtext(4, TQ_XANG, w[2]); }
     }
-    n = tq_fired < 8 ? tq_fired : 8;
+    {   /* with the director's estimate under the list: the last 7 */
+        char e[64], a[64];
+        int mx = (tdl = td_lines(e, a)) ? 7 : 8;
+        n = tq_fired < mx ? tq_fired : mx;
+    }
     first = tq_fired - n;
-    row = n <= 5 ? 6 : 5;
+    sp = n <= (tdl ? 4 : 5) ? 3 : 2;
+    row = sp == 3 ? 6 : 5;
     for (k = first; k < (int)tq_fired; k++) {
         const tq_rec *r = &tq[k % TQ_N];
         int hit = r->out == TO_HITF || r->out == TO_SUNK;
@@ -154,9 +159,14 @@ void tq_page(void)
             strcpy(b, SI(on[r->out < 9 ? r->out : 0]));
         }
         scr_text(row + 1, 4, hit ? 3 : 1, b);
-        row += n <= 5 ? 3 : 2;
+        row += sp;
     }
-    if (game_mode == GM_CAREER) { totals(b, S(tq_k), car_tf, car_th); scr_text(22, 1, 1, b); }
+    {   /* the torpedo director's last estimate against the truth (EP 298) */
+        char e[64], a[64];
+        int td = td_lines(e, a);
+        if (td) { scr_text(19, 1, 2, e); scr_text(20, 1, 1, a); }
+        if (game_mode == GM_CAREER) { totals(b, S(tq_k), car_tf, car_th); scr_text(22, 1, 1, b); }
+    }
     scr_ctext(24, 2, S(s_space));
     scr_wait();
     scr_close();

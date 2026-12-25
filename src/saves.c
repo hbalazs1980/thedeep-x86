@@ -490,6 +490,7 @@ int game_save(int n)
     wx_io(f, 1);
     tq_io(f, 1);
     tqc_io(f, 1);
+    td_io(f, 1);
     if (!wdone(f)) return 0;
     if (game_mode == GM_CAREER) career_save();    /* the career travels with the save (two captains) */
     return 1;
@@ -503,7 +504,7 @@ int game_load(int n)
     slot_name(n, fn);
     if (!(f = fopen(fn, "rb"))) return 0;
     if (fread(m, 4, 1, f) == 1 && !memcmp(m, sav_magic, 4) && fread(&h, sizeof h, 1, f) == 1) ok = state_io(f, 0);
-    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); rp_io(f, 0); jr_io(f, 0); wx_io(f, 0); tq_io(f, 0); tqc_io(f, 0); }
+    if (ok) { bonus_reset(); car_tail(f, 0); bonus_io(f, 0); rlog_io(f, 0); rp_io(f, 0); jr_io(f, 0); wx_io(f, 0); tq_io(f, 0); tqc_io(f, 0); td_io(f, 0); }
     fclose(f);
     if (!ok) return 0;
     crew_pend = 0;

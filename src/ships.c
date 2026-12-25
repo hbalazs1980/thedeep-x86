@@ -327,6 +327,7 @@ static u16 detect_range0(u8 *ix)
     if (ix[SH_STATE] == ST_HUNT) hl += 700;
     if (echo_on) hl += ECHO_HEAR;
     hl = wx_sonar((u16)hl);
+    if (bot_st == 1) hl >>= 2;     /* silent on the bottom: a quarter (EP 298) */
     if (d >= 80) hl >>= 1;
     return (u16)hl;
 }
@@ -673,6 +674,7 @@ void fire_torpedo(void)
     if (rnd() < b) c |= 2;
     ix[11] = c;
     tq_fire((int)(ix - torps[0]) / TP_SIZE);
+    td_fire();                          /* the director's estimate (EP 298) */
     fired_t = 60;
     peri_rel = 0;                            /* the view swings ahead to watch it run */
     game_msg(S(m_fire), 1);
