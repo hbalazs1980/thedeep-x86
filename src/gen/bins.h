@@ -52,7 +52,7 @@ extern const uint8_t bin_br_hu_02[267];
 extern const uint8_t bin_br_hu_03[193];
 extern const uint8_t bin_br_hu_04[240];
 extern const uint8_t bin_br_hu_05[214];
-extern const uint8_t bin_br_hu_06[179];
+extern const uint8_t bin_br_hu_06[180];
 extern const uint8_t bin_br_hu_07[226];
 extern const uint8_t bin_br_hu_08[180];
 extern const uint8_t bin_br_hu_09[171];
